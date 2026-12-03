@@ -291,7 +291,7 @@
                     </div>
                     <p class="text-xs text-slate-500 mt-2 flex items-center gap-1.5">
                       <i data-lucide="key" class="w-3.5 h-3.5 text-amber-600"></i>
-                      Password default: <code class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-700 font-semibold">1998</code>
+                      Password default: <code class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-700 font-semibold">Rahasia</code>
                     </p>
                   </div>
                   <button type="submit" class="w-full py-2.5 px-4 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm">
@@ -720,7 +720,7 @@
     function handleAdminLogin(e) {
       e.preventDefault();
       const pass = document.getElementById('admin-pass-input').value;
-      if (pass === 'admin123') {
+      if (pass === '1998') {
         state.role = 'admin';
         showToast('Login Admin berhasil!', 'success');
         render();
