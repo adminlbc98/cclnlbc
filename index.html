@@ -112,21 +112,24 @@
       const cicilanList = (row.cicilan || [])
         .slice()
         .sort((a, b) => Number(a.urutan) - Number(b.urutan))
-        .map(c => ({
+        .map((c, index) => ({
           id: c.id,
-          no: Number(c.urutan),
+          no: Number(c.urutan) || (index + 1),
           nominal: Number(c.nominal_tagihan || 0),
           terbayar: Number(c.terbayar || 0),
-          tanggal: c.tanggal_bayar || ''
+          tanggal: c.tanggal_bayar || '',
+          editableNominal: false
         }));
 
+      // Default minimal 6 baris cicilan, namun tidak dibatasi hanya sampai 6
       for (let i = cicilanList.length + 1; i <= 6; i++) {
         cicilanList.push({
           id: null,
           no: i,
           nominal: 0,
           terbayar: 0,
-          tanggal: ''
+          tanggal: '',
+          editableNominal: false
         });
       }
 
@@ -204,12 +207,14 @@
       let totalSudahDibayar = 0;
       let totalSisaSemua = 0;
       let jumlahCicilanTerbayar = 0;
+      let totalSlotCicilan = 0;
 
       (students || []).forEach(s => {
         const sum = calculateStudentSummary(s);
         totalTagihanSemua += sum.totalHutang;
         totalSudahDibayar += sum.totalTerbayar;
         totalSisaSemua += sum.sisaCicilan;
+        totalSlotCicilan += (s.cicilan || []).length;
         (s.cicilan || []).forEach(c => {
           if (Number(c.terbayar || 0) > 0) {
             jumlahCicilanTerbayar += 1;
@@ -221,7 +226,8 @@
         totalTagihanSemua,
         totalSudahDibayar,
         totalSisaSemua,
-        jumlahCicilanTerbayar
+        jumlahCicilanTerbayar,
+        totalSlotCicilan
       };
     }
 
@@ -655,7 +661,7 @@
                 <i data-lucide="receipt" class="w-4 h-4 text-amber-600"></i>
               </div>
               <p class="text-lg sm:text-xl font-bold text-slate-900">${allSummary.jumlahCicilanTerbayar} Item</p>
-              <p class="text-[11px] text-slate-400 mt-1">Dari total ${state.students.length * 6} slot angsuran</p>
+              <p class="text-[11px] text-slate-400 mt-1">Dari total ${allSummary.totalSlotCicilan} slot angsuran</p>
             </div>
           </section>
 
@@ -746,10 +752,10 @@
 
                   <!-- Edit Installments Form -->
                   <form onsubmit="handleSavePayments(event, '${selectedStudent.id}')" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                    <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                    <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                       <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
                         <i data-lucide="edit-3" class="w-4 h-4 text-amber-600"></i>
-                        Update Pembayaran Cicilan (1 - 6)
+                        Update Pembayaran Cicilan (1 - ${selectedStudent.cicilan.length})
                       </h3>
                       <span class="text-xs text-slate-500">Batas Mulai: ${selectedStudent.batasMulai}</span>
                     </div>
@@ -769,12 +775,30 @@
                             const rowKey = getPaymentRowKey(selectedStudent.id, idx);
                             const isEditing = !!state.editingPaymentRows[rowKey];
                             const terbayarNum = Number(item.terbayar || 0);
-                            const isLunas = terbayarNum >= Number(item.nominal || 0) && Number(item.nominal || 0) > 0;
+                            const nominalNum = Number(item.nominal || 0);
+                            const isLunas = terbayarNum >= nominalNum && nominalNum > 0;
+                            const isExtraUnsaved = !item.id && idx >= 6;
 
                             return `
                               <tr class="hover:bg-slate-50/60 transition-colors">
-                                <td class="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">Cicilan ${item.no}</td>
-                                <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${formatRupiah(item.nominal)}</td>
+                                <td class="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">
+                                  <div class="inline-flex items-center gap-1.5">
+                                    <span>Cicilan ${item.no}</span>
+                                    ${isExtraUnsaved ? `
+                                      <button type="button" onclick="removeUnsavedCicilanRow('${selectedStudent.id}', ${idx})" title="Hapus baris cicilan tambahan" class="text-slate-400 hover:text-red-600 transition-colors">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                      </button>
+                                    ` : ''}
+                                  </div>
+                                </td>
+                                <td class="py-3 px-4 text-slate-600 whitespace-nowrap">
+                                  ${item.editableNominal ? `
+                                    <input type="number" min="0" step="1000" name="nominal_${idx}" value="${nominalNum}" class="w-32 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                                  ` : `
+                                    <input type="hidden" name="nominal_${idx}" value="${nominalNum}" />
+                                    <span>${formatRupiah(nominalNum)}</span>
+                                  `}
+                                </td>
                                 <td class="py-3 px-4 whitespace-nowrap">
                                   <input type="date" name="tanggal_${idx}" value="${item.tanggal || ''}" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
                                 </td>
@@ -807,7 +831,12 @@
                       </table>
                     </div>
 
-                    <div class="px-5 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end gap-3">
+                    <div class="px-5 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                      <button type="button" onclick="addCicilanRow('${selectedStudent.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-amber-50 text-slate-800 hover:text-amber-700 border border-slate-300 hover:border-amber-300 text-xs font-semibold rounded-xl transition-colors">
+                        <i data-lucide="plus-circle" class="w-4 h-4 text-amber-600"></i>
+                        Tambah Cicilan (Ke-${selectedStudent.cicilan.length + 1})
+                      </button>
+
                       <button type="submit" id="btn-save-payments" class="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition-colors">
                         <i data-lucide="save" class="w-4 h-4"></i>
                         Simpan Perubahan Pembayaran
@@ -909,6 +938,7 @@
                   <input type="number" id="c-nom-6" min="0" value="3000000" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs" />
                 </div>
               </div>
+              <p class="text-[11px] text-slate-400 mt-2">Jika cicilan siswa melebihi 6 kali, admin bisa menambah cicilan ke-7 dan seterusnya langsung di panel update pembayaran.</p>
             </div>
 
             <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
@@ -1014,13 +1044,55 @@
       for (let idx = 0; idx < student.cicilan.length; idx++) {
         const tglEl = document.querySelector(`[name="tanggal_${idx}"]`);
         const nomEl = document.querySelector(`[name="terbayar_${idx}"]`);
+        const tagihanEl = document.querySelector(`[name="nominal_${idx}"]`);
         if (tglEl) {
           student.cicilan[idx].tanggal = tglEl.value || '';
         }
         if (nomEl) {
           student.cicilan[idx].terbayar = Math.max(0, Number(nomEl.value) || 0);
         }
+        if (tagihanEl) {
+          student.cicilan[idx].nominal = Math.max(0, Number(tagihanEl.value) || 0);
+        }
       }
+    }
+
+    function addCicilanRow(studentId) {
+      const student = state.students.find(s => s.id === studentId);
+      if (!student) return;
+      syncPaymentDraftFromForm(student);
+
+      const maxUrutan = student.cicilan.reduce((max, c) => Math.max(max, Number(c.no) || 0), 0);
+      const nextNo = maxUrutan + 1;
+      const newIdx = student.cicilan.length;
+
+      student.cicilan.push({
+        id: null,
+        no: nextNo,
+        nominal: 2000000,
+        terbayar: 0,
+        tanggal: '',
+        editableNominal: true
+      });
+
+      state.editingPaymentRows[getPaymentRowKey(studentId, newIdx)] = true;
+      render();
+      showToast(`Cicilan ${nextNo} ditambahkan. Silakan isi nominal & simpan.`, 'info');
+    }
+
+    function removeUnsavedCicilanRow(studentId, idx) {
+      const student = state.students.find(s => s.id === studentId);
+      if (!student) return;
+      const target = student.cicilan[idx];
+      if (!target || target.id) return;
+
+      syncPaymentDraftFromForm(student);
+      student.cicilan.splice(idx, 1);
+      student.cicilan.forEach((c, i) => {
+        c.no = i + 1;
+      });
+      state.editingPaymentRows = {};
+      render();
     }
 
     function startEditPaymentRow(studentId, idx) {
@@ -1133,9 +1205,12 @@
           const item = student.cicilan[idx];
           const tglInput = form.querySelector(`[name="tanggal_${idx}"]`);
           const nomInput = form.querySelector(`[name="terbayar_${idx}"]`);
+          const tagihanInput = form.querySelector(`[name="nominal_${idx}"]`);
 
           const tglVal = tglInput && tglInput.value ? tglInput.value : null;
           const nomVal = nomInput ? Math.max(0, Number(nomInput.value) || 0) : 0;
+          const tagihanVal = tagihanInput ? Math.max(0, Number(tagihanInput.value) || 0) : Number(item.nominal || 0);
+          const urutanVal = Number(item.no) || (idx + 1);
 
           if (item.id) {
             const res = await fetch(`${SUPABASE_URL}/rest/v1/cicilan?id=eq.${item.id}`, {
@@ -1143,12 +1218,13 @@
               headers,
               body: JSON.stringify({
                 tanggal_bayar: tglVal,
+                nominal_tagihan: tagihanVal,
                 terbayar: nomVal
               })
             });
             const errData = await res.json().catch(() => ({}));
             if (!res.ok) {
-              throw new Error(errData.message || `Gagal update Cicilan ${item.no}`);
+              throw new Error(errData.message || `Gagal update Cicilan ${urutanVal}`);
             }
           } else {
             const res = await fetch(`${SUPABASE_URL}/rest/v1/cicilan`, {
@@ -1156,16 +1232,16 @@
               headers,
               body: JSON.stringify({
                 siswa_id: student.id,
-                urutan: item.no,
-                label: `CICILAN ${item.no}`,
+                urutan: urutanVal,
+                label: `CICILAN ${urutanVal}`,
                 tanggal_bayar: tglVal,
-                nominal_tagihan: Number(item.nominal || 0),
+                nominal_tagihan: tagihanVal,
                 terbayar: nomVal
               })
             });
             const errData = await res.json().catch(() => ({}));
             if (!res.ok) {
-              throw new Error(errData.message || `Gagal membuat Cicilan ${item.no}`);
+              throw new Error(errData.message || `Gagal membuat Cicilan ${urutanVal}`);
             }
           }
         }
