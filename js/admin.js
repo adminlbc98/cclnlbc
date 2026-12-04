@@ -474,15 +474,12 @@ async function handleCreateStudent(e) {
       kelas_tambahan: kelasVal
     };
 
-    const resSiswa = await fetch(`${SUPABASE_URL}/rest/v1/siswa`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(siswaPayload)
-    });
+    const { error: errSiswa } = await sbClient
+      .from('siswa')
+      .insert(siswaPayload);
 
-    const dataSiswa = await resSiswa.json().catch(() => ({}));
-    if (!resSiswa.ok) {
-      throw new Error(dataSiswa.message || dataSiswa.details || `Status ${resSiswa.status}`);
+    if (errSiswa) {
+      throw new Error(errSiswa.message);
     }
 
     const cicilanRows = [];
@@ -498,15 +495,12 @@ async function handleCreateStudent(e) {
       });
     }
 
-    const resCicilan = await fetch(`${SUPABASE_URL}/rest/v1/cicilan`, {
-      method: 'POST',
-      headers,
-      body: JSON.stringify(cicilanRows)
-    });
+    const { error: errCicilan } = await sbClient
+      .from('cicilan')
+      .insert(cicilanRows);
 
-    const dataCicilan = await resCicilan.json().catch(() => ({}));
-    if (!resCicilan.ok) {
-      throw new Error('Siswa tersimpan, tapi cicilan gagal dibuat: ' + (dataCicilan.message || resCicilan.status));
+    if (errCicilan) {
+      throw new Error('Siswa tersimpan, tapi cicilan gagal dibuat: ' + errCicilan.message);
     }
 
     await fetchAllStudents();
@@ -544,35 +538,32 @@ async function handleSavePayments(e, studentId) {
       const urutanVal = Number(item.no) || (idx + 1);
 
       if (item.id) {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/cicilan?id=eq.${item.id}`, {
-          method: 'PATCH',
-          headers,
-          body: JSON.stringify({
+        const { error } = await sbClient
+          .from('cicilan')
+          .update({
             tanggal_bayar: tglVal,
             nominal_tagihan: tagihanVal,
             terbayar: nomVal
           })
-        });
-        const errData = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(errData.message || `Gagal update Cicilan ${urutanVal}`);
+          .eq('id', item.id);
+
+        if (error) {
+          throw new Error(error.message || `Gagal update Cicilan ${urutanVal}`);
         }
       } else {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/cicilan`, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({
+        const { error } = await sbClient
+          .from('cicilan')
+          .insert({
             siswa_id: student.id,
             urutan: urutanVal,
             label: `CICILAN ${urutanVal}`,
             tanggal_bayar: tglVal,
             nominal_tagihan: tagihanVal,
             terbayar: nomVal
-          })
-        });
-        const errData = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          throw new Error(errData.message || `Gagal membuat Cicilan ${urutanVal}`);
+          });
+
+        if (error) {
+          throw new Error(error.message || `Gagal membuat Cicilan ${urutanVal}`);
         }
       }
     }
