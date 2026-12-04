@@ -3,35 +3,44 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LPK BALI COSTA - Sistem Tagihan & Cicilan Siswa</title>
+  <title>LPK BALI COSTA - Sistem Tagihan & Rincian Cicilan</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body { font-family: 'Inter', sans-serif; background-color: #F8FAFC; color: #0F172A; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at top, #f1f5f9 0%, #f8fafc 45%, #eef2f6 100%);
+      color: #0f172a;
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col selection:bg-amber-500/20 selection:text-amber-900">
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed top-4 right-4 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition-all">
-    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden bg-[#0F172A] text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700/80 text-sm font-medium flex items-center gap-2.5 transition-all">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
     <span id="toast-msg">Berhasil</span>
   </div>
 
   <!-- LOGIN VIEW -->
   <div id="login-view" class="flex-1 flex items-center justify-center p-4">
-    <div class="w-full max-w-md bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-      <div class="bg-[#0F172A] p-6 text-center text-white">
-        <div class="w-12 h-12 bg-amber-500/20 border border-amber-500/40 rounded-xl flex items-center justify-center mx-auto mb-3">
-          <i data-lucide="graduation-cap" class="w-6 h-6 text-amber-400"></i>
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-lg shadow-slate-900/5 border border-slate-200/90 overflow-hidden">
+      <div class="bg-[#0F172A] px-6 py-7 text-center text-white relative overflow-hidden">
+        <div class="w-14 h-14 bg-amber-500/15 border border-amber-400/35 rounded-2xl flex items-center justify-center mx-auto mb-3.5 shadow-inner">
+          <i data-lucide="graduation-cap" class="w-7 h-7 text-amber-400"></i>
         </div>
-        <h1 class="text-xl font-bold tracking-wide">LPK BALI COSTA</h1>
-        <p class="text-xs text-slate-300 mt-1">Sistem Informasi Tagihan & Rincian Cicilan</p>
+        <h1 class="text-xl font-extrabold tracking-wide">LPK BALI COSTA</h1>
+        <p class="text-xs text-slate-300 mt-1">Sistem Informasi Tagihan &amp; Rincian Cicilan</p>
+        <p class="text-[11px] text-amber-300/90 mt-2 font-medium">Jl. Raya Kerobokan No 888A, Kuta Utara, Badung, Bali</p>
       </div>
 
       <div class="p-6">
-        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-6">
+        <!-- Tabs -->
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-6 border border-slate-200/60">
           <button id="tab-siswa" onclick="switchTab('siswa')" class="py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition">
             Login Siswa
           </button>
@@ -40,31 +49,33 @@
           </button>
         </div>
 
+        <!-- Form Siswa -->
         <form id="form-siswa" onsubmit="handleSiswaLogin(event)" class="space-y-4">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">ID Siswa</label>
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">ID Siswa</label>
             <div class="relative">
               <i data-lucide="id-card" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
               <input type="text" id="input-siswa-id" required placeholder="Masukkan ID Siswa"
-                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition uppercase" />
+                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-slate-900 focus:bg-white transition uppercase" />
             </div>
           </div>
-          <button type="submit" id="btn-login-siswa" class="w-full bg-[#0F172A] hover:bg-slate-800 text-white font-semibold py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2">
+          <button type="submit" id="btn-login-siswa" class="w-full bg-[#0F172A] hover:bg-slate-800 text-white font-semibold py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-sm">
             <span>Lihat Tagihan Saya</span>
-            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            <i data-lucide="arrow-right" class="w-4 h-4 text-amber-400"></i>
           </button>
         </form>
 
+        <!-- Form Admin -->
         <form id="form-admin" onsubmit="handleAdminLogin(event)" class="space-y-4 hidden">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Password Admin</label>
+            <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1.5">Password Admin</label>
             <div class="relative">
               <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
               <input type="password" id="input-admin-pass" required placeholder="Masukkan Password Admin"
-                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition" />
+                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-slate-900 focus:bg-white transition" />
             </div>
           </div>
-          <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2">
+          <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2 shadow-sm">
             <span>Masuk Dashboard Admin</span>
             <i data-lucide="shield-check" class="w-4 h-4"></i>
           </button>
@@ -77,114 +88,119 @@
 
   <!-- STUDENT DASHBOARD VIEW -->
   <div id="siswa-view" class="hidden flex-1 flex flex-col">
-    <header class="bg-[#0F172A] text-white border-b border-slate-800">
+    <header class="bg-[#0F172A] text-white border-b border-slate-800 sticky top-0 z-20 shadow-sm">
       <div class="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 class="text-lg font-bold tracking-wide flex items-center gap-2">
+          <h1 class="text-lg font-extrabold tracking-wide flex items-center gap-2">
             <i data-lucide="building-2" class="w-5 h-5 text-amber-400"></i>
             LPK BALI COSTA
           </h1>
           <p class="text-xs text-slate-300 mt-0.5">Jl. Raya Kerobokan No 888A, Kuta Utara, Badung, Bali • Telp: 0877 7711 8812</p>
         </div>
-        <button onclick="logout()" class="self-start sm:self-auto px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-medium rounded-lg flex items-center gap-1.5 transition">
-          <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar
+        <button onclick="logout()" class="self-start sm:self-auto px-3.5 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5 text-amber-400"></i> Keluar
         </button>
       </div>
     </header>
 
     <main class="max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+      <!-- Profile & Bank Info -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+        <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200/90 shadow-sm">
           <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
             <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
               <i data-lucide="user" class="w-4 h-4 text-amber-600"></i> Rincian Profil Siswa
             </h2>
-            <span id="s-id-badge" class="px-2.5 py-1 bg-slate-100 text-slate-700 font-mono text-xs font-semibold rounded-md"></span>
+            <span id="s-id-badge" class="px-2.5 py-1 bg-amber-50 border border-amber-200/80 text-amber-900 font-mono text-xs font-bold rounded-lg"></span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div>
-              <p class="text-xs text-slate-400 flex items-center gap-1.5"><i data-lucide="user-check" class="w-3.5 h-3.5"></i> Nama Lengkap</p>
-              <p id="s-nama" class="font-semibold text-slate-900 mt-0.5">-</p>
+              <p class="text-xs text-slate-400 flex items-center gap-1.5"><i data-lucide="user-check" class="w-3.5 h-3.5 text-slate-400"></i> Nama Lengkap</p>
+              <p id="s-nama" class="font-bold text-slate-900 mt-0.5">-</p>
             </div>
             <div>
-              <p class="text-xs text-slate-400 flex items-center gap-1.5"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> Batch / Keberangkatan</p>
+              <p class="text-xs text-slate-400 flex items-center gap-1.5"><i data-lucide="calendar" class="w-3.5 h-3.5 text-slate-400"></i> Batch / Keberangkatan</p>
               <p id="s-batch" class="font-semibold text-slate-900 mt-0.5">-</p>
             </div>
             <div>
-              <p class="text-xs text-slate-400 flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Penempatan</p>
+              <p class="text-xs text-slate-400 flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-slate-400"></i> Penempatan</p>
               <p id="s-penempatan" class="font-semibold text-slate-900 mt-0.5">-</p>
             </div>
             <div>
-              <p class="text-xs text-slate-400 flex items-center gap-1.5"><i data-lucide="briefcase" class="w-3.5 h-3.5"></i> Program</p>
+              <p class="text-xs text-slate-400 flex items-center gap-1.5"><i data-lucide="briefcase" class="w-3.5 h-3.5 text-slate-400"></i> Program</p>
               <p id="s-program" class="font-semibold text-slate-900 mt-0.5">-</p>
             </div>
-            <div class="sm:col-span-2">
-              <p class="text-xs text-slate-400 flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5"></i> Batas Mulai Pembayaran</p>
-              <p id="s-batas" class="font-semibold text-amber-700 mt-0.5">-</p>
+            <div class="sm:col-span-2 pt-1 border-t border-slate-50">
+              <p class="text-xs text-slate-400 flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5 text-amber-600"></i> Batas Mulai Pembayaran</p>
+              <p id="s-batas" class="font-bold text-amber-700 mt-0.5">-</p>
             </div>
           </div>
         </div>
 
-        <div class="bg-[#0F172A] text-white rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+        <!-- Transfer Info -->
+        <div class="bg-[#0F172A] text-white rounded-2xl p-5 border border-slate-800 shadow-sm flex flex-col justify-between">
           <div>
             <h2 class="text-sm font-bold flex items-center gap-2 text-amber-400 mb-4">
               <i data-lucide="landmark" class="w-4 h-4"></i> Rekening Transfer
             </h2>
-            <p class="text-xs text-slate-400">Atas Nama</p>
-            <p class="font-semibold text-sm mb-3">BALI COSTA INDONESIA</p>
-            <p class="text-xs text-slate-400">Bank Mandiri</p>
-            <p class="font-mono text-lg font-bold tracking-wider text-white">1750001574077</p>
+            <p class="text-[11px] uppercase tracking-wider text-slate-400">Atas Nama</p>
+            <p class="font-bold text-sm mb-3 text-slate-100">BALI COSTA INDONESIA</p>
+            <p class="text-[11px] uppercase tracking-wider text-slate-400">Bank Mandiri</p>
+            <p class="font-mono text-lg font-bold tracking-wider text-amber-300 mt-0.5">1750001574077</p>
           </div>
-          <button onclick="copyRekening()" class="mt-4 w-full py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-2 transition">
+          <button onclick="copyRekening()" class="mt-4 w-full py-2.5 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/30 text-amber-200 text-xs font-semibold rounded-xl flex items-center justify-center gap-2 transition">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin No. Rekening
           </button>
         </div>
       </div>
 
+      <!-- Summary Cards -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <p class="text-xs text-slate-500 flex items-center gap-1.5"><i data-lucide="wallet" class="w-3.5 h-3.5 text-slate-400"></i> Hutang ke LPK</p>
-          <p id="s-hutang" class="text-lg font-bold text-slate-900 mt-1">Rp 0</p>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 flex items-center gap-1.5"><i data-lucide="wallet" class="w-3.5 h-3.5 text-slate-400"></i> Hutang ke LPK</p>
+          <p id="s-hutang" class="text-lg font-extrabold text-slate-900 mt-1">Rp 0</p>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <p class="text-xs text-slate-500 flex items-center gap-1.5"><i data-lucide="book-open" class="w-3.5 h-3.5 text-slate-400"></i> Kelas Tambahan</p>
-          <p id="s-kelas" class="text-lg font-bold text-slate-900 mt-1">Rp 0</p>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 flex items-center gap-1.5"><i data-lucide="book-open" class="w-3.5 h-3.5 text-slate-400"></i> Kelas Tambahan</p>
+          <p id="s-kelas" class="text-lg font-extrabold text-slate-900 mt-1">Rp 0</p>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <p class="text-xs text-slate-500 flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i> Total Terbayar</p>
-          <p id="s-terbayar" class="text-lg font-bold text-emerald-600 mt-1">Rp 0</p>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i> Total Terbayar</p>
+          <p id="s-terbayar" class="text-lg font-extrabold text-emerald-600 mt-1">Rp 0</p>
         </div>
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <p class="text-xs text-slate-500 flex items-center gap-1.5"><i data-lucide="alert-circle" class="w-3.5 h-3.5 text-amber-600"></i> Sisa Cicilan</p>
-          <p id="s-sisa" class="text-lg font-bold text-amber-600 mt-1">Rp 0</p>
-        </div>
-      </div>
-
-      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
-        <div class="flex justify-between items-center text-xs font-semibold mb-2">
-          <span class="text-slate-600">Progres Pelunasan</span>
-          <span id="s-persen" class="text-emerald-600">0%</span>
-        </div>
-        <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
-          <div id="s-progress-bar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm">
+          <p class="text-xs font-medium text-slate-500 flex items-center gap-1.5"><i data-lucide="alert-circle" class="w-3.5 h-3.5 text-amber-600"></i> Sisa Cicilan</p>
+          <p id="s-sisa" class="text-lg font-extrabold text-amber-600 mt-1">Rp 0</p>
         </div>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <!-- Progress Bar -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-sm">
+        <div class="flex justify-between items-center text-xs font-bold mb-2">
+          <span class="text-slate-700 uppercase tracking-wider">Progres Pelunasan</span>
+          <span id="s-persen" class="text-emerald-600 text-sm">0%</span>
+        </div>
+        <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden border border-slate-200/60">
+          <div id="s-progress-bar" class="bg-gradient-to-r from-emerald-500 to-emerald-600 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Tabel Cicilan -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
           <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-            <i data-lucide="receipt" class="w-4 h-4 text-amber-600"></i> Rincian Angsuran & Mutasi Pembayaran
+            <i data-lucide="receipt" class="w-4 h-4 text-amber-600"></i> Rincian Angsuran &amp; Mutasi Pembayaran
           </h2>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left">
-            <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+            <thead class="bg-slate-50/90 text-slate-500 text-xs uppercase border-b border-slate-100">
               <tr>
-                <th class="px-5 py-3 font-semibold">Angsuran</th>
-                <th class="px-5 py-3 font-semibold">Tanggal Bayar</th>
-                <th class="px-5 py-3 font-semibold">Nominal Tagihan</th>
-                <th class="px-5 py-3 font-semibold">Terbayar</th>
-                <th class="px-5 py-3 font-semibold text-center">Status</th>
+                <th class="px-5 py-3.5 font-bold">Angsuran</th>
+                <th class="px-5 py-3.5 font-bold">Tanggal Bayar</th>
+                <th class="px-5 py-3.5 font-bold">Nominal Tagihan</th>
+                <th class="px-5 py-3.5 font-bold">Terbayar</th>
+                <th class="px-5 py-3.5 font-bold text-center">Status</th>
               </tr>
             </thead>
             <tbody id="s-tabel-cicilan" class="divide-y divide-slate-100"></tbody>
@@ -192,9 +208,10 @@
         </div>
       </div>
 
-      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 space-y-1">
-        <p class="font-bold flex items-center gap-1.5 text-amber-800 mb-1">
-          <i data-lucide="info" class="w-4 h-4"></i> Perhatian!
+      <!-- Notes -->
+      <div class="bg-amber-50/90 border border-amber-200/90 rounded-2xl p-4 text-xs text-amber-950 space-y-1 shadow-2xs">
+        <p class="font-bold flex items-center gap-1.5 text-amber-900 mb-1">
+          <i data-lucide="info" class="w-4 h-4 text-amber-700"></i> Perhatian!
         </p>
         <p>* Pembayaran bisa dimulai setelah menerima gaji ke 2</p>
         <p>* Pembayaran minimal adalah Rp 2.000.000 perbulannya atau mengikuti sesuai nominal pada tabel</p>
@@ -204,45 +221,47 @@
 
   <!-- ADMIN DASHBOARD VIEW -->
   <div id="admin-view" class="hidden flex-1 flex flex-col">
-    <header class="bg-[#0F172A] text-white border-b border-slate-800">
-      <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+    <header class="bg-[#0F172A] text-white border-b border-slate-800 sticky top-0 z-20 shadow-sm">
+      <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between gap-3">
         <div>
-          <h1 class="text-lg font-bold tracking-wide flex items-center gap-2">
+          <h1 class="text-lg font-extrabold tracking-wide flex items-center gap-2">
             <i data-lucide="shield" class="w-5 h-5 text-amber-400"></i>
             ADMIN LPK BALI COSTA
           </h1>
-          <p class="text-xs text-slate-300">Manajemen Data Siswa & Mutasi Pembayaran</p>
+          <p class="text-xs text-slate-300">Manajemen Data Siswa &amp; Mutasi Pembayaran</p>
         </div>
-        <button onclick="logout()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-medium rounded-lg flex items-center gap-1.5 transition">
-          <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar
+        <button onclick="logout()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold rounded-xl flex items-center gap-1.5 transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5 text-amber-400"></i> Keluar
         </button>
       </div>
     </header>
 
     <main class="max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+      <!-- Top Bar -->
       <div class="flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
         <div class="relative flex-1 max-w-md">
           <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
           <input type="text" id="admin-search" oninput="renderAdminTable()" placeholder="Cari Nama atau ID Siswa..."
-            class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+            class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm shadow-2xs focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-slate-900" />
         </div>
-        <button onclick="openAddModal()" class="bg-[#0F172A] hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition">
-          <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Siswa Baru
+        <button onclick="openAddModal()" class="bg-[#0F172A] hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 shadow-sm transition">
+          <i data-lucide="user-plus" class="w-4 h-4 text-amber-400"></i> Tambah Siswa Baru
         </button>
       </div>
 
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <!-- Tabel Daftar Siswa -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-sm text-left">
-            <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+            <thead class="bg-slate-50/90 text-slate-500 text-xs uppercase border-b border-slate-100">
               <tr>
-                <th class="px-5 py-3 font-semibold">ID Siswa</th>
-                <th class="px-5 py-3 font-semibold">Nama</th>
-                <th class="px-5 py-3 font-semibold">Batch / Penempatan</th>
-                <th class="px-5 py-3 font-semibold">Total Hutang</th>
-                <th class="px-5 py-3 font-semibold">Terbayar</th>
-                <th class="px-5 py-3 font-semibold">Sisa</th>
-                <th class="px-5 py-3 font-semibold text-center">Aksi</th>
+                <th class="px-5 py-3.5 font-bold">ID Siswa</th>
+                <th class="px-5 py-3.5 font-bold">Nama</th>
+                <th class="px-5 py-3.5 font-bold">Batch / Penempatan</th>
+                <th class="px-5 py-3.5 font-bold">Total Hutang</th>
+                <th class="px-5 py-3.5 font-bold">Terbayar</th>
+                <th class="px-5 py-3.5 font-bold">Sisa</th>
+                <th class="px-5 py-3.5 font-bold text-center">Aksi</th>
               </tr>
             </thead>
             <tbody id="admin-tabel-siswa" class="divide-y divide-slate-100"></tbody>
@@ -253,87 +272,89 @@
   </div>
 
   <!-- MODAL TAMBAH SISWA -->
-  <div id="modal-add" class="fixed inset-0 bg-slate-900/50 hidden z-40 flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 my-8 shadow-xl">
+  <div id="modal-add" class="fixed inset-0 bg-slate-950/60 backdrop-blur-[1px] hidden z-40 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 my-8 shadow-2xl border border-slate-200">
       <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
-        <h3 class="font-bold text-slate-900">Tambah Akun Siswa Baru</h3>
-        <button onclick="closeAddModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <h3 class="font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="user-plus" class="w-4 h-4 text-amber-600"></i> Tambah Akun Siswa Baru
+        </h3>
+        <button onclick="closeAddModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <form onsubmit="handleAddSiswa(event)" class="space-y-4 text-sm">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">ID Siswa Unik *</label>
-            <input type="text" id="add-id" required placeholder="Contoh: E5-111298" class="w-full px-3 py-2 border border-slate-200 rounded-lg uppercase" />
+            <input type="text" id="add-id" required placeholder="Contoh: E5-111298" class="w-full px-3 py-2 border border-slate-200 rounded-xl uppercase focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-slate-900" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
-            <input type="text" id="add-nama" required placeholder="Nama Siswa" class="w-full px-3 py-2 border border-slate-200 rounded-lg uppercase" />
+            <input type="text" id="add-nama" required placeholder="Nama Siswa" class="w-full px-3 py-2 border border-slate-200 rounded-xl uppercase focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-slate-900" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Batch / Keberangkatan *</label>
-            <input type="text" id="add-batch" required placeholder="MIURA COSTA AGUSTUS 2026" class="w-full px-3 py-2 border border-slate-200 rounded-lg uppercase" />
+            <input type="text" id="add-batch" required placeholder="MIURA COSTA AGUSTUS 2026" class="w-full px-3 py-2 border border-slate-200 rounded-xl uppercase focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-slate-900" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Penempatan *</label>
-            <input type="text" id="add-penempatan" required placeholder="YOKOHAMA" class="w-full px-3 py-2 border border-slate-200 rounded-lg uppercase" />
+            <input type="text" id="add-penempatan" required placeholder="YOKOHAMA" class="w-full px-3 py-2 border border-slate-200 rounded-xl uppercase focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-slate-900" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Program *</label>
-            <input type="text" id="add-program" required value="Dana Talangan TG" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+            <input type="text" id="add-program" required value="Dana Talangan TG" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-slate-900" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Batas Mulai Pembayaran *</label>
-            <input type="text" id="add-batas" required placeholder="Sebelum 25 November 2025" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+            <input type="text" id="add-batas" required placeholder="Sebelum 25 November 2025" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-slate-900" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Hutang ke LPK (Rp) *</label>
-            <input type="number" id="add-hutang" required value="15000000" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+            <input type="number" id="add-hutang" required value="15000000" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-slate-900" />
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas Tambahan (Rp)</label>
-            <input type="number" id="add-kelas" required value="0" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+            <input type="number" id="add-kelas" required value="0" class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-slate-900" />
           </div>
         </div>
 
         <div class="border-t border-slate-100 pt-3">
           <p class="text-xs font-bold text-slate-700 mb-2">Rincian Nominal Tagihan Cicilan 1 - 6 (Rp)</p>
           <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-            <div><label class="text-[11px] text-slate-500">Cicilan 1</label><input type="number" id="add-c1" value="3000000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" /></div>
-            <div><label class="text-[11px] text-slate-500">Cicilan 2</label><input type="number" id="add-c2" value="3000000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" /></div>
-            <div><label class="text-[11px] text-slate-500">Cicilan 3</label><input type="number" id="add-c3" value="2500000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" /></div>
-            <div><label class="text-[11px] text-slate-500">Cicilan 4</label><input type="number" id="add-c4" value="2500000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" /></div>
-            <div><label class="text-[11px] text-slate-500">Cicilan 5</label><input type="number" id="add-c5" value="2000000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" /></div>
-            <div><label class="text-[11px] text-slate-500">Cicilan 6</label><input type="number" id="add-c6" value="2000000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">Cicilan 1</label><input type="number" id="add-c1" value="3000000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">Cicilan 2</label><input type="number" id="add-c2" value="3000000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">Cicilan 3</label><input type="number" id="add-c3" value="2500000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">Cicilan 4</label><input type="number" id="add-c4" value="2500000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">Cicilan 5</label><input type="number" id="add-c5" value="2000000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">Cicilan 6</label><input type="number" id="add-c6" value="2000000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-xl text-xs" /></div>
           </div>
         </div>
 
         <div class="flex justify-end gap-2 pt-3">
-          <button type="button" onclick="closeAddModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold">Batal</button>
-          <button type="submit" id="btn-save-siswa" class="px-4 py-2 bg-[#0F172A] hover:bg-slate-800 text-white rounded-xl text-xs font-semibold">Simpan Siswa</button>
+          <button type="button" onclick="closeAddModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition">Batal</button>
+          <button type="submit" id="btn-save-siswa" class="px-4 py-2 bg-[#0F172A] hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition">Simpan Siswa</button>
         </div>
       </form>
     </div>
   </div>
 
   <!-- MODAL KELOLA CICILAN -->
-  <div id="modal-cicilan" class="fixed inset-0 bg-slate-900/50 hidden z-40 flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl max-w-3xl w-full p-6 my-8 shadow-xl">
+  <div id="modal-cicilan" class="fixed inset-0 bg-slate-950/60 backdrop-blur-[1px] hidden z-40 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-6 my-8 shadow-2xl border border-slate-200">
       <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
         <div>
           <h3 id="mc-nama" class="font-bold text-slate-900">Nama Siswa</h3>
           <p id="mc-id" class="text-xs text-slate-500 font-mono">ID</p>
         </div>
-        <button onclick="closeCicilanModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button onclick="closeCicilanModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100 transition"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <div class="overflow-x-auto">
         <table class="w-full text-xs text-left">
-          <thead class="bg-slate-50 text-slate-500 uppercase">
+          <thead class="bg-slate-50 text-slate-500 uppercase border-b border-slate-100">
             <tr>
-              <th class="px-3 py-2">Angsuran</th>
-              <th class="px-3 py-2">Tagihan</th>
-              <th class="px-3 py-2">Tanggal Bayar</th>
-              <th class="px-3 py-2">Terbayar (Rp)</th>
-              <th class="px-3 py-2 text-center">Simpan</th>
+              <th class="px-3 py-2.5 font-bold">Angsuran</th>
+              <th class="px-3 py-2.5 font-bold">Tagihan</th>
+              <th class="px-3 py-2.5 font-bold">Tanggal Bayar</th>
+              <th class="px-3 py-2.5 font-bold">Terbayar (Rp)</th>
+              <th class="px-3 py-2.5 font-bold text-center">Simpan</th>
             </tr>
           </thead>
           <tbody id="mc-tbody" class="divide-y divide-slate-100"></tbody>
@@ -343,8 +364,9 @@
   </div>
 
   <script>
+    // KONFIGURASI SUPABASE & ADMIN
     const SUPABASE_URL = "https://ybpqnlfjbmtkckgbmsxs.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_p8f6w-0cbbPs95dlys7cHA_ow-MY3hg";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlicHFubGZqYm10a2NrZ2Jtc3hzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMzYwMjEsImV4cCI6MjExMTkxMjAyMX0.gQ0UreZBfBvnp7F3B6AfPGoAQveCB1mh9u1CeQ1Z8MM";
     const ADMIN_PASSWORD = "1998";
 
     let allSiswa = [];
@@ -412,7 +434,7 @@
           document.getElementById("siswa-view").classList.remove("hidden");
         }
       } catch (err) {
-        errEl.textContent = "Gagal terhubung ke server: " + err.message;
+        errEl.textContent = "Gagal terhubung ke server. Coba lagi.";
         errEl.classList.remove("hidden");
       } finally {
         btn.disabled = false;
@@ -470,7 +492,7 @@
           ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Lunas</span>`
           : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Belum Bayar</span>`;
         return `
-          <tr class="hover:bg-slate-50">
+          <tr class="hover:bg-slate-50/80 transition">
             <td class="px-5 py-3.5 font-semibold text-slate-900">${c.label}</td>
             <td class="px-5 py-3.5 text-slate-600">${formatDateID(c.tanggal_bayar)}</td>
             <td class="px-5 py-3.5 font-medium text-slate-900">${formatRp(c.nominal_tagihan)}</td>
@@ -487,6 +509,7 @@
       showToast("No. Rekening Mandiri berhasil disalin!");
     }
 
+    // ADMIN FUNCTIONS
     async function loadAllSiswa() {
       const res = await fetch(`${SUPABASE_URL}/rest/v1/siswa?select=*,cicilan(*)&order=created_at.desc`, { headers });
       const data = await res.json();
@@ -513,15 +536,15 @@
         const terbayar = (s.cicilan || []).reduce((sum, c) => sum + Number(c.terbayar || 0), 0);
         const sisa = Math.max(0, totalHutang - terbayar);
         return `
-          <tr class="hover:bg-slate-50">
-            <td class="px-5 py-3.5 font-mono font-semibold text-slate-900">${s.id}</td>
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="px-5 py-3.5 font-mono font-bold text-slate-900">${s.id}</td>
             <td class="px-5 py-3.5 font-semibold text-slate-900">${s.nama}</td>
-            <td class="px-5 py-3.5 text-xs text-slate-600">${s.batch}<br><span class="text-slate-400">${s.penempatan}</span></td>
+            <td class="px-5 py-3.5 text-xs text-slate-600">${s.batch}<br><span class="text-slate-400 font-medium">${s.penempatan}</span></td>
             <td class="px-5 py-3.5 font-medium">${formatRp(totalHutang)}</td>
             <td class="px-5 py-3.5 font-semibold text-emerald-600">${formatRp(terbayar)}</td>
             <td class="px-5 py-3.5 font-semibold text-amber-600">${formatRp(sisa)}</td>
             <td class="px-5 py-3.5 text-center">
-              <button onclick="openCicilanModal('${s.id}')" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold">
+              <button onclick="openCicilanModal('${s.id}')" class="px-3 py-1.5 bg-[#0F172A] hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition">
                 Update Cicilan
               </button>
             </td>
@@ -555,9 +578,9 @@
         body: JSON.stringify(siswaData)
       });
 
-      const errSiswa = await resSiswa.json().catch(() => ({}));
       if (!resSiswa.ok) {
-        alert("Gagal menyimpan siswa: " + (errSiswa.message || errSiswa.hint || resSiswa.status));
+        const dataSiswa = await resSiswa.json().catch(() => ({}));
+        alert("Gagal menyimpan siswa: " + (dataSiswa.message || dataSiswa.details || "Status " + resSiswa.status));
         btn.disabled = false;
         return;
       }
@@ -602,7 +625,7 @@
           <td class="px-3 py-2.5"><input type="date" id="tgl-${c.id}" value="${c.tanggal_bayar || ''}" class="border border-slate-200 rounded-lg px-2 py-1" /></td>
           <td class="px-3 py-2.5"><input type="number" id="nom-${c.id}" value="${c.terbayar || 0}" class="border border-slate-200 rounded-lg px-2 py-1 w-28" /></td>
           <td class="px-3 py-2.5 text-center">
-            <button onclick="saveCicilan(${c.id})" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold">Simpan</button>
+            <button onclick="saveCicilan(${c.id})" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold transition">Simpan</button>
           </td>
         </tr>
       `).join("");
