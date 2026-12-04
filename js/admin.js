@@ -115,23 +115,23 @@ function renderAdminDashboard() {
           ${selectedStudent ? `
             <div class="space-y-5">
               <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-slate-100">
                   <div>
-                    <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 mb-1">
-                      ${selectedStudent.id}
-                    </span>
+                    <div class="flex flex-wrap items-center gap-2 mb-1">
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                        ${selectedStudent.id}
+                      </span>
+                      <button type="button" onclick="handleResetStudentPin('${selectedStudent.id}', '${selectedStudent.nama.replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold transition-colors">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        Reset PIN Siswa
+                      </button>
+                    </div>
                     <h2 class="text-lg font-bold text-slate-900">${selectedStudent.nama}</h2>
                     <p class="text-xs text-slate-500">${selectedStudent.batch} &bull; ${selectedStudent.penempatan} &bull; ${selectedStudent.program}</p>
                   </div>
-                  <div class="flex items-center sm:justify-end gap-3">
-                    <button type="button" onclick="handleResetStudentPin('${selectedStudent.id}', '${selectedStudent.nama.replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-50 text-slate-700 hover:text-amber-700 border border-slate-200 hover:border-amber-200 text-xs font-semibold transition-colors">
-                      <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                      Reset PIN
-                    </button>
-                    <div class="text-left sm:text-right">
-                      <p class="text-xs text-slate-500">Sisa Cicilan</p>
-                      <p class="text-lg font-bold text-amber-600">${formatRupiah(summary.sisaCicilan)}</p>
-                    </div>
+                  <div class="text-left sm:text-right shrink-0">
+                    <p class="text-xs text-slate-500">Sisa Cicilan</p>
+                    <p class="text-lg font-bold text-amber-600">${formatRupiah(summary.sisaCicilan)}</p>
                   </div>
                 </div>
 
