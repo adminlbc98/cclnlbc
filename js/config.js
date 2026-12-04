@@ -1,14 +1,8 @@
 const SUPABASE_URL = 'https://ybpqnlfjbmtkckgbmsxs.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlicHFubGZqYm10a2NrZ2Jtc3hzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMzYwMjEsImV4cCI6MjExMTkxMjAyMX0.gQ0UreZBfBvnp7F3B6AfPGoAQveCB1mh9u1CeQ1Z8MM';
-const ADMIN_PASSWORD = '1998';
 const LOGO_URL = 'logo-lpk.png';
 
-const headers = {
-  'apikey': SUPABASE_KEY,
-  'Authorization': `Bearer ${SUPABASE_KEY}`,
-  'Content-Type': 'application/json',
-  'Prefer': 'return=representation'
-};
+const sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let state = {
   students: [],
@@ -62,11 +56,15 @@ function mapStudentFromDB(row) {
 }
 
 async function fetchAllStudents() {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/siswa?select=*,cicilan(*)&order=created_at.desc`, { headers });
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.message || data.details || `Status ${res.status}`);
+  const { data, error } = await sbClient
+    .from('siswa')
+    .select('*, cicilan(*)')
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    throw new Error(error.message);
   }
+
   state.students = (data || []).map(mapStudentFromDB);
   if (state.students.length > 0 && !state.students.some(s => s.id === state.adminSelectedStudentId)) {
     state.adminSelectedStudentId = state.students[0].id;
@@ -74,14 +72,14 @@ async function fetchAllStudents() {
 }
 
 async function fetchSingleStudent(studentId) {
-  const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/siswa?id=eq.${encodeURIComponent(studentId)}&select=*,cicilan(*)`,
-    { headers }
-  );
-  const data = await res.json();
-  if (!res.ok) {
-    throw new Error(data.message || data.details || `Status ${res.status}`);
+  const { data, error } = await sbClient.rpc('get_student_billing', {
+    p_id: studentId
+  });
+
+  if (error) {
+    throw new Error(error.message);
   }
-  if (!data || data.length === 0) return null;
-  return mapStudentFromDB(data[0]);
+
+  if (!data) return null;
+  return mapStudentFromDB(data);
 }
