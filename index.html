@@ -4,940 +4,631 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>LPK BALI COSTA - Sistem Tagihan & Cicilan Siswa</title>
-  
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  
-  <!-- Google Fonts: Inter -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  
-  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-          },
-          colors: {
-            navy: {
-              900: '#0F172A',
-              800: '#1E293B',
-              700: '#334155',
-            },
-            gold: {
-              600: '#D97706',
-              500: '#F59E0B',
-              50: '#FFFBEB',
-            },
-            emerald: {
-              600: '#059669',
-              50: '#ECFDF5',
-            }
-          }
-        }
-      }
-    }
-  </script>
-
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
   <style>
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #F8FAFC;
-      color: #0F172A;
-    }
-    /* Custom scrollbar for tables */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #F1F5F9;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #CBD5E1;
-      border-radius: 9999px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #94A3B8;
-    }
+    body { font-family: 'Inter', sans-serif; background-color: #F8FAFC; color: #0F172A; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-amber-200 selection:text-slate-900">
+<body class="min-h-screen flex flex-col">
 
-  <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 right-4 z-50 hidden bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg text-sm font-medium flex items-center gap-2 transition-all">
+    <i data-lucide="check-circle" class="w-4 h-4 text-emerald-400"></i>
+    <span id="toast-msg">Berhasil</span>
+  </div>
 
-  <!-- Main App Container -->
-  <div id="app" class="flex-1 flex flex-col"></div>
+  <!-- LOGIN VIEW -->
+  <div id="login-view" class="flex-1 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="bg-[#0F172A] p-6 text-center text-white">
+        <div class="w-12 h-12 bg-amber-500/20 border border-amber-500/40 rounded-xl flex items-center justify-center mx-auto mb-3">
+          <i data-lucide="graduation-cap" class="w-6 h-6 text-amber-400"></i>
+        </div>
+        <h1 class="text-xl font-bold tracking-wide">LPK BALI COSTA</h1>
+        <p class="text-xs text-slate-300 mt-1">Sistem Informasi Tagihan & Rincian Cicilan</p>
+      </div>
 
-  <!-- Modal Container -->
-  <div id="modal-container" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto"></div>
+      <div class="p-6">
+        <!-- Tabs -->
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl mb-6">
+          <button id="tab-siswa" onclick="switchTab('siswa')" class="py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition">
+            Login Siswa
+          </button>
+          <button id="tab-admin" onclick="switchTab('admin')" class="py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-900 transition">
+            Login Admin
+          </button>
+        </div>
 
-  <script>
-    // ==========================================
-    // 1. DATA & STATE MANAGEMENT
-    // ==========================================
-    const STORAGE_KEY = 'lpk_bali_costa_students_v1';
-
-    const INITIAL_STUDENTS = [
-      {
-        id: 'E5-111298',
-        nama: 'NI KETUT LUNITHA JUSLIANTARI',
-        batch: 'MIURA COSTA AGUSTUS 2026',
-        penempatan: 'YOKOHAMA',
-        program: 'Dana Talangan TG',
-        batasMulai: 'Sebelum 25 November 2025',
-        hutangLPK: 15000000,
-        kelasTambahan: 0,
-        cicilan: [
-          { no: 1, nominal: 3000000, terbayar: 3000000, tanggal: '2026-12-01' },
-          { no: 2, nominal: 3000000, terbayar: 0, tanggal: '' },
-          { no: 3, nominal: 2500000, terbayar: 0, tanggal: '' },
-          { no: 4, nominal: 2500000, terbayar: 0, tanggal: '' },
-          { no: 5, nominal: 2000000, terbayar: 0, tanggal: '' },
-          { no: 6, nominal: 2000000, terbayar: 0, tanggal: '' }
-        ]
-      }
-    ];
-
-    let state = {
-      students: [],
-      role: null, // 'student' | 'admin' | null
-      currentStudentId: null,
-      adminSelectedStudentId: null,
-      adminSearchQuery: '',
-      loginTab: 'student' // 'student' | 'admin'
-    };
-
-    // Load data from localStorage
-    function loadStudents() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) {
-          state.students = JSON.parse(saved);
-        } else {
-          state.students = JSON.parse(JSON.stringify(INITIAL_STUDENTS));
-          saveStudents();
-        }
-      } catch (e) {
-        console.error('Gagal memuat data:', e);
-        state.students = JSON.parse(JSON.stringify(INITIAL_STUDENTS));
-      }
-    }
-
-    function saveStudents() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.students));
-      } catch (e) {
-        console.error('Gagal menyimpan data:', e);
-      }
-    }
-
-    // ==========================================
-    // 2. UTILITY FUNCTIONS
-    // ==========================================
-    function formatRupiah(angka) {
-      const num = Number(angka) || 0;
-      return 'Rp ' + num.toLocaleString('id-ID');
-    }
-
-    function formatTanggalIndonesia(dateStr) {
-      if (!dateStr) return '-';
-      const bulan = [
-        'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-        'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-      ];
-      const parts = dateStr.split('-');
-      if (parts.length !== 3) return dateStr;
-      const tahun = parts[0];
-      const blnIdx = parseInt(parts[1], 10) - 1;
-      const hari = parts[2];
-      if (blnIdx < 0 || blnIdx > 11) return dateStr;
-      return `${hari} ${bulan[blnIdx]} ${tahun}`;
-    }
-
-    function calculateStudentSummary(student) {
-      const totalHutang = (Number(student.hutangLPK) || 0) + (Number(student.kelasTambahan) || 0);
-      const totalTerbayar = student.cicilan.reduce((sum, item) => sum + (Number(item.terbayar) || 0), 0);
-      const sisaCicilan = Math.max(0, totalHutang - totalTerbayar);
-      const persentase = totalHutang > 0 ? Math.min(100, Math.round((totalTerbayar / totalHutang) * 100)) : 0;
-      return { totalHutang, totalTerbayar, sisaCicilan, persentase };
-    }
-
-    function showToast(message, type = 'success') {
-      const container = document.getElementById('toast-container');
-      const toast = document.createElement('div');
-      const bgClass = type === 'success' ? 'bg-emerald-600 text-white' : type === 'error' ? 'bg-red-600 text-white' : 'bg-slate-900 text-white';
-      const iconName = type === 'success' ? 'check-circle' : type === 'error' ? 'alert-circle' : 'info';
-
-      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${bgClass}`;
-      toast.innerHTML = `<i data-lucide="${iconName}" class="w-4 h-4 shrink-0"></i><span>${message}</span>`;
-
-      container.appendChild(toast);
-      lucide.createIcons();
-
-      requestAnimationFrame(() => {
-        toast.classList.remove('translate-y-2', 'opacity-0');
-      });
-
-      setTimeout(() => {
-        toast.classList.add('translate-y-2', 'opacity-0');
-        setTimeout(() => toast.remove(), 300);
-      }, 3000);
-    }
-
-    function copyToClipboard(text) {
-      const textarea = document.createElement('textarea');
-      textarea.value = text;
-      textarea.style.position = 'fixed';
-      textarea.style.opacity = '0';
-      document.body.appendChild(textarea);
-      textarea.select();
-      try {
-        document.execCommand('copy');
-        showToast('Nomor rekening berhasil disalin!', 'success');
-      } catch (err) {
-        showToast('Gagal menyalin nomor rekening.', 'error');
-      }
-      document.body.removeChild(textarea);
-    }
-
-    // ==========================================
-    // 3. RENDER FUNCTIONS
-    // ==========================================
-    function render() {
-      const app = document.getElementById('app');
-      if (!state.role) {
-        app.innerHTML = renderLoginView();
-      } else if (state.role === 'student') {
-        const student = state.students.find(s => s.id === state.currentStudentId);
-        if (!student) {
-          state.role = null;
-          app.innerHTML = renderLoginView();
-        } else {
-          app.innerHTML = renderStudentDashboard(student);
-        }
-      } else if (state.role === 'admin') {
-        app.innerHTML = renderAdminDashboard();
-      }
-      lucide.createIcons();
-    }
-
-    // --- LOGIN VIEW ---
-    function renderLoginView() {
-      const isStudent = state.loginTab === 'student';
-      return `
-        <div class="flex-1 flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-          <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200/60 overflow-hidden">
-            <!-- Header Branding -->
-            <div class="bg-slate-900 px-6 py-8 text-center relative overflow-hidden">
-              <div class="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full -mr-16 -mt-16 blur-xl"></div>
-              <div class="absolute bottom-0 left-0 w-24 h-24 bg-emerald-500/10 rounded-full -ml-12 -mb-12 blur-xl"></div>
-              <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-400/30 text-amber-400 mb-3">
-                <i data-lucide="building-2" class="w-7 h-7"></i>
-              </div>
-              <h1 class="text-2xl font-bold text-white tracking-tight">LPK BALI COSTA</h1>
-              <p class="text-slate-300 text-xs mt-1">Sistem Informasi Tagihan &amp; Rincian Cicilan Siswa</p>
+        <!-- Form Siswa -->
+        <form id="form-siswa" onsubmit="handleSiswaLogin(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">ID Siswa</label>
+            <div class="relative">
+              <i data-lucide="id-card" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input type="text" id="input-siswa-id" required placeholder="Masukkan ID Siswa"
+                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition uppercase" />
             </div>
+          </div>
+          <button type="submit" id="btn-login-siswa" class="w-full bg-[#0F172A] hover:bg-slate-800 text-white font-semibold py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2">
+            <span>Lihat Tagihan Saya</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </form>
 
-            <!-- Tabs -->
-            <div class="grid grid-cols-2 border-b border-slate-200 bg-slate-50">
-              <button onclick="switchLoginTab('student')" class="py-3.5 text-sm font-semibold flex items-center justify-center gap-2 transition-colors border-b-2 ${isStudent ? 'border-amber-600 text-slate-900 bg-white' : 'border-transparent text-slate-500 hover:text-slate-700'}">
-                <i data-lucide="user" class="w-4 h-4"></i>
-                Login Siswa
-              </button>
-              <button onclick="switchLoginTab('admin')" class="py-3.5 text-sm font-semibold flex items-center justify-center gap-2 transition-colors border-b-2 ${!isStudent ? 'border-amber-600 text-slate-900 bg-white' : 'border-transparent text-slate-500 hover:text-slate-700'}">
-                <i data-lucide="shield-check" class="w-4 h-4"></i>
-                Login Admin
-              </button>
+        <!-- Form Admin -->
+        <form id="form-admin" onsubmit="handleAdminLogin(event)" class="space-y-4 hidden">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Password Admin</label>
+            <div class="relative">
+              <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+              <input type="password" id="input-admin-pass" required placeholder="Masukkan Password Admin"
+                class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:bg-white transition" />
             </div>
+          </div>
+          <button type="submit" class="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold py-2.5 rounded-xl text-sm transition flex items-center justify-center gap-2">
+            <span>Masuk Dashboard Admin</span>
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+          </button>
+        </form>
 
-            <!-- Form Body -->
-            <div class="p-6 sm:p-8">
-              ${isStudent ? `
-                <form onsubmit="handleStudentLogin(event)" class="space-y-4">
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">ID Siswa</label>
-                    <div class="relative">
-                      <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <i data-lucide="id-card" class="w-4 h-4"></i>
-                      </div>
-                      <input type="text" id="student-id-input" required placeholder="Masukkan ID Siswa" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all uppercase" />
-                    </div>
-                    <p class="text-xs text-slate-500 mt-2 flex items-center gap-1.5">
-                      <i data-lucide="info" class="w-3.5 h-3.5 text-amber-600"></i>
-                      Contoh ID : <button type="button" onclick="fillDemoStudent()" class="font-semibold text-amber-600 hover:underline">E2-123456</button> (tanpa password)
-                    </p>
-                  </div>
-                  <button type="submit" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm">
-                    <span>Lihat Tagihan Saya</span>
-                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                  </button>
-                </form>
-              ` : `
-                <form onsubmit="handleAdminLogin(event)" class="space-y-4">
-                  <div>
-                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Password Admin</label>
-                    <div class="relative">
-                      <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-                        <i data-lucide="lock" class="w-4 h-4"></i>
-                      </div>
-                      <input type="password" id="admin-pass-input" required placeholder="Masukkan password admin" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all" />
-                    </div>
-                    <p class="text-xs text-slate-500 mt-2 flex items-center gap-1.5">
-                      <i data-lucide="key" class="w-3.5 h-3.5 text-amber-600"></i>
-                      Password default: <code class="px-1.5 py-0.5 bg-slate-100 rounded text-slate-700 font-semibold">Cuma Admin Yang Tahu</code>
-                    </p>
-                  </div>
-                  <button type="submit" class="w-full py-2.5 px-4 bg-amber-600 hover:bg-amber-700 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm">
-                    <span>Masuk Dashboard Admin</span>
-                    <i data-lucide="log-in" class="w-4 h-4"></i>
-                  </button>
-                </form>
-              `}
+        <p id="login-error" class="text-xs text-red-600 font-medium text-center mt-4 hidden"></p>
+      </div>
+    </div>
+  </div>
+
+  <!-- STUDENT DASHBOARD VIEW -->
+  <div id="siswa-view" class="hidden flex-1 flex flex-col">
+    <header class="bg-[#0F172A] text-white border-b border-slate-800">
+      <div class="max-w-5xl mx-auto px-4 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <h1 class="text-lg font-bold tracking-wide flex items-center gap-2">
+            <i data-lucide="building-2" class="w-5 h-5 text-amber-400"></i>
+            LPK BALI COSTA
+          </h1>
+          <p class="text-xs text-slate-300 mt-0.5">Jl. Raya Kerobokan No 888A, Kuta Utara, Badung, Bali • Telp: 0877 7711 8812</p>
+        </div>
+        <button onclick="logout()" class="self-start sm:self-auto px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-medium rounded-lg flex items-center gap-1.5 transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar
+        </button>
+      </div>
+    </header>
+
+    <main class="max-w-5xl w-full mx-auto px-4 py-6 space-y-6">
+      <!-- Profile & Bank Info -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+            <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="user" class="w-4 h-4 text-amber-600"></i> Rincian Profil Siswa
+            </h2>
+            <span id="s-id-badge" class="px-2.5 py-1 bg-slate-100 text-slate-700 font-mono text-xs font-semibold rounded-md"></span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+            <div>
+              <p class="text-xs text-slate-400 flex items-center gap-1.5"><i data-lucide="user-check" class="w-3.5 h-3.5"></i> Nama Lengkap</p>
+              <p id="s-nama" class="font-semibold text-slate-900 mt-0.5">-</p>
+            </div>
+            <div>
+              <p class="text-xs text-slate-400 flex items-center gap-1.5"><i data-lucide="calendar" class="w-3.5 h-3.5"></i> Batch / Keberangkatan</p>
+              <p id="s-batch" class="font-semibold text-slate-900 mt-0.5">-</p>
+            </div>
+            <div>
+              <p class="text-xs text-slate-400 flex items-center gap-1.5"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Penempatan</p>
+              <p id="s-penempatan" class="font-semibold text-slate-900 mt-0.5">-</p>
+            </div>
+            <div>
+              <p class="text-xs text-slate-400 flex items-center gap-1.5"><i data-lucide="briefcase" class="w-3.5 h-3.5"></i> Program</p>
+              <p id="s-program" class="font-semibold text-slate-900 mt-0.5">-</p>
+            </div>
+            <div class="sm:col-span-2">
+              <p class="text-xs text-slate-400 flex items-center gap-1.5"><i data-lucide="clock" class="w-3.5 h-3.5"></i> Batas Mulai Pembayaran</p>
+              <p id="s-batas" class="font-semibold text-amber-700 mt-0.5">-</p>
             </div>
           </div>
         </div>
-      `;
-    }
 
-    // --- STUDENT DASHBOARD (READ-ONLY) ---
-    function renderStudentDashboard(student) {
-      const summary = calculateStudentSummary(student);
-
-      return `
-        <!-- Top Header Lembaga -->
-        <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
-          <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div class="flex items-start sm:items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-400 shrink-0">
-                <i data-lucide="building-2" class="w-5 h-5"></i>
-              </div>
-              <div>
-                <h1 class="text-base sm:text-lg font-bold tracking-tight">LPK BALI COSTA</h1>
-                <p class="text-xs text-slate-300">Jl. Raya Kerobokan No 888A, Kuta Utara, Badung, Bali &bull; Telp: 0877 7711 8812</p>
-              </div>
-            </div>
-            <button onclick="logout()" class="self-start sm:self-auto inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors">
-              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-              Keluar
-            </button>
+        <!-- Transfer Info -->
+        <div class="bg-[#0F172A] text-white rounded-2xl p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <h2 class="text-sm font-bold flex items-center gap-2 text-amber-400 mb-4">
+              <i data-lucide="landmark" class="w-4 h-4"></i> Rekening Transfer
+            </h2>
+            <p class="text-xs text-slate-400">Atas Nama</p>
+            <p class="font-semibold text-sm mb-3">BALI COSTA INDONESIA</p>
+            <p class="text-xs text-slate-400">Bank Mandiri</p>
+            <p class="font-mono text-lg font-bold tracking-wider text-white">1750001574077</p>
           </div>
-        </header>
+          <button onclick="copyRekening()" class="mt-4 w-full py-2 bg-white/10 hover:bg-white/20 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-2 transition">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin No. Rekening
+          </button>
+        </div>
+      </div>
 
-        <!-- Main Content -->
-        <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
-          
-          <!-- Profile & Program Card -->
-          <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
-              <div class="flex items-center gap-3.5">
-                <div class="w-12 h-12 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-700 font-bold text-lg">
-                  ${student.nama.charAt(0)}
-                </div>
-                <div>
-                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 mb-1">
-                    <i data-lucide="id-card" class="w-3 h-3"></i>
-                    ${student.id}
-                  </span>
-                  <h2 class="text-lg sm:text-xl font-bold text-slate-900">${student.nama}</h2>
-                </div>
-              </div>
-              <div class="text-left sm:text-right">
-                <span class="text-xs text-slate-500 block">Status Akun</span>
-                <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 mt-0.5">
-                  <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                  Siswa Terdaftar (Read-Only)
-                </span>
-              </div>
-            </div>
+      <!-- Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 flex items-center gap-1.5"><i data-lucide="wallet" class="w-3.5 h-3.5 text-slate-400"></i> Hutang ke LPK</p>
+          <p id="s-hutang" class="text-lg font-bold text-slate-900 mt-1">Rp 0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 flex items-center gap-1.5"><i data-lucide="book-open" class="w-3.5 h-3.5 text-slate-400"></i> Kelas Tambahan</p>
+          <p id="s-kelas" class="text-lg font-bold text-slate-900 mt-1">Rp 0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 flex items-center gap-1.5"><i data-lucide="check-circle-2" class="w-3.5 h-3.5 text-emerald-600"></i> Total Terbayar</p>
+          <p id="s-terbayar" class="text-lg font-bold text-emerald-600 mt-1">Rp 0</p>
+        </div>
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <p class="text-xs text-slate-500 flex items-center gap-1.5"><i data-lucide="alert-circle" class="w-3.5 h-3.5 text-amber-600"></i> Sisa Cicilan</p>
+          <p id="s-sisa" class="text-lg font-bold text-amber-600 mt-1">Rp 0</p>
+        </div>
+      </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-5">
-              <div class="flex items-start gap-2.5">
-                <i data-lucide="calendar" class="w-4 h-4 text-amber-600 mt-0.5 shrink-0"></i>
-                <div>
-                  <p class="text-xs text-slate-500">Batch / Keberangkatan</p>
-                  <p class="text-sm font-semibold text-slate-800">${student.batch}</p>
-                </div>
-              </div>
-              <div class="flex items-start gap-2.5">
-                <i data-lucide="map-pin" class="w-4 h-4 text-amber-600 mt-0.5 shrink-0"></i>
-                <div>
-                  <p class="text-xs text-slate-500">Lokasi Penempatan</p>
-                  <p class="text-sm font-semibold text-slate-800">${student.penempatan}</p>
-                </div>
-              </div>
-              <div class="flex items-start gap-2.5">
-                <i data-lucide="briefcase" class="w-4 h-4 text-amber-600 mt-0.5 shrink-0"></i>
-                <div>
-                  <p class="text-xs text-slate-500">Program</p>
-                  <p class="text-sm font-semibold text-slate-800">${student.program}</p>
-                </div>
-              </div>
-              <div class="flex items-start gap-2.5">
-                <i data-lucide="clock" class="w-4 h-4 text-amber-600 mt-0.5 shrink-0"></i>
-                <div>
-                  <p class="text-xs text-slate-500">Batas Mulai Pembayaran</p>
-                  <p class="text-sm font-semibold text-slate-800">${student.batasMulai}</p>
-                </div>
-              </div>
-            </div>
-          </section>
+      <!-- Progress Bar -->
+      <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm">
+        <div class="flex justify-between items-center text-xs font-semibold mb-2">
+          <span class="text-slate-600">Progres Pelunasan</span>
+          <span id="s-persen" class="text-emerald-600">0%</span>
+        </div>
+        <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden">
+          <div id="s-progress-bar" class="bg-emerald-600 h-2.5 rounded-full transition-all duration-500" style="width: 0%"></div>
+        </div>
+      </div>
 
-          <!-- Financial Summary Cards + Progress Bar -->
-          <section class="space-y-4">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
-                <div class="flex items-center justify-between text-slate-500 mb-2">
-                  <span class="text-xs font-medium">Total Hutang ke LPK</span>
-                  <i data-lucide="wallet" class="w-4 h-4 text-slate-400"></i>
-                </div>
-                <p class="text-lg sm:text-xl font-bold text-slate-900">${formatRupiah(student.hutangLPK)}</p>
-              </div>
+      <!-- Tabel Cicilan -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+          <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="receipt" class="w-4 h-4 text-amber-600"></i> Rincian Angsuran & Mutasi Pembayaran
+          </h2>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+              <tr>
+                <th class="px-5 py-3 font-semibold">Angsuran</th>
+                <th class="px-5 py-3 font-semibold">Tanggal Bayar</th>
+                <th class="px-5 py-3 font-semibold">Nominal Tagihan</th>
+                <th class="px-5 py-3 font-semibold">Terbayar</th>
+                <th class="px-5 py-3 font-semibold text-center">Status</th>
+              </tr>
+            </thead>
+            <tbody id="s-tabel-cicilan" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
 
-              <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
-                <div class="flex items-center justify-between text-slate-500 mb-2">
-                  <span class="text-xs font-medium">Kelas Tambahan</span>
-                  <i data-lucide="plus-circle" class="w-4 h-4 text-slate-400"></i>
-                </div>
-                <p class="text-lg sm:text-xl font-bold text-slate-900">${formatRupiah(student.kelasTambahan)}</p>
-              </div>
+      <!-- Notes -->
+      <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-xs text-amber-900 space-y-1">
+        <p class="font-bold flex items-center gap-1.5 text-amber-800 mb-1">
+          <i data-lucide="info" class="w-4 h-4"></i> Perhatian!
+        </p>
+        <p>* Pembayaran bisa dimulai setelah menerima gaji ke 2</p>
+        <p>* Pembayaran minimal adalah Rp 2.000.000 perbulannya atau mengikuti sesuai nominal pada tabel</p>
+      </div>
+    </main>
+  </div>
 
-              <div class="bg-emerald-50/70 rounded-2xl border border-emerald-200 p-4 sm:p-5 shadow-sm">
-                <div class="flex items-center justify-between text-emerald-700 mb-2">
-                  <span class="text-xs font-semibold">Total Terbayar</span>
-                  <i data-lucide="check-circle" class="w-4 h-4 text-emerald-600"></i>
-                </div>
-                <p class="text-lg sm:text-xl font-bold text-emerald-700">${formatRupiah(summary.totalTerbayar)}</p>
-              </div>
+  <!-- ADMIN DASHBOARD VIEW -->
+  <div id="admin-view" class="hidden flex-1 flex flex-col">
+    <header class="bg-[#0F172A] text-white border-b border-slate-800">
+      <div class="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
+        <div>
+          <h1 class="text-lg font-bold tracking-wide flex items-center gap-2">
+            <i data-lucide="shield" class="w-5 h-5 text-amber-400"></i>
+            ADMIN LPK BALI COSTA
+          </h1>
+          <p class="text-xs text-slate-300">Manajemen Data Siswa & Mutasi Pembayaran</p>
+        </div>
+        <button onclick="logout()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-xs font-medium rounded-lg flex items-center gap-1.5 transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i> Keluar
+        </button>
+      </div>
+    </header>
 
-              <div class="bg-amber-50/70 rounded-2xl border border-amber-200 p-4 sm:p-5 shadow-sm">
-                <div class="flex items-center justify-between text-amber-800 mb-2">
-                  <span class="text-xs font-semibold">Sisa Cicilan</span>
-                  <i data-lucide="clock" class="w-4 h-4 text-amber-600"></i>
-                </div>
-                <p class="text-lg sm:text-xl font-bold text-amber-700">${formatRupiah(summary.sisaCicilan)}</p>
-              </div>
-            </div>
+    <main class="max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
+      <!-- Top Bar -->
+      <div class="flex flex-col sm:flex-row gap-3 justify-between items-stretch sm:items-center">
+        <div class="relative flex-1 max-w-md">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+          <input type="text" id="admin-search" oninput="renderAdminTable()" placeholder="Cari Nama atau ID Siswa..."
+            class="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-900" />
+        </div>
+        <button onclick="openAddModal()" class="bg-[#0F172A] hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition">
+          <i data-lucide="user-plus" class="w-4 h-4"></i> Tambah Siswa Baru
+        </button>
+      </div>
 
-            <!-- Progress Bar -->
-            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
-              <div class="flex items-center justify-between text-xs font-semibold mb-2">
-                <span class="text-slate-600">Progres Pelunasan Tagihan</span>
-                <span class="text-emerald-600">${summary.persentase}% Lunas</span>
-              </div>
-              <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden">
-                <div class="h-full bg-gradient-to-r from-emerald-500 to-emerald-600 rounded-full transition-all duration-500" style="width: ${summary.persentase}%"></div>
-              </div>
-            </div>
-          </section>
+      <!-- Tabel Daftar Siswa -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-slate-50 text-slate-500 text-xs uppercase">
+              <tr>
+                <th class="px-5 py-3 font-semibold">ID Siswa</th>
+                <th class="px-5 py-3 font-semibold">Nama</th>
+                <th class="px-5 py-3 font-semibold">Batch / Penempatan</th>
+                <th class="px-5 py-3 font-semibold">Total Hutang</th>
+                <th class="px-5 py-3 font-semibold">Terbayar</th>
+                <th class="px-5 py-3 font-semibold">Sisa</th>
+                <th class="px-5 py-3 font-semibold text-center">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="admin-tabel-siswa" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
 
-          <!-- Bank Transfer Info -->
-          <section class="bg-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="flex items-start gap-3.5">
-              <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-400 shrink-0">
-                <i data-lucide="landmark" class="w-5 h-5"></i>
-              </div>
-              <div>
-                <p class="text-xs text-slate-300 uppercase tracking-wider font-semibold">Informasi Rekening Transfer</p>
-                <p class="text-sm font-medium text-slate-200 mt-1">Atas Nama: <span class="font-bold text-white">BALI COSTA INDONESIA</span></p>
-                <p class="text-base sm:text-lg font-bold text-amber-400 mt-0.5 tracking-wide">Bank Mandiri: 1750001574077</p>
-              </div>
-            </div>
-            <button onclick="copyToClipboard('1750001574077')" class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold rounded-xl shadow transition-colors shrink-0">
-              <i data-lucide="copy" class="w-4 h-4"></i>
-              Salin No. Rekening
-            </button>
-          </section>
-
-          <!-- Installment Table -->
-          <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-              <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                <i data-lucide="receipt" class="w-4 h-4 text-amber-600"></i>
-                Rincian Angsuran &amp; Mutasi Pembayaran
-              </h3>
-            </div>
-            <div class="overflow-x-auto">
-              <table class="w-full text-left border-collapse">
-                <thead>
-                  <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
-                    <th class="py-3.5 px-5 font-semibold">Angsuran</th>
-                    <th class="py-3.5 px-5 font-semibold">Tanggal Bayar</th>
-                    <th class="py-3.5 px-5 font-semibold">Nominal Tagihan</th>
-                    <th class="py-3.5 px-5 font-semibold">Terbayar</th>
-                    <th class="py-3.5 px-5 font-semibold text-center">Status</th>
-                  </tr>
-                </thead>
-                <tbody class="divide-y divide-slate-100 text-sm">
-                  ${student.cicilan.map(item => {
-                    const isLunas = Number(item.terbayar) >= Number(item.nominal) && Number(item.nominal) > 0;
-                    const isPartial = Number(item.terbayar) > 0 && Number(item.terbayar) < Number(item.nominal);
-                    return `
-                      <tr class="hover:bg-slate-50/80 transition-colors">
-                        <td class="py-3.5 px-5 font-semibold text-slate-800">Cicilan ${item.no}</td>
-                        <td class="py-3.5 px-5 text-slate-600">${formatTanggalIndonesia(item.tanggal)}</td>
-                        <td class="py-3.5 px-5 font-medium text-slate-800">${formatRupiah(item.nominal)}</td>
-                        <td class="py-3.5 px-5 font-semibold ${isLunas ? 'text-emerald-600' : 'text-slate-700'}">${formatRupiah(item.terbayar)}</td>
-                        <td class="py-3.5 px-5 text-center">
-                          ${isLunas ? `
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              <i data-lucide="check-circle" class="w-3.5 h-3.5"></i> Lunas
-                            </span>
-                          ` : isPartial ? `
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                              <i data-lucide="clock" class="w-3.5 h-3.5"></i> Sebagian
-                            </span>
-                          ` : `
-                            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
-                              <i data-lucide="clock" class="w-3.5 h-3.5"></i> Belum Bayar
-                            </span>
-                          `}
-                        </td>
-                      </tr>
-                    `;
-                  }).join('')}
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-          <!-- Important Notes -->
-          <section class="bg-amber-50 border border-amber-200 rounded-2xl p-4 sm:p-5 text-amber-900">
-            <h4 class="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 mb-2 text-amber-800">
-              <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600"></i>
-              Perhatian / Catatan Penting
-            </h4>
-            <ul class="text-xs sm:text-sm space-y-1 text-amber-800">
-              <li>* Pembayaran bisa dimulai setelah menerima gaji ke 2</li>
-              <li>* Pembayaran minimal adalah Rp 2.000.000 perbulannya atau mengikuti sesuai nominal pada tabel</li>
-            </ul>
-          </section>
-
-        </main>
-      `;
-    }
-
-    // --- ADMIN DASHBOARD ---
-    function renderAdminDashboard() {
-      const filteredStudents = state.students.filter(s => {
-        const q = state.adminSearchQuery.toLowerCase();
-        return s.nama.toLowerCase().includes(q) || s.id.toLowerCase().includes(q);
-      });
-
-      const selectedStudent = state.students.find(s => s.id === state.adminSelectedStudentId) || filteredStudents[0] || null;
-      if (selectedStudent && state.adminSelectedStudentId !== selectedStudent.id) {
-        state.adminSelectedStudentId = selectedStudent.id;
-      }
-
-      const summary = selectedStudent ? calculateStudentSummary(selectedStudent) : null;
-
-      return `
-        <!-- Admin Header -->
-        <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
-          <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-400">
-                <i data-lucide="shield-check" class="w-5 h-5"></i>
-              </div>
-              <div>
-                <h1 class="text-base sm:text-lg font-bold tracking-tight">ADMIN PANEL - LPK BALI COSTA</h1>
-                <p class="text-xs text-slate-300">Manajemen Akun Siswa &amp; Mutasi Pembayaran</p>
-              </div>
-            </div>
-            <button onclick="logout()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors">
-              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-              Keluar
-            </button>
+  <!-- MODAL TAMBAH SISWA -->
+  <div id="modal-add" class="fixed inset-0 bg-slate-900/50 hidden z-40 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full p-6 my-8 shadow-xl">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+        <h3 class="font-bold text-slate-900">Tambah Akun Siswa Baru</h3>
+        <button onclick="closeAddModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <form onsubmit="handleAddSiswa(event)" class="space-y-4 text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">ID Siswa Unik *</label>
+            <input type="text" id="add-id" required placeholder="Contoh: E5-111298" class="w-full px-3 py-2 border border-slate-200 rounded-lg uppercase" />
           </div>
-        </header>
-
-        <!-- Main Admin Content -->
-        <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
-          
-          <!-- Left Column: Student List & Search -->
-          <div class="lg:col-span-4 space-y-4">
-            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
-              <div class="flex items-center justify-between">
-                <h2 class="text-sm font-bold text-slate-900">Daftar Siswa (${state.students.length})</h2>
-                <button onclick="openAddStudentModal()" class="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors">
-                  <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                  Tambah Siswa
-                </button>
-              </div>
-
-              <!-- Search Input -->
-              <div class="relative">
-                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
-                  <i data-lucide="search" class="w-4 h-4"></i>
-                </div>
-                <input type="text" value="${state.adminSearchQuery}" oninput="handleAdminSearch(this.value)" placeholder="Cari Nama atau ID Siswa..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
-              </div>
-
-              <!-- List -->
-              <div class="divide-y divide-slate-100 max-h-[480px] overflow-y-auto pr-1">
-                ${filteredStudents.length === 0 ? `
-                  <p class="text-xs text-slate-500 text-center py-6">Tidak ada siswa ditemukan.</p>
-                ` : filteredStudents.map(s => {
-                  const isSelected = selectedStudent && s.id === selectedStudent.id;
-                  const sSum = calculateStudentSummary(s);
-                  return `
-                    <button onclick="selectAdminStudent('${s.id}')" class="w-full text-left p-3 rounded-xl transition-colors flex items-center justify-between gap-2 my-1 ${isSelected ? 'bg-slate-900 text-white' : 'hover:bg-slate-50 text-slate-800'}">
-                      <div class="min-w-0">
-                        <p class="text-xs font-bold truncate">${s.nama}</p>
-                        <p class="text-[11px] ${isSelected ? 'text-amber-400' : 'text-slate-500'}">${s.id} &bull; ${s.penempatan}</p>
-                      </div>
-                      <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md shrink-0 ${isSelected ? 'bg-slate-800 text-emerald-400' : 'bg-emerald-50 text-emerald-700'}">
-                        ${sSum.persentase}%
-                      </span>
-                    </button>
-                  `;
-                }).join('')}
-              </div>
-            </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
+            <input type="text" id="add-nama" required placeholder="Nama Siswa" class="w-full px-3 py-2 border border-slate-200 rounded-lg uppercase" />
           </div>
-
-          <!-- Right Column: Selected Student Detail & Payment Update -->
-          <div class="lg:col-span-8">
-            ${selectedStudent ? `
-              <div class="space-y-5">
-                <!-- Student Info Header -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
-                    <div>
-                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200 mb-1">
-                        ${selectedStudent.id}
-                      </span>
-                      <h2 class="text-lg font-bold text-slate-900">${selectedStudent.nama}</h2>
-                      <p class="text-xs text-slate-500">${selectedStudent.batch} &bull; ${selectedStudent.penempatan} &bull; ${selectedStudent.program}</p>
-                    </div>
-                    <div class="text-left sm:text-right">
-                      <p class="text-xs text-slate-500">Sisa Cicilan</p>
-                      <p class="text-xl font-bold text-amber-600">${formatRupiah(summary.sisaCicilan)}</p>
-                    </div>
-                  </div>
-
-                  <div class="grid grid-cols-3 gap-3 pt-4 text-center">
-                    <div class="bg-slate-50 rounded-xl p-2.5">
-                      <p class="text-[11px] text-slate-500">Total Hutang</p>
-                      <p class="text-sm font-bold text-slate-800">${formatRupiah(summary.totalHutang)}</p>
-                    </div>
-                    <div class="bg-emerald-50 rounded-xl p-2.5">
-                      <p class="text-[11px] text-emerald-700">Total Terbayar</p>
-                      <p class="text-sm font-bold text-emerald-700">${formatRupiah(summary.totalTerbayar)}</p>
-                    </div>
-                    <div class="bg-amber-50 rounded-xl p-2.5">
-                      <p class="text-[11px] text-amber-700">Progres</p>
-                      <p class="text-sm font-bold text-amber-700">${summary.persentase}%</p>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Installments Table with Edit Action -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                  <div class="px-5 py-4 border-b border-slate-100">
-                    <h3 class="text-sm font-bold text-slate-900">Kelola Mutasi Pembayaran Cicilan</h3>
-                  </div>
-                  <div class="overflow-x-auto">
-                    <table class="w-full text-left border-collapse">
-                      <thead>
-                        <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
-                          <th class="py-3 px-4 font-semibold">Angsuran</th>
-                          <th class="py-3 px-4 font-semibold">Tanggal Bayar</th>
-                          <th class="py-3 px-4 font-semibold">Tagihan</th>
-                          <th class="py-3 px-4 font-semibold">Terbayar</th>
-                          <th class="py-3 px-4 font-semibold text-right">Aksi</th>
-                        </tr>
-                      </thead>
-                      <tbody class="divide-y divide-slate-100 text-sm">
-                        ${selectedStudent.cicilan.map(item => {
-                          const isLunas = Number(item.terbayar) >= Number(item.nominal) && Number(item.nominal) > 0;
-                          return `
-                            <tr class="hover:bg-slate-50/70">
-                              <td class="py-3 px-4 font-semibold text-slate-800">Cicilan ${item.no}</td>
-                              <td class="py-3 px-4 text-xs text-slate-600">${formatTanggalIndonesia(item.tanggal)}</td>
-                              <td class="py-3 px-4 text-slate-700">${formatRupiah(item.nominal)}</td>
-                              <td class="py-3 px-4 font-semibold ${isLunas ? 'text-emerald-600' : 'text-slate-700'}">${formatRupiah(item.terbayar)}</td>
-                              <td class="py-3 px-4 text-right">
-                                <button onclick="openUpdatePaymentModal('${selectedStudent.id}', ${item.no})" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium rounded-lg transition-colors">
-                                  <i data-lucide="edit" class="w-3 h-3"></i>
-                                  Update
-                                </button>
-                              </td>
-                            </tr>
-                          `;
-                        }).join('')}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-              </div>
-            ` : `
-              <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm">
-                Pilih siswa di sebelah kiri untuk mengelola pembayaran.
-              </div>
-            `}
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Batch / Keberangkatan *</label>
+            <input type="text" id="add-batch" required placeholder="MIURA COSTA AGUSTUS 2026" class="w-full px-3 py-2 border border-slate-200 rounded-lg uppercase" />
           </div>
-        </main>
-      `;
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Penempatan *</label>
+            <input type="text" id="add-penempatan" required placeholder="YOKOHAMA" class="w-full px-3 py-2 border border-slate-200 rounded-lg uppercase" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Program *</label>
+            <input type="text" id="add-program" required value="Dana Talangan TG" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Batas Mulai Pembayaran *</label>
+            <input type="text" id="add-batas" required placeholder="Sebelum 25 November 2025" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Hutang ke LPK (Rp) *</label>
+            <input type="number" id="add-hutang" required value="15000000" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas Tambahan (Rp)</label>
+            <input type="number" id="add-kelas" required value="0" class="w-full px-3 py-2 border border-slate-200 rounded-lg" />
+          </div>
+        </div>
+
+        <div class="border-t border-slate-100 pt-3">
+          <p class="text-xs font-bold text-slate-700 mb-2">Rincian Nominal Tagihan Cicilan 1 - 6 (Rp)</p>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            <div><label class="text-[11px] text-slate-500">Cicilan 1</label><input type="number" id="add-c1" value="3000000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">Cicilan 2</label><input type="number" id="add-c2" value="3000000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">Cicilan 3</label><input type="number" id="add-c3" value="2500000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">Cicilan 4</label><input type="number" id="add-c4" value="2500000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">Cicilan 5</label><input type="number" id="add-c5" value="2000000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" /></div>
+            <div><label class="text-[11px] text-slate-500">Cicilan 6</label><input type="number" id="add-c6" value="2000000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" /></div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-3">
+          <button type="button" onclick="closeAddModal()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 rounded-xl text-xs font-semibold">Batal</button>
+          <button type="submit" id="btn-save-siswa" class="px-4 py-2 bg-[#0F172A] hover:bg-slate-800 text-white rounded-xl text-xs font-semibold">Simpan Siswa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL KELOLA CICILAN -->
+  <div id="modal-cicilan" class="fixed inset-0 bg-slate-900/50 hidden z-40 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-3xl w-full p-6 my-8 shadow-xl">
+      <div class="flex justify-between items-center border-b border-slate-100 pb-3 mb-4">
+        <div>
+          <h3 id="mc-nama" class="font-bold text-slate-900">Nama Siswa</h3>
+          <p id="mc-id" class="text-xs text-slate-500 font-mono">ID</p>
+        </div>
+        <button onclick="closeCicilanModal()" class="text-slate-400 hover:text-slate-700"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-slate-50 text-slate-500 uppercase">
+            <tr>
+              <th class="px-3 py-2">Angsuran</th>
+              <th class="px-3 py-2">Tagihan</th>
+              <th class="px-3 py-2">Tanggal Bayar</th>
+              <th class="px-3 py-2">Terbayar (Rp)</th>
+              <th class="px-3 py-2 text-center">Simpan</th>
+            </tr>
+          </thead>
+          <tbody id="mc-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // KONFIGURASI SUPABASE & ADMIN
+    const SUPABASE_URL = "https://ybpqnlfjbmtkckgbmsxs.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_p8f6w-0cbbPs95dlys7cHA_ow-MY3hg";
+    const ADMIN_PASSWORD = "1998";
+
+    let allSiswa = [];
+
+    const headers = {
+      "apikey": SUPABASE_KEY,
+      "Authorization": `Bearer ${SUPABASE_KEY}`,
+      "Content-Type": "application/json"
+    };
+
+    function formatRp(num) {
+      return "Rp " + Number(num || 0).toLocaleString("id-ID");
     }
 
-    // ==========================================
-    // 4. EVENT HANDLERS & MODALS
-    // ==========================================
-    function switchLoginTab(tab) {
-      state.loginTab = tab;
-      render();
+    function formatDateID(dateStr) {
+      if (!dateStr) return "-";
+      const d = new Date(dateStr);
+      if (isNaN(d)) return dateStr;
+      return d.toLocaleDateString("id-ID", { day: "2-digit", month: "long", year: "numeric" });
     }
 
-    function fillDemoStudent() {
-      const input = document.getElementById('student-id-input');
-      if (input) {
-        input.value = 'E5-111298';
-        input.focus();
-      }
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      document.getElementById("toast-msg").textContent = msg;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 3000);
     }
 
-    function handleStudentLogin(e) {
-      e.preventDefault();
-      const inputId = document.getElementById('student-id-input').value.trim().toUpperCase();
-      const found = state.students.find(s => s.id.toUpperCase() === inputId);
-      if (found) {
-        state.role = 'student';
-        state.currentStudentId = found.id;
-        showToast(`Selamat datang, ${found.nama}`, 'success');
-        render();
+    function switchTab(role) {
+      document.getElementById("login-error").classList.add("hidden");
+      if (role === "siswa") {
+        document.getElementById("form-siswa").classList.remove("hidden");
+        document.getElementById("form-admin").classList.add("hidden");
+        document.getElementById("tab-siswa").className = "py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition";
+        document.getElementById("tab-admin").className = "py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-900 transition";
       } else {
-        showToast('ID Siswa tidak ditemukan. Periksa kembali ID Anda.', 'error');
+        document.getElementById("form-admin").classList.remove("hidden");
+        document.getElementById("form-siswa").classList.add("hidden");
+        document.getElementById("tab-admin").className = "py-2 text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition";
+        document.getElementById("tab-siswa").className = "py-2 text-sm font-semibold rounded-lg text-slate-500 hover:text-slate-900 transition";
+      }
+    }
+
+    async function handleSiswaLogin(e) {
+      e.preventDefault();
+      const id = document.getElementById("input-siswa-id").value.trim().toUpperCase();
+      const errEl = document.getElementById("login-error");
+      const btn = document.getElementById("btn-login-siswa");
+      errEl.classList.add("hidden");
+      btn.disabled = true;
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/siswa?id=eq.${encodeURIComponent(id)}&select=*,cicilan(*)`, { headers });
+        const data = await res.json();
+        if (!data || data.length === 0) {
+          errEl.textContent = "ID Siswa tidak ditemukan. Periksa kembali ID Anda.";
+          errEl.classList.remove("hidden");
+        } else {
+          renderSiswaDashboard(data[0]);
+          document.getElementById("login-view").classList.add("hidden");
+          document.getElementById("siswa-view").classList.remove("hidden");
+        }
+      } catch (err) {
+        errEl.textContent = "Gagal terhubung ke server. Coba lagi.";
+        errEl.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
       }
     }
 
     function handleAdminLogin(e) {
       e.preventDefault();
-      const pass = document.getElementById('admin-pass-input').value;
-      if (pass === '1998') {
-        state.role = 'admin';
-        showToast('Login Admin berhasil!', 'success');
-        render();
+      const pass = document.getElementById("input-admin-pass").value;
+      const errEl = document.getElementById("login-error");
+      if (pass === ADMIN_PASSWORD) {
+        errEl.classList.add("hidden");
+        document.getElementById("login-view").classList.add("hidden");
+        document.getElementById("admin-view").classList.remove("hidden");
+        loadAllSiswa();
       } else {
-        showToast('Password Admin salah!', 'error');
+        errEl.textContent = "Password Admin salah.";
+        errEl.classList.remove("hidden");
       }
     }
 
     function logout() {
-      state.role = null;
-      state.currentStudentId = null;
-      render();
+      document.getElementById("siswa-view").classList.add("hidden");
+      document.getElementById("admin-view").classList.add("hidden");
+      document.getElementById("login-view").classList.remove("hidden");
+      document.getElementById("input-siswa-id").value = "";
+      document.getElementById("input-admin-pass").value = "";
     }
 
-    function handleAdminSearch(val) {
-      state.adminSearchQuery = val;
-      render();
-    }
+    function renderSiswaDashboard(s) {
+      const cicilan = (s.cicilan || []).sort((a, b) => a.urutan - b.urutan);
+      const totalHutang = Number(s.hutang_lpk) + Number(s.kelas_tambahan);
+      const totalTerbayar = cicilan.reduce((sum, c) => sum + Number(c.terbayar || 0), 0);
+      const sisa = Math.max(0, totalHutang - totalTerbayar);
+      const persen = totalHutang > 0 ? Math.min(100, Math.round((totalTerbayar / totalHutang) * 100)) : 0;
 
-    function selectAdminStudent(id) {
-      state.adminSelectedStudentId = id;
-      render();
-    }
+      document.getElementById("s-id-badge").textContent = s.id;
+      document.getElementById("s-nama").textContent = s.nama;
+      document.getElementById("s-batch").textContent = s.batch;
+      document.getElementById("s-penempatan").textContent = s.penempatan;
+      document.getElementById("s-program").textContent = s.program;
+      document.getElementById("s-batas").textContent = s.batas_mulai;
 
-    // --- MODAL: UPDATE PAYMENT ---
-    function openUpdatePaymentModal(studentId, cicilanNo) {
-      const student = state.students.find(s => s.id === studentId);
-      if (!student) return;
-      const item = student.cicilan.find(c => c.no === cicilanNo);
-      if (!item) return;
+      document.getElementById("s-hutang").textContent = formatRp(s.hutang_lpk);
+      document.getElementById("s-kelas").textContent = formatRp(s.kelas_tambahan);
+      document.getElementById("s-terbayar").textContent = formatRp(totalTerbayar);
+      document.getElementById("s-sisa").textContent = formatRp(sisa);
+      document.getElementById("s-persen").textContent = persen + "%";
+      document.getElementById("s-progress-bar").style.width = persen + "%";
 
-      const modal = document.getElementById('modal-container');
-      modal.innerHTML = `
-        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
-          <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
-            <h3 class="text-sm font-bold">Update Pembayaran - Cicilan ${item.no}</h3>
-            <button onclick="closeModal()" class="text-slate-400 hover:text-white">
-              <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
-          </div>
-          <form onsubmit="savePaymentUpdate(event, '${studentId}', ${cicilanNo})" class="p-5 space-y-4">
-            <div class="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs">
-              <p class="text-slate-500">Siswa: <span class="font-bold text-slate-800">${student.nama}</span></p>
-              <p class="text-slate-500 mt-0.5">Nominal Tagihan: <span class="font-bold text-slate-800">${formatRupiah(item.nominal)}</span></p>
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Bayar</label>
-              <input type="date" id="upd-tanggal" value="${item.tanggal}" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-            </div>
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal Terbayar (Rp)</label>
-              <input type="number" id="upd-terbayar" min="0" value="${item.terbayar}" required class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-            </div>
-            <div class="flex items-center justify-end gap-2 pt-2">
-              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
-              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm">Simpan Pembayaran</button>
-            </div>
-          </form>
-        </div>
-      `;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      const tbody = document.getElementById("s-tabel-cicilan");
+      tbody.innerHTML = cicilan.map(c => {
+        const lunas = Number(c.terbayar) >= Number(c.nominal_tagihan) && Number(c.nominal_tagihan) > 0;
+        const badge = lunas
+          ? `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Lunas</span>`
+          : `<span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">Belum Bayar</span>`;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-3.5 font-semibold text-slate-900">${c.label}</td>
+            <td class="px-5 py-3.5 text-slate-600">${formatDateID(c.tanggal_bayar)}</td>
+            <td class="px-5 py-3.5 font-medium text-slate-900">${formatRp(c.nominal_tagihan)}</td>
+            <td class="px-5 py-3.5 font-semibold text-emerald-700">${formatRp(c.terbayar)}</td>
+            <td class="px-5 py-3.5 text-center">${badge}</td>
+          </tr>
+        `;
+      }).join("");
       lucide.createIcons();
     }
 
-    function savePaymentUpdate(e, studentId, cicilanNo) {
-      e.preventDefault();
-      const student = state.students.find(s => s.id === studentId);
-      if (!student) return;
-      const item = student.cicilan.find(c => c.no === cicilanNo);
-      if (!item) return;
-
-      item.tanggal = document.getElementById('upd-tanggal').value;
-      item.terbayar = Number(document.getElementById('upd-terbayar').value) || 0;
-
-      saveStudents();
-      closeModal();
-      showToast(`Cicilan ${cicilanNo} berhasil diperbarui!`, 'success');
-      render();
+    function copyRekening() {
+      navigator.clipboard.writeText("1750001574077");
+      showToast("No. Rekening Mandiri berhasil disalin!");
     }
 
-    // --- MODAL: ADD NEW STUDENT ---
-    function openAddStudentModal() {
-      const modal = document.getElementById('modal-container');
-      modal.innerHTML = `
-        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden my-8">
-          <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between">
-            <h3 class="text-sm font-bold">Tambah Akun Siswa Baru</h3>
-            <button onclick="closeModal()" class="text-slate-400 hover:text-white">
-              <i data-lucide="x" class="w-5 h-5"></i>
-            </button>
-          </div>
-          <form onsubmit="saveNewStudent(event)" class="p-5 space-y-4 max-h-[80vh] overflow-y-auto">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">ID Siswa (Unik)</label>
-                <input type="text" id="add-id" required placeholder="cth: E5-111299" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm uppercase focus:outline-none focus:ring-2 focus:ring-amber-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap</label>
-                <input type="text" id="add-nama" required placeholder="Nama Siswa" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm uppercase focus:outline-none focus:ring-2 focus:ring-amber-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Batch / Keberangkatan</label>
-                <input type="text" id="add-batch" required placeholder="cth: MIURA COSTA AGUSTUS 2026" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Lokasi Penempatan</label>
-                <input type="text" id="add-penempatan" required placeholder="cth: YOKOHAMA" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm uppercase focus:outline-none focus:ring-2 focus:ring-amber-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Program</label>
-                <input type="text" id="add-program" required value="Dana Talangan TG" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Batas Mulai Pembayaran</label>
-                <input type="text" id="add-batas" required placeholder="cth: Sebelum 25 November 2025" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Total Hutang ke LPK (Rp)</label>
-                <input type="number" id="add-hutang" required value="15000000" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-              </div>
-              <div>
-                <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas Tambahan (Rp)</label>
-                <input type="number" id="add-kelas" required value="0" class="w-full px-3 py-2 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
-              </div>
-            </div>
-
-            <div class="pt-2 border-t border-slate-100">
-              <p class="text-xs font-bold text-slate-700 mb-2">Rincian Nominal Tagihan Cicilan 1 - 6 (Rp)</p>
-              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-                <div>
-                  <label class="block text-[11px] text-slate-500 mb-1">Cicilan 1</label>
-                  <input type="number" id="add-c1" required value="3000000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" />
-                </div>
-                <div>
-                  <label class="block text-[11px] text-slate-500 mb-1">Cicilan 2</label>
-                  <input type="number" id="add-c2" required value="3000000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" />
-                </div>
-                <div>
-                  <label class="block text-[11px] text-slate-500 mb-1">Cicilan 3</label>
-                  <input type="number" id="add-c3" required value="2500000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" />
-                </div>
-                <div>
-                  <label class="block text-[11px] text-slate-500 mb-1">Cicilan 4</label>
-                  <input type="number" id="add-c4" required value="2500000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" />
-                </div>
-                <div>
-                  <label class="block text-[11px] text-slate-500 mb-1">Cicilan 5</label>
-                  <input type="number" id="add-c5" required value="2000000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" />
-                </div>
-                <div>
-                  <label class="block text-[11px] text-slate-500 mb-1">Cicilan 6</label>
-                  <input type="number" id="add-c6" required value="2000000" class="w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs" />
-                </div>
-              </div>
-            </div>
-
-            <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
-              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Batal</button>
-              <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-sm">Buat Akun Siswa</button>
-            </div>
-          </form>
-        </div>
-      `;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      lucide.createIcons();
+    // ADMIN FUNCTIONS
+    async function loadAllSiswa() {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/siswa?select=*,cicilan(*)&order=created_at.desc`, { headers });
+      allSiswa = await res.json();
+      renderAdminTable();
     }
 
-    function saveNewStudent(e) {
-      e.preventDefault();
-      const newId = document.getElementById('add-id').value.trim().toUpperCase();
-      if (state.students.some(s => s.id.toUpperCase() === newId)) {
-        showToast('ID Siswa sudah terdaftar! Gunakan ID lain.', 'error');
+    function renderAdminTable() {
+      const q = document.getElementById("admin-search").value.toLowerCase();
+      const filtered = allSiswa.filter(s => s.nama.toLowerCase().includes(q) || s.id.toLowerCase().includes(q));
+      const tbody = document.getElementById("admin-tabel-siswa");
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" class="px-5 py-8 text-center text-slate-400">Belum ada data siswa.</td></tr>`;
         return;
       }
 
-      const newStudent = {
-        id: newId,
-        nama: document.getElementById('add-nama').value.trim().toUpperCase(),
-        batch: document.getElementById('add-batch').value.trim(),
-        penempatan: document.getElementById('add-penempatan').value.trim().toUpperCase(),
-        program: document.getElementById('add-program').value.trim(),
-        batasMulai: document.getElementById('add-batas').value.trim(),
-        hutangLPK: Number(document.getElementById('add-hutang').value) || 0,
-        kelasTambahan: Number(document.getElementById('add-kelas').value) || 0,
-        cicilan: [
-          { no: 1, nominal: Number(document.getElementById('add-c1').value) || 0, terbayar: 0, tanggal: '' },
-          { no: 2, nominal: Number(document.getElementById('add-c2').value) || 0, terbayar: 0, tanggal: '' },
-          { no: 3, nominal: Number(document.getElementById('add-c3').value) || 0, terbayar: 0, tanggal: '' },
-          { no: 4, nominal: Number(document.getElementById('add-c4').value) || 0, terbayar: 0, tanggal: '' },
-          { no: 5, nominal: Number(document.getElementById('add-c5').value) || 0, terbayar: 0, tanggal: '' },
-          { no: 6, nominal: Number(document.getElementById('add-c6').value) || 0, terbayar: 0, tanggal: '' }
-        ]
+      tbody.innerHTML = filtered.map(s => {
+        const totalHutang = Number(s.hutang_lpk) + Number(s.kelas_tambahan);
+        const terbayar = (s.cicilan || []).reduce((sum, c) => sum + Number(c.terbayar || 0), 0);
+        const sisa = Math.max(0, totalHutang - terbayar);
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-5 py-3.5 font-mono font-semibold text-slate-900">${s.id}</td>
+            <td class="px-5 py-3.5 font-semibold text-slate-900">${s.nama}</td>
+            <td class="px-5 py-3.5 text-xs text-slate-600">${s.batch}<br><span class="text-slate-400">${s.penempatan}</span></td>
+            <td class="px-5 py-3.5 font-medium">${formatRp(totalHutang)}</td>
+            <td class="px-5 py-3.5 font-semibold text-emerald-600">${formatRp(terbayar)}</td>
+            <td class="px-5 py-3.5 font-semibold text-amber-600">${formatRp(sisa)}</td>
+            <td class="px-5 py-3.5 text-center">
+              <button onclick="openCicilanModal('${s.id}')" class="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold">
+                Update Cicilan
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    function openAddModal() { document.getElementById("modal-add").classList.remove("hidden"); }
+    function closeAddModal() { document.getElementById("modal-add").classList.add("hidden"); }
+
+    async function handleAddSiswa(e) {
+      e.preventDefault();
+      const btn = document.getElementById("btn-save-siswa");
+      btn.disabled = true;
+
+      const siswaData = {
+        id: document.getElementById("add-id").value.trim().toUpperCase(),
+        nama: document.getElementById("add-nama").value.trim().toUpperCase(),
+        batch: document.getElementById("add-batch").value.trim().toUpperCase(),
+        penempatan: document.getElementById("add-penempatan").value.trim().toUpperCase(),
+        program: document.getElementById("add-program").value.trim(),
+        batas_mulai: document.getElementById("add-batas").value.trim(),
+        hutang_lpk: Number(document.getElementById("add-hutang").value || 0),
+        kelas_tambahan: Number(document.getElementById("add-kelas").value || 0)
       };
 
-      state.students.push(newStudent);
-      state.adminSelectedStudentId = newStudent.id;
-      saveStudents();
-      closeModal();
-      showToast(`Akun siswa ${newStudent.nama} berhasil dibuat!`, 'success');
-      render();
+      const resSiswa = await fetch(`${SUPABASE_URL}/rest/v1/siswa`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(siswaData)
+      });
+
+      if (!resSiswa.ok) {
+        alert("Gagal menyimpan siswa. Pastikan ID belum terdaftar.");
+        btn.disabled = false;
+        return;
+      }
+
+      const cicilanRows = [1, 2, 3, 4, 5, 6].map(i => ({
+        siswa_id: siswaData.id,
+        urutan: i,
+        label: `CICILAN ${i}`,
+        tanggal_bayar: null,
+        nominal_tagihan: Number(document.getElementById(`add-c${i}`).value || 0),
+        terbayar: 0
+      }));
+
+      await fetch(`${SUPABASE_URL}/rest/v1/cicilan`, {
+        method: "POST",
+        headers,
+        body: JSON.stringify(cicilanRows)
+      });
+
+      btn.disabled = false;
+      closeAddModal();
+      showToast("Siswa baru berhasil ditambahkan!");
+      loadAllSiswa();
     }
 
-    function closeModal() {
-      const modal = document.getElementById('modal-container');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      modal.innerHTML = '';
+    function openCicilanModal(siswaId) {
+      const s = allSiswa.find(x => x.id === siswaId);
+      if (!s) return;
+      document.getElementById("mc-nama").textContent = s.nama;
+      document.getElementById("mc-id").textContent = s.id;
+
+      const cicilan = (s.cicilan || []).sort((a, b) => a.urutan - b.urutan);
+      document.getElementById("mc-tbody").innerHTML = cicilan.map(c => `
+        <tr>
+          <td class="px-3 py-2.5 font-semibold">${c.label}</td>
+          <td class="px-3 py-2.5">${formatRp(c.nominal_tagihan)}</td>
+          <td class="px-3 py-2.5"><input type="date" id="tgl-${c.id}" value="${c.tanggal_bayar || ''}" class="border border-slate-200 rounded-lg px-2 py-1" /></td>
+          <td class="px-3 py-2.5"><input type="number" id="nom-${c.id}" value="${c.terbayar || 0}" class="border border-slate-200 rounded-lg px-2 py-1 w-28" /></td>
+          <td class="px-3 py-2.5 text-center">
+            <button onclick="saveCicilan(${c.id})" class="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-semibold">Simpan</button>
+          </td>
+        </tr>
+      `).join("");
+
+      document.getElementById("modal-cicilan").classList.remove("hidden");
     }
 
-    // ==========================================
-    // 5. INITIALIZATION
-    // ==========================================
-    loadStudents();
-    render();
+    function closeCicilanModal() { document.getElementById("modal-cicilan").classList.add("hidden"); }
+
+    async function saveCicilan(cicilanId) {
+      const tgl = document.getElementById(`tgl-${cicilanId}`).value || null;
+      const nom = Number(document.getElementById(`nom-${cicilanId}`).value || 0);
+
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/cicilan?id=eq.${cicilanId}`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ tanggal_bayar: tgl, terbayar: nom })
+      });
+
+      if (res.ok) {
+        showToast("Pembayaran berhasil diupdate!");
+        await loadAllSiswa();
+      } else {
+        alert("Gagal mengupdate pembayaran.");
+      }
+    }
+
+    lucide.createIcons();
   </script>
 </body>
 </html>
