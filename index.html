@@ -560,7 +560,8 @@
       });
 
       if (!resSiswa.ok) {
-        alert("Gagal menyimpan siswa. Pastikan ID belum terdaftar.");
+        const dataSiswa = await resSiswa.json().catch(() => ({}));
+alert("Gagal menyimpan siswa: " + (dataSiswa.message || dataSiswa.details || "Status " + resSiswa.status));
         btn.disabled = false;
         return;
       }
