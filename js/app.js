@@ -36,10 +36,27 @@ function renderLoginView() {
                   <input type="text" id="student-id-input" required placeholder="Masukkan ID Siswa (contoh: E5-123456)" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all uppercase" />
                 </div>
               </div>
+
+              <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">PIN (6 Digit Angka)</label>
+                <div class="relative">
+                  <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <i data-lucide="key-round" class="w-4 h-4"></i>
+                  </div>
+                  <input type="password" id="student-pin-input" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 digit angka (cth: 123456)" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all" />
+                </div>
+              </div>
+
               <button type="submit" id="btn-student-login" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm">
                 <span>Lihat Tagihan Saya</span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
               </button>
+
+              <div class="pt-1 text-center">
+                <button type="button" onclick="openSetPinModal()" class="text-xs font-semibold text-amber-700 hover:text-amber-800 underline underline-offset-2">
+                  Belum punya PIN atau mau ganti PIN 6 digit?
+                </button>
+              </div>
             </form>
           ` : `
             <form onsubmit="handleAdminLogin(event)" class="space-y-4">
@@ -98,14 +115,22 @@ function switchLoginTab(tab) {
 
 async function handleStudentLogin(e) {
   e.preventDefault();
-  const input = document.getElementById('student-id-input');
+  const idInput = document.getElementById('student-id-input');
+  const pinInput = document.getElementById('student-pin-input');
   const btn = document.getElementById('btn-student-login');
-  const idVal = input.value.trim().toUpperCase();
+
+  const idVal = idInput.value.trim().toUpperCase();
+  const pinVal = pinInput.value.trim();
+
   if (!idVal) return;
+  if (!/^[0-9]{6}$/.test(pinVal)) {
+    showToast('PIN harus terdiri dari tepat 6 digit angka.', 'error');
+    return;
+  }
 
   if (btn) btn.disabled = true;
   try {
-    const student = await fetchSingleStudent(idVal);
+    const student = await fetchSingleStudent(idVal, pinVal);
     if (student) {
       state.currentStudentId = student.id;
       state.role = 'student';
@@ -115,10 +140,80 @@ async function handleStudentLogin(e) {
       render();
       showToast(`Selamat datang, ${student.nama}`, 'success');
     } else {
-      showToast('ID Siswa tidak ditemukan. Periksa kembali ID Anda.', 'error');
+      showToast('ID Siswa atau PIN salah (atau PIN belum dibuat).', 'error');
     }
   } catch (err) {
     showToast('Gagal memuat data siswa: ' + err.message, 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
+}
+
+function openSetPinModal(prefillId = '') {
+  const modal = document.getElementById('modal-container');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+
+  modal.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden my-auto">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="key-round" class="w-5 h-5 text-amber-400"></i>
+          <h3 class="text-base font-bold">Buat / Ganti PIN 6 Digit</h3>
+        </div>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleSaveStudentPin(event)" class="p-6 space-y-4 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">ID Siswa *</label>
+          <input type="text" id="pin-modal-id" required value="${prefillId}" placeholder="cth: E5-123456" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs uppercase" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">PIN Lama (kosongkan jika baru pertama kali / habis direset)</label>
+          <input type="password" id="pin-modal-old" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 digit angka" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs tracking-widest" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">PIN Baru (Wajib 6 Digit Angka) *</label>
+          <input type="password" id="pin-modal-new" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 digit angka" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs tracking-widest" />
+        </div>
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold">Batal</button>
+          <button type="submit" id="btn-save-pin" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">Simpan PIN</button>
+        </div>
+      </form>
+    </div>
+  `;
+  lucide.createIcons();
+}
+
+async function handleSaveStudentPin(e) {
+  e.preventDefault();
+  const idVal = document.getElementById('pin-modal-id').value.trim().toUpperCase();
+  const oldVal = document.getElementById('pin-modal-old').value.trim();
+  const newVal = document.getElementById('pin-modal-new').value.trim();
+  const btn = document.getElementById('btn-save-pin');
+
+  if (!/^[0-9]{6}$/.test(newVal)) {
+    showToast('PIN baru harus tepat 6 digit angka.', 'error');
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+  try {
+    const res = await setStudentPin(idVal, oldVal, newVal);
+    if (res && res.ok) {
+      closeModal();
+      showToast(res.message || 'PIN berhasil disimpan!', 'success');
+      const loginIdEl = document.getElementById('student-id-input');
+      if (loginIdEl) loginIdEl.value = idVal;
+    } else {
+      showToast((res && res.message) || 'Gagal menyimpan PIN.', 'error');
+    }
+  } catch (err) {
+    showToast('Error: ' + err.message, 'error');
   } finally {
     if (btn) btn.disabled = false;
   }
