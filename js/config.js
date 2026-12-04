@@ -71,9 +71,10 @@ async function fetchAllStudents() {
   }
 }
 
-async function fetchSingleStudent(studentId) {
+async function fetchSingleStudent(studentId, pin) {
   const { data, error } = await sbClient.rpc('get_student_billing', {
-    p_id: studentId
+    p_id: studentId,
+    p_pin: pin
   });
 
   if (error) {
@@ -82,4 +83,28 @@ async function fetchSingleStudent(studentId) {
 
   if (!data) return null;
   return mapStudentFromDB(data);
+}
+
+async function setStudentPin(studentId, oldPin, newPin) {
+  const { data, error } = await sbClient.rpc('set_student_pin', {
+    p_id: studentId,
+    p_old_pin: oldPin,
+    p_new_pin: newPin
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data;
+}
+
+async function adminResetStudentPin(studentId) {
+  const { data, error } = await sbClient.rpc('admin_reset_student_pin', {
+    p_id: studentId
+  });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data;
 }
