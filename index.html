@@ -79,11 +79,12 @@
 
   <script>
     // ==========================================
-    // 1. KONFIGURASI SUPABASE & STATE
+    // 1. KONFIGURASI SUPABASE, LOGO & STATE
     // ==========================================
     const SUPABASE_URL = 'https://ybpqnlfjbmtkckgbmsxs.supabase.co';
     const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlicHFubGZqYm10a2NrZ2Jtc3hzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYzMzYwMjEsImV4cCI6MjExMTkxMjAyMX0.gQ0UreZBfBvnp7F3B6AfPGoAQveCB1mh9u1CeQ1Z8MM';
     const ADMIN_PASSWORD = '1998';
+    const LOGO_URL = 'logo-lpk.png';
 
     const headers = {
       'apikey': SUPABASE_KEY,
@@ -102,7 +103,6 @@
       loading: false
     };
 
-    // Normalisasi baris Supabase ke struktur internal aplikasi
     function mapStudentFromDB(row) {
       const cicilanList = (row.cicilan || [])
         .slice()
@@ -115,7 +115,6 @@
           tanggal: c.tanggal_bayar || ''
         }));
 
-      // Pastikan selalu ada 6 baris cicilan jika belum lengkap
       for (let i = cicilanList.length + 1; i <= 6; i++) {
         cicilanList.push({
           id: null,
@@ -274,8 +273,8 @@
             <div class="bg-slate-900 px-6 py-8 text-center relative overflow-hidden">
               <div class="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full -mr-16 -mt-16 blur-xl"></div>
               <div class="absolute bottom-0 left-0 w-24 h-24 bg-emerald-500/10 rounded-full -ml-12 -mb-12 blur-xl"></div>
-              <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-amber-500/20 border border-amber-400/30 text-amber-400 mb-3">
-                <i data-lucide="building-2" class="w-7 h-7"></i>
+              <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white p-1.5 shadow-md mb-3">
+                <img src="${LOGO_URL}" alt="Logo LPK Bali Costa" class="w-full h-full object-contain" />
               </div>
               <h1 class="text-2xl font-bold text-white tracking-tight">LPK BALI COSTA</h1>
               <p class="text-slate-300 text-xs mt-1">Sistem Informasi Tagihan &amp; Rincian Cicilan Siswa</p>
@@ -343,8 +342,8 @@
         <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
           <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div class="flex items-start sm:items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-400 shrink-0">
-                <i data-lucide="building-2" class="w-5 h-5"></i>
+              <div class="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
+                <img src="${LOGO_URL}" alt="Logo LPK Bali Costa" class="w-full h-full object-contain" />
               </div>
               <div>
                 <h1 class="text-base sm:text-lg font-bold tracking-tight">LPK BALI COSTA</h1>
@@ -380,7 +379,7 @@
                 <span class="text-xs text-slate-500 block">Status Akun</span>
                 <span class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200 mt-0.5">
                   <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
-                  Siswa Terdaftar (Read-Only)
+                  Siswa Terdaftar
                 </span>
               </div>
             </div>
@@ -570,8 +569,8 @@
         <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
           <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
             <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/30 flex items-center justify-center text-amber-400">
-                <i data-lucide="shield-check" class="w-5 h-5"></i>
+              <div class="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
+                <img src="${LOGO_URL}" alt="Logo LPK Bali Costa" class="w-full h-full object-contain" />
               </div>
               <div>
                 <h1 class="text-base sm:text-lg font-bold tracking-tight">ADMIN PANEL - LPK BALI COSTA</h1>
@@ -748,7 +747,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">ID Siswa Unik *</label>
-                <input type="text" id="new-id" required placeholder="cth: E5-111299" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+                <input type="text" id="new-id" required placeholder="contoh: E5-111299" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
               </div>
               <div>
                 <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
@@ -848,7 +847,6 @@
         if (student) {
           state.currentStudentId = student.id;
           state.role = 'student';
-          // Simpan juga ke state.students agar mudah diakses
           const idx = state.students.findIndex(s => s.id === student.id);
           if (idx >= 0) state.students[idx] = student;
           else state.students.push(student);
