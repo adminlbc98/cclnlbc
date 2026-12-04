@@ -303,7 +303,7 @@
                       <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
                         <i data-lucide="id-card" class="w-4 h-4"></i>
                       </div>
-                      <input type="text" id="student-id-input" required placeholder="Masukkan ID Siswa (cth: E5-111298)" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all uppercase" />
+                      <input type="text" id="student-id-input" required placeholder="Masukkan ID Siswa (contoh: E5-123456)" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all uppercase" />
                     </div>
                   </div>
                   <button type="submit" id="btn-student-login" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm">
@@ -334,7 +334,7 @@
       `;
     }
 
-    // --- STUDENT DASHBOARD (READ-ONLY) ---
+    // --- STUDENT DASHBOARD ---
     function renderStudentDashboard(student) {
       const summary = calculateStudentSummary(student);
 
