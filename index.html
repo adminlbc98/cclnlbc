@@ -101,8 +101,12 @@
       adminSelectedStudentId: null,
       adminSearchQuery: '',
       loginTab: 'student', // 'student' | 'admin'
-      loading: false
+      editingPaymentRows: {} // { [rowKey]: boolean }
     };
+
+    function getPaymentRowKey(studentId, idx) {
+      return `${studentId}__${idx}`;
+    }
 
     function mapStudentFromDB(row) {
       const cicilanList = (row.cicilan || [])
@@ -761,18 +765,44 @@
                           </tr>
                         </thead>
                         <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
-                          ${selectedStudent.cicilan.map((item, idx) => `
-                            <tr>
-                              <td class="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">Cicilan ${item.no}</td>
-                              <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${formatRupiah(item.nominal)}</td>
-                              <td class="py-3 px-4">
-                                <input type="date" name="tanggal_${idx}" value="${item.tanggal || ''}" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
-                              </td>
-                              <td class="py-3 px-4">
-                                <input type="number" min="0" step="1000" name="terbayar_${idx}" value="${item.terbayar}" class="w-36 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
-                              </td>
-                            </tr>
-                          `).join('')}
+                          ${selectedStudent.cicilan.map((item, idx) => {
+                            const rowKey = getPaymentRowKey(selectedStudent.id, idx);
+                            const isEditing = !!state.editingPaymentRows[rowKey];
+                            const terbayarNum = Number(item.terbayar || 0);
+                            const isLunas = terbayarNum >= Number(item.nominal || 0) && Number(item.nominal || 0) > 0;
+
+                            return `
+                              <tr class="hover:bg-slate-50/60 transition-colors">
+                                <td class="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">Cicilan ${item.no}</td>
+                                <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${formatRupiah(item.nominal)}</td>
+                                <td class="py-3 px-4 whitespace-nowrap">
+                                  <input type="date" name="tanggal_${idx}" value="${item.tanggal || ''}" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+                                </td>
+                                <td class="py-3 px-4 whitespace-nowrap">
+                                  ${isEditing ? `
+                                    <div class="inline-flex items-center gap-1.5">
+                                      <input type="number" min="0" step="1000" id="input-terbayar-${idx}" name="terbayar_${idx}" value="${terbayarNum}" class="w-32 px-2.5 py-1.5 bg-white border border-amber-400 rounded-lg text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                                      <button type="button" onclick="doneEditPaymentRow('${selectedStudent.id}', ${idx})" title="Terapkan ke tampilan Rp" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition-colors">
+                                        <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                        OK
+                                      </button>
+                                    </div>
+                                  ` : `
+                                    <div class="inline-flex items-center gap-2">
+                                      <input type="hidden" name="terbayar_${idx}" value="${terbayarNum}" />
+                                      <span class="font-semibold ${terbayarNum > 0 ? (isLunas ? 'text-emerald-600' : 'text-slate-900') : 'text-slate-500'}">
+                                        ${formatRupiah(terbayarNum)}
+                                      </span>
+                                      <button type="button" onclick="startEditPaymentRow('${selectedStudent.id}', ${idx})" class="inline-flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-amber-50 text-slate-600 hover:text-amber-700 border border-slate-200 hover:border-amber-200 rounded-lg text-[11px] font-semibold transition-colors">
+                                        <i data-lucide="pencil" class="w-3 h-3"></i>
+                                        Edit
+                                      </button>
+                                    </div>
+                                  `}
+                                </td>
+                              </tr>
+                            `;
+                          }).join('')}
                         </tbody>
                       </table>
                     </div>
@@ -958,6 +988,7 @@
     function logout() {
       state.role = null;
       state.currentStudentId = null;
+      state.editingPaymentRows = {};
       render();
       showToast('Anda telah keluar.', 'info');
     }
@@ -974,6 +1005,42 @@
 
     function selectAdminStudent(id) {
       state.adminSelectedStudentId = id;
+      state.editingPaymentRows = {};
+      render();
+    }
+
+    function syncPaymentDraftFromForm(student) {
+      if (!student) return;
+      for (let idx = 0; idx < student.cicilan.length; idx++) {
+        const tglEl = document.querySelector(`[name="tanggal_${idx}"]`);
+        const nomEl = document.querySelector(`[name="terbayar_${idx}"]`);
+        if (tglEl) {
+          student.cicilan[idx].tanggal = tglEl.value || '';
+        }
+        if (nomEl) {
+          student.cicilan[idx].terbayar = Math.max(0, Number(nomEl.value) || 0);
+        }
+      }
+    }
+
+    function startEditPaymentRow(studentId, idx) {
+      const student = state.students.find(s => s.id === studentId);
+      syncPaymentDraftFromForm(student);
+      const rowKey = getPaymentRowKey(studentId, idx);
+      state.editingPaymentRows[rowKey] = true;
+      render();
+      const inputEl = document.getElementById(`input-terbayar-${idx}`);
+      if (inputEl) {
+        inputEl.focus();
+        inputEl.select();
+      }
+    }
+
+    function doneEditPaymentRow(studentId, idx) {
+      const student = state.students.find(s => s.id === studentId);
+      syncPaymentDraftFromForm(student);
+      const rowKey = getPaymentRowKey(studentId, idx);
+      delete state.editingPaymentRows[rowKey];
       render();
     }
 
@@ -1041,6 +1108,7 @@
 
         await fetchAllStudents();
         state.adminSelectedStudentId = idVal;
+        state.editingPaymentRows = {};
         closeModal();
         render();
         showToast(`Akun siswa ${namaVal} (${idVal}) berhasil dibuat!`, 'success');
@@ -1102,6 +1170,7 @@
           }
         }
 
+        state.editingPaymentRows = {};
         await fetchAllStudents();
         render();
         showToast('Perubahan pembayaran berhasil disimpan!', 'success');
