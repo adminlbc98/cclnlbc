@@ -44,6 +44,15 @@ function renderLoginView() {
           ` : `
             <form onsubmit="handleAdminLogin(event)" class="space-y-4">
               <div>
+                <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Email Admin</label>
+                <div class="relative">
+                  <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                    <i data-lucide="mail" class="w-4 h-4"></i>
+                  </div>
+                  <input type="email" id="admin-email-input" required placeholder="admin@contoh.com" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all" />
+                </div>
+              </div>
+              <div>
                 <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Password Admin</label>
                 <div class="relative">
                   <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
@@ -117,26 +126,36 @@ async function handleStudentLogin(e) {
 
 async function handleAdminLogin(e) {
   e.preventDefault();
+  const emailInput = document.getElementById('admin-email-input');
   const passInput = document.getElementById('admin-pass-input');
   const btn = document.getElementById('btn-admin-login');
-  if (passInput.value === ADMIN_PASSWORD) {
-    if (btn) btn.disabled = true;
-    try {
-      await fetchAllStudents();
-      state.role = 'admin';
-      render();
-      showToast('Berhasil masuk sebagai Admin', 'success');
-    } catch (err) {
-      showToast('Gagal memuat data dari Supabase: ' + err.message, 'error');
-    } finally {
-      if (btn) btn.disabled = false;
+
+  if (btn) btn.disabled = true;
+  try {
+    const { error } = await sbClient.auth.signInWithPassword({
+      email: emailInput.value.trim(),
+      password: passInput.value
+    });
+
+    if (error) {
+      throw new Error(error.message);
     }
-  } else {
-    showToast('Password admin salah!', 'error');
+
+    await fetchAllStudents();
+    state.role = 'admin';
+    render();
+    showToast('Berhasil masuk sebagai Admin', 'success');
+  } catch (err) {
+    showToast('Login admin gagal: ' + err.message, 'error');
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
-function logout() {
+async function logout() {
+  if (state.role === 'admin') {
+    await sbClient.auth.signOut().catch(() => {});
+  }
   state.role = null;
   state.currentStudentId = null;
   state.editingPaymentRows = {};
