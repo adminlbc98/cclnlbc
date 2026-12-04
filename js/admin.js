@@ -123,9 +123,15 @@ function renderAdminDashboard() {
                     <h2 class="text-lg font-bold text-slate-900">${selectedStudent.nama}</h2>
                     <p class="text-xs text-slate-500">${selectedStudent.batch} &bull; ${selectedStudent.penempatan} &bull; ${selectedStudent.program}</p>
                   </div>
-                  <div class="text-left sm:text-right">
-                    <p class="text-xs text-slate-500">Sisa Cicilan</p>
-                    <p class="text-lg font-bold text-amber-600">${formatRupiah(summary.sisaCicilan)}</p>
+                  <div class="flex items-center sm:justify-end gap-3">
+                    <button type="button" onclick="handleResetStudentPin('${selectedStudent.id}', '${selectedStudent.nama.replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-amber-50 text-slate-700 hover:text-amber-700 border border-slate-200 hover:border-amber-200 text-xs font-semibold transition-colors">
+                      <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                      Reset PIN
+                    </button>
+                    <div class="text-left sm:text-right">
+                      <p class="text-xs text-slate-500">Sisa Cicilan</p>
+                      <p class="text-lg font-bold text-amber-600">${formatRupiah(summary.sisaCicilan)}</p>
+                    </div>
                   </div>
                 </div>
 
@@ -445,6 +451,22 @@ function doneEditPaymentRow(studentId, idx) {
   const rowKey = getPaymentRowKey(studentId, idx);
   delete state.editingPaymentRows[rowKey];
   render();
+}
+
+async function handleResetStudentPin(studentId, studentName) {
+  const yakin = confirm(`Reset PIN 6 digit untuk ${studentName} (${studentId})? Siswa harus membuat PIN baru sebelum bisa login kembali.`);
+  if (!yakin) return;
+
+  try {
+    const res = await adminResetStudentPin(studentId);
+    if (res && res.ok) {
+      showToast(res.message || 'PIN siswa berhasil direset.', 'success');
+    } else {
+      showToast((res && res.message) || 'Gagal mereset PIN siswa.', 'error');
+    }
+  } catch (err) {
+    showToast('Error reset PIN: ' + err.message, 'error');
+  }
 }
 
 async function handleCreateStudent(e) {
