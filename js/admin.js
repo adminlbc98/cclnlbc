@@ -179,6 +179,7 @@ function renderAdminDashboard() {
                         <th class="py-3 px-4 font-semibold">Cicilan</th>
                         <th class="py-3 px-4 font-semibold">Nominal Tagihan</th>
                         <th class="py-3 px-4 font-semibold">Tanggal Bayar</th>
+                        <th class="py-3 px-4 font-semibold">Metode</th>
                         <th class="py-3 px-4 font-semibold">Nominal Terbayar (Rp)</th>
                         <th class="py-3 px-4 font-semibold text-right">Kwitansi</th>
                       </tr>
@@ -191,6 +192,7 @@ function renderAdminDashboard() {
                         const nominalNum = Number(item.nominal || 0);
                         const isLunas = terbayarNum >= nominalNum && nominalNum > 0;
                         const isExtraUnsaved = !item.id && idx >= 6;
+                        const metodeVal = item.metodeBayar === 'Transfer' ? 'Transfer' : 'Cash';
 
                         return `
                           <tr class="hover:bg-slate-50/60 transition-colors">
@@ -214,6 +216,12 @@ function renderAdminDashboard() {
                             </td>
                             <td class="py-3 px-4 whitespace-nowrap">
                               <input type="date" name="tanggal_${idx}" value="${item.tanggal || ''}" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+                            </td>
+                            <td class="py-3 px-4 whitespace-nowrap">
+                              <select name="metode_${idx}" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+                                <option value="Cash" ${metodeVal === 'Cash' ? 'selected' : ''}>Cash</option>
+                                <option value="Transfer" ${metodeVal === 'Transfer' ? 'selected' : ''}>Transfer</option>
+                              </select>
                             </td>
                             <td class="py-3 px-4 whitespace-nowrap">
                               ${isEditing ? `
@@ -276,9 +284,9 @@ function renderAdminDashboard() {
 
 function buildReceiptHtml({ student, item, noKwitansi, bidang, metode, keterangan }) {
   const nominalBayar = Number(item.terbayar || 0);
-  const tanggalBayar = item.tanggal || '-';
+  const tanggalTampil = item.tanggal ? formatTanggalIndonesia(item.tanggal) : '-';
   const bidangTampil = (bidang || '').trim() || '-';
-  const metodeTampil = (metode || 'Cash');
+  const metodeTampil = metode === 'Transfer' ? 'Transfer' : 'Cash';
   const ketTampil = (keterangan || '').trim() || `Pembayaran Cicilan ${item.no} - ${student.program}`;
 
   return `
@@ -295,7 +303,7 @@ function buildReceiptHtml({ student, item, noKwitansi, bidang, metode, keteranga
           <div class="text-right">
             <p class="text-sm font-extrabold uppercase tracking-wider text-slate-900">KWITANSI PEMBAYARAN</p>
             <p class="text-[11px] text-slate-600">No: <span class="font-bold text-slate-900">${noKwitansi}</span></p>
-            <p class="text-[11px] text-slate-600">Tanggal: <span class="font-bold text-slate-900">${tanggalBayar}</span></p>
+            <p class="text-[11px] text-slate-600">Tanggal: <span class="font-bold text-slate-900">${tanggalTampil}</span></p>
           </div>
         </div>
 
@@ -364,8 +372,9 @@ function openReceiptModal(studentId, idx) {
 
   const defaultNo = `KW/${new Date().getFullYear()}/${student.id}/C${item.no}`;
   const defaultBidang = student.bidang || '';
-  const defaultMetode = 'Cash';
+  const defaultMetode = item.metodeBayar === 'Transfer' ? 'Transfer' : 'Cash';
   const defaultKet = `Pembayaran Cicilan ${item.no} - ${student.program}`;
+  const pngName = `kwitansi-${student.id}-cicilan-${item.no}.png`.toLowerCase();
 
   const modal = document.getElementById('modal-container');
   modal.classList.remove('hidden');
@@ -397,7 +406,7 @@ function openReceiptModal(studentId, idx) {
             <label class="block font-semibold text-slate-600 mb-1">Metode Pembayaran</label>
             <select id="rcp-metode" onchange="refreshAdminReceiptPreview('${student.id}', ${idx})" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-medium">
               <option value="Cash" ${defaultMetode === 'Cash' ? 'selected' : ''}>Cash</option>
-              <option value="Transfer">Transfer</option>
+              <option value="Transfer" ${defaultMetode === 'Transfer' ? 'selected' : ''}>Transfer</option>
             </select>
           </div>
           <div>
@@ -418,8 +427,12 @@ function openReceiptModal(studentId, idx) {
         </div>
       </div>
 
-      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5 no-print">
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2.5 no-print">
         <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-semibold">Tutup</button>
+        <button type="button" onclick="downloadReceiptAsPng('receipt-print-area', '${pngName}')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm">
+          <i data-lucide="image-down" class="w-4 h-4 text-emerald-400"></i>
+          Download PNG
+        </button>
         <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm">
           <i data-lucide="printer" class="w-4 h-4"></i>
           Cetak / Save PDF
@@ -437,12 +450,15 @@ function refreshAdminReceiptPreview(studentId, idx) {
   const wrapper = document.getElementById('receipt-preview-wrapper');
   if (!wrapper) return;
 
+  const metodeDipilih = document.getElementById('rcp-metode')?.value || 'Cash';
+  student.cicilan[idx].metodeBayar = metodeDipilih;
+
   wrapper.innerHTML = buildReceiptHtml({
     student,
     item: student.cicilan[idx],
     noKwitansi: document.getElementById('rcp-no')?.value || '-',
     bidang: document.getElementById('rcp-bidang')?.value || '',
-    metode: document.getElementById('rcp-metode')?.value || 'Cash',
+    metode: metodeDipilih,
     keterangan: document.getElementById('rcp-ket')?.value || ''
   });
 }
@@ -677,6 +693,7 @@ function syncPaymentDraftFromForm(student) {
     const tglEl = document.querySelector(`[name="tanggal_${idx}"]`);
     const nomEl = document.querySelector(`[name="terbayar_${idx}"]`);
     const tagihanEl = document.querySelector(`[name="nominal_${idx}"]`);
+    const metodeEl = document.querySelector(`[name="metode_${idx}"]`);
     if (tglEl) {
       student.cicilan[idx].tanggal = tglEl.value || '';
     }
@@ -685,6 +702,9 @@ function syncPaymentDraftFromForm(student) {
     }
     if (tagihanEl) {
       student.cicilan[idx].nominal = Math.max(0, Number(tagihanEl.value) || 0);
+    }
+    if (metodeEl) {
+      student.cicilan[idx].metodeBayar = metodeEl.value === 'Transfer' ? 'Transfer' : 'Cash';
     }
   }
 }
@@ -704,6 +724,7 @@ function addCicilanRow(studentId) {
     nominal: 2000000,
     terbayar: 0,
     tanggal: '',
+    metodeBayar: 'Cash',
     editableNominal: true
   });
 
@@ -809,6 +830,7 @@ async function handleCreateStudent(e) {
         urutan: i,
         label: `CICILAN ${i}`,
         tanggal_bayar: null,
+        metode_bayar: 'Cash',
         nominal_tagihan: nom,
         terbayar: 0
       });
@@ -850,10 +872,12 @@ async function handleSavePayments(e, studentId) {
       const tglInput = form.querySelector(`[name="tanggal_${idx}"]`);
       const nomInput = form.querySelector(`[name="terbayar_${idx}"]`);
       const tagihanInput = form.querySelector(`[name="nominal_${idx}"]`);
+      const metodeInput = form.querySelector(`[name="metode_${idx}"]`);
 
       const tglVal = tglInput && tglInput.value ? tglInput.value : null;
       const nomVal = nomInput ? Math.max(0, Number(nomInput.value) || 0) : 0;
       const tagihanVal = tagihanInput ? Math.max(0, Number(tagihanInput.value) || 0) : Number(item.nominal || 0);
+      const metodeVal = metodeInput && metodeInput.value === 'Transfer' ? 'Transfer' : 'Cash';
       const urutanVal = Number(item.no) || (idx + 1);
 
       if (item.id) {
@@ -862,7 +886,8 @@ async function handleSavePayments(e, studentId) {
           .update({
             tanggal_bayar: tglVal,
             nominal_tagihan: tagihanVal,
-            terbayar: nomVal
+            terbayar: nomVal,
+            metode_bayar: metodeVal
           })
           .eq('id', item.id);
 
@@ -878,7 +903,8 @@ async function handleSavePayments(e, studentId) {
             label: `CICILAN ${urutanVal}`,
             tanggal_bayar: tglVal,
             nominal_tagihan: tagihanVal,
-            terbayar: nomVal
+            terbayar: nomVal,
+            metode_bayar: metodeVal
           });
 
         if (error) {
