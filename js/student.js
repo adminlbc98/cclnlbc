@@ -111,7 +111,7 @@ function renderStudentDashboard(student) {
                   <tr class="hover:bg-slate-50/70 transition-colors">
                     <td class="py-3.5 px-4 sm:px-6 font-semibold text-slate-800 whitespace-nowrap">Cicilan ${item.no}</td>
                     <td class="py-3.5 px-4 sm:px-6 text-slate-700 whitespace-nowrap">${formatRupiah(nominal)}</td>
-                    <td class="py-3.5 px-4 sm:px-6 text-slate-600 whitespace-nowrap">${item.tanggal || '<span class="text-slate-400">-</span>'}</td>
+                    <td class="py-3.5 px-4 sm:px-6 text-slate-600 whitespace-nowrap">${item.tanggal ? formatTanggalIndonesia(item.tanggal) : '<span class="text-slate-400">-</span>'}</td>
                     <td class="py-3.5 px-4 sm:px-6 font-semibold ${terbayar > 0 ? 'text-emerald-700' : 'text-slate-500'} whitespace-nowrap">${formatRupiah(terbayar)}</td>
                     <td class="py-3.5 px-4 sm:px-6 whitespace-nowrap">${statusBadge}</td>
                     <td class="py-3.5 px-4 sm:px-6 text-right whitespace-nowrap">
@@ -138,10 +138,11 @@ function openStudentReceiptModal(idx) {
   if (!student || !student.cicilan[idx]) return;
 
   const item = student.cicilan[idx];
-  const defaultNo = `KW/${new Date().getFullYear()}/${student.id}/C${item.no}`;
-  const defaultBidang = student.bidang || '';
-  const defaultMetode = 'Cash';
-  const defaultKet = `Pembayaran Cicilan ${item.no} - ${student.program}`;
+  const noKwitansi = `KW/${new Date().getFullYear()}/${student.id}/C${item.no}`;
+  const bidangTersimpan = student.bidang || '-';
+  const metodeTersimpan = item.metodeBayar === 'Transfer' ? 'Transfer' : 'Cash';
+  const keteranganTersimpan = `Pembayaran Cicilan ${item.no} - ${student.program}`;
+  const pngName = `kwitansi-${student.id}-cicilan-${item.no}.png`.toLowerCase();
 
   const modal = document.getElementById('modal-container');
   modal.classList.remove('hidden');
@@ -160,34 +161,24 @@ function openStudentReceiptModal(idx) {
       </div>
 
       <div class="p-5 overflow-y-auto space-y-4">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs no-print">
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">Metode Pembayaran</label>
-            <select id="stu-rcp-metode" onchange="refreshStudentReceiptPreview(${idx})" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-medium">
-              <option value="Cash" selected>Cash</option>
-              <option value="Transfer">Transfer</option>
-            </select>
-          </div>
-          <div>
-            <label class="block font-semibold text-slate-600 mb-1">Bidang</label>
-            <input type="text" id="stu-rcp-bidang" value="${defaultBidang}" placeholder="-" oninput="refreshStudentReceiptPreview(${idx})" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg" />
-          </div>
-        </div>
-
         <div id="student-receipt-preview-wrapper">
           ${buildReceiptHtml({
             student,
             item,
-            noKwitansi: defaultNo,
-            bidang: defaultBidang,
-            metode: defaultMetode,
-            keterangan: defaultKet
+            noKwitansi,
+            bidang: bidangTersimpan,
+            metode: metodeTersimpan,
+            keterangan: keteranganTersimpan
           })}
         </div>
       </div>
 
-      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2.5 no-print">
+      <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2.5 no-print">
         <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-semibold">Tutup</button>
+        <button type="button" onclick="downloadReceiptAsPng('receipt-print-area', '${pngName}')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm">
+          <i data-lucide="image-down" class="w-4 h-4 text-emerald-400"></i>
+          Download PNG
+        </button>
         <button type="button" onclick="window.print()" class="inline-flex items-center gap-1.5 px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold shadow-sm">
           <i data-lucide="printer" class="w-4 h-4"></i>
           Cetak / Save PDF
@@ -196,22 +187,4 @@ function openStudentReceiptModal(idx) {
     </div>
   `;
   lucide.createIcons();
-}
-
-function refreshStudentReceiptPreview(idx) {
-  const student = state.students.find(s => s.id === state.currentStudentId);
-  if (!student || !student.cicilan[idx]) return;
-
-  const wrapper = document.getElementById('student-receipt-preview-wrapper');
-  if (!wrapper) return;
-
-  const item = student.cicilan[idx];
-  wrapper.innerHTML = buildReceiptHtml({
-    student,
-    item,
-    noKwitansi: `KW/${new Date().getFullYear()}/${student.id}/C${item.no}`,
-    bidang: document.getElementById('stu-rcp-bidang')?.value || '',
-    metode: document.getElementById('stu-rcp-metode')?.value || 'Cash',
-    keterangan: `Pembayaran Cicilan ${item.no} - ${student.program}`
-  });
 }
