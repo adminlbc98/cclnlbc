@@ -1,3 +1,40 @@
+const BULAN_ID = [
+  'Januari',
+  'Februari',
+  'Maret',
+  'April',
+  'Mei',
+  'Juni',
+  'Juli',
+  'Agustus',
+  'September',
+  'Oktober',
+  'November',
+  'Desember'
+];
+
+function formatTanggalIndonesia(dateStr) {
+  if (!dateStr) return '-';
+  const clean = String(dateStr).trim();
+  const parts = clean.split('-');
+  if (parts.length === 3) {
+    const year = parts[0];
+    const monthIdx = Number(parts[1]) - 1;
+    const day = String(Number(parts[2]) || parts[2]).padStart(2, '0');
+    if (monthIdx >= 0 && monthIdx < 12) {
+      return `${day}/${BULAN_ID[monthIdx]}/${year}`;
+    }
+  }
+  const dt = new Date(clean);
+  if (!Number.isNaN(dt.getTime())) {
+    const day = String(dt.getDate()).padStart(2, '0');
+    const monthName = BULAN_ID[dt.getMonth()];
+    const year = dt.getFullYear();
+    return `${day}/${monthName}/${year}`;
+  }
+  return clean;
+}
+
 function formatRupiah(num) {
   const n = Number(num) || 0;
   return 'Rp ' + n.toLocaleString('id-ID');
@@ -63,6 +100,7 @@ function mapStudentFromDB(row) {
       nominal: Number(c.nominal_tagihan) || 0,
       terbayar: Number(c.terbayar) || 0,
       tanggal: c.tanggal_bayar || '',
+      metodeBayar: c.metode_bayar === 'Transfer' ? 'Transfer' : 'Cash',
       editableNominal: urutan > 6
     };
   });
@@ -100,6 +138,35 @@ function terbilang(angka) {
   }
 
   return toWords(n).trim() + ' Rupiah';
+}
+
+async function downloadReceiptAsPng(elementId = 'receipt-print-area', filename = 'kwitansi-lpk-bali-costa.png') {
+  const target = document.getElementById(elementId);
+  if (!target) {
+    showToast('Area kwitansi tidak ditemukan.', 'error');
+    return;
+  }
+
+  if (typeof window.html2canvas === 'function') {
+    try {
+      const canvas = await window.html2canvas(target, {
+        scale: 2,
+        useCORS: true,
+        backgroundColor: '#ffffff'
+      });
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('Kwitansi PNG berhasil diunduh.', 'success');
+      return;
+    } catch (err) {
+      showToast('Gagal render PNG: ' + err.message, 'error');
+      return;
+    }
+  }
+
+  showToast('Library PNG belum termuat. Gunakan Cetak / Save PDF atau periksa koneksi.', 'error');
 }
 
 function showToast(message, type = 'info') {
