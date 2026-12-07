@@ -121,13 +121,21 @@ function renderAdminDashboard() {
                       <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
                         ${selectedStudent.id}
                       </span>
+                      <button type="button" onclick="openEditStudentModal('${selectedStudent.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold transition-colors">
+                        <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
+                        Edit Profil &amp; Bidang
+                      </button>
                       <button type="button" onclick="handleResetStudentPin('${selectedStudent.id}', '${selectedStudent.nama.replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold transition-colors">
                         <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
                         Reset PIN Siswa
                       </button>
                     </div>
                     <h2 class="text-lg font-bold text-slate-900">${selectedStudent.nama}</h2>
-                    <p class="text-xs text-slate-500">${selectedStudent.batch} &bull; ${selectedStudent.penempatan} &bull; ${selectedStudent.program}</p>
+                    <p class="text-xs text-slate-500">
+                      ${selectedStudent.batch} &bull; ${selectedStudent.penempatan}
+                      ${selectedStudent.bidang ? ` &bull; <span class="font-semibold text-slate-700">${selectedStudent.bidang}</span>` : ''}
+                      &bull; ${selectedStudent.program}
+                    </p>
                   </div>
                   <div class="text-left sm:text-right shrink-0">
                     <p class="text-xs text-slate-500">Sisa Cicilan</p>
@@ -266,6 +274,83 @@ function renderAdminDashboard() {
   `;
 }
 
+function buildReceiptHtml({ student, item, noKwitansi, bidang, metode, keterangan }) {
+  const nominalBayar = Number(item.terbayar || 0);
+  const tanggalBayar = item.tanggal || '-';
+  const bidangTampil = (bidang || '').trim() || '-';
+  const metodeTampil = (metode || 'Cash');
+  const ketTampil = (keterangan || '').trim() || `Pembayaran Cicilan ${item.no} - ${student.program}`;
+
+  return `
+    <div id="receipt-print-area" class="receipt-half-a4 bg-white border-2 border-slate-900 rounded-xl p-5 text-slate-900 flex flex-col justify-between">
+      <div class="space-y-3.5">
+        <div class="flex items-start justify-between border-b-2 border-slate-900 pb-3 gap-3">
+          <div class="flex items-center gap-2.5">
+            <img src="${LOGO_URL}" alt="Logo LPK Bali Costa" class="w-11 h-11 object-contain shrink-0" />
+            <div>
+              <h2 class="text-base font-extrabold tracking-tight text-slate-900 leading-tight">LPK BALI COSTA</h2>
+              <p class="text-[11px] text-slate-600 leading-snug">Pelatihan Bahasa Jepang &amp; Program Tokutei Ginou (TG)</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <p class="text-sm font-extrabold uppercase tracking-wider text-slate-900">KWITANSI PEMBAYARAN</p>
+            <p class="text-[11px] text-slate-600">No: <span class="font-bold text-slate-900">${noKwitansi}</span></p>
+            <p class="text-[11px] text-slate-600">Tanggal: <span class="font-bold text-slate-900">${tanggalBayar}</span></p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-x-5 gap-y-1.5 text-xs">
+          <div class="flex justify-between border-b border-slate-200 pb-1">
+            <span class="text-slate-500">ID Siswa</span>
+            <span class="font-bold text-slate-900">${student.id}</span>
+          </div>
+          <div class="flex justify-between border-b border-slate-200 pb-1">
+            <span class="text-slate-500">Batch</span>
+            <span class="font-semibold text-slate-900">${student.batch}</span>
+          </div>
+          <div class="flex justify-between border-b border-slate-200 pb-1">
+            <span class="text-slate-500">Nama Siswa</span>
+            <span class="font-bold text-slate-900">${student.nama}</span>
+          </div>
+          <div class="flex justify-between border-b border-slate-200 pb-1">
+            <span class="text-slate-500">Penempatan</span>
+            <span class="font-semibold text-slate-900">${student.penempatan}</span>
+          </div>
+          <div class="flex justify-between border-b border-slate-200 pb-1">
+            <span class="text-slate-500">Bidang</span>
+            <span class="font-bold text-slate-900">${bidangTampil}</span>
+          </div>
+          <div class="flex justify-between border-b border-slate-200 pb-1">
+            <span class="text-slate-500">Metode Bayar</span>
+            <span class="font-bold text-slate-900">${metodeTampil}</span>
+          </div>
+        </div>
+
+        <div class="bg-slate-50 border border-slate-300 rounded-lg p-3 space-y-1.5">
+          <div class="flex justify-between items-center text-xs gap-2">
+            <span class="text-slate-600 font-semibold shrink-0">Untuk Pembayaran</span>
+            <span class="font-semibold text-slate-900 text-right">${ketTampil}</span>
+          </div>
+          <div class="flex justify-between items-center pt-1.5 border-t border-slate-200">
+            <span class="text-xs text-slate-600 font-semibold">Jumlah Diterima</span>
+            <span class="text-base font-extrabold text-slate-900">${formatRupiah(nominalBayar)}</span>
+          </div>
+          <div class="text-[11px] text-slate-600 italic">
+            Terbilang: <span class="font-semibold text-slate-800">${terbilang(nominalBayar)}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-dashed border-slate-300 flex items-center justify-between gap-4">
+        <span class="text-[11px] text-slate-500">Dokumen resmi LPK Bali Costa (1 Lembar)</span>
+        <div class="px-4 py-1.5 border-2 border-emerald-700 bg-emerald-50 text-emerald-800 rounded-lg font-extrabold text-sm tracking-widest uppercase">
+          status: TERVERIFIKASI
+        </div>
+      </div>
+    </div>
+  `;
+}
+
 function openReceiptModal(studentId, idx) {
   const student = state.students.find(s => s.id === studentId);
   if (!student) return;
@@ -274,9 +359,12 @@ function openReceiptModal(studentId, idx) {
   const item = student.cicilan[idx];
   if (!item) return;
 
-  const nominalBayar = Number(item.terbayar || 0);
   const tanggalBayar = item.tanggal || new Date().toISOString().slice(0, 10);
+  item.tanggal = tanggalBayar;
+
   const defaultNo = `KW/${new Date().getFullYear()}/${student.id}/C${item.no}`;
+  const defaultBidang = student.bidang || '';
+  const defaultMetode = 'Cash';
   const defaultKet = `Pembayaran Cicilan ${item.no} - ${student.program}`;
 
   const modal = document.getElementById('modal-container');
@@ -288,100 +376,45 @@ function openReceiptModal(studentId, idx) {
       <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between no-print">
         <div class="flex items-center gap-2.5">
           <i data-lucide="printer" class="w-5 h-5 text-amber-400"></i>
-          <h3 class="text-base font-bold">Preview &amp; Cetak Kwitansi</h3>
+          <h3 class="text-base font-bold">Preview Kwitansi (Setengah A4)</h3>
         </div>
         <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white transition-colors">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
-      <div class="p-5 overflow-y-auto space-y-5">
+      <div class="p-5 overflow-y-auto space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs no-print">
           <div>
             <label class="block font-semibold text-slate-600 mb-1">No. Kwitansi</label>
-            <input type="text" id="rcp-no" value="${defaultNo}" oninput="updateReceiptPreview()" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg" />
+            <input type="text" id="rcp-no" value="${defaultNo}" oninput="refreshAdminReceiptPreview('${student.id}', ${idx})" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Bidang (Opsional)</label>
-            <input type="text" id="rcp-bidang" placeholder="cth: Perawat Lansia" oninput="updateReceiptPreview()" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg" />
+            <label class="block font-semibold text-slate-600 mb-1">Bidang</label>
+            <input type="text" id="rcp-bidang" value="${defaultBidang}" placeholder="cth: Perawat Lansia" oninput="refreshAdminReceiptPreview('${student.id}', ${idx})" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Shift (Opsional)</label>
-            <input type="text" id="rcp-shift" placeholder="cth: Shift Siang" oninput="updateReceiptPreview()" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg" />
+            <label class="block font-semibold text-slate-600 mb-1">Metode Pembayaran</label>
+            <select id="rcp-metode" onchange="refreshAdminReceiptPreview('${student.id}', ${idx})" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg font-medium">
+              <option value="Cash" ${defaultMetode === 'Cash' ? 'selected' : ''}>Cash</option>
+              <option value="Transfer">Transfer</option>
+            </select>
           </div>
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Keterangan</label>
-            <input type="text" id="rcp-ket" value="${defaultKet}" oninput="updateReceiptPreview()" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg" />
+            <input type="text" id="rcp-ket" value="${defaultKet}" oninput="refreshAdminReceiptPreview('${student.id}', ${idx})" class="w-full px-2.5 py-1.5 bg-white border border-slate-200 rounded-lg" />
           </div>
         </div>
 
-        <div id="receipt-print-area" class="bg-white border-2 border-slate-800 rounded-xl p-6 text-slate-900 text-xs sm:text-sm space-y-5">
-          <div class="flex items-start justify-between border-b-2 border-slate-800 pb-4 gap-4">
-            <div class="flex items-center gap-3">
-              <img src="${LOGO_URL}" alt="Logo LPK Bali Costa" class="w-14 h-14 object-contain" />
-              <div>
-                <h2 class="text-lg font-extrabold tracking-tight text-slate-900">LPK BALI COSTA</h2>
-                <p class="text-xs text-slate-600">Pelatihan Bahasa Jepang &amp; Program Tokutei Ginou (TG)</p>
-              </div>
-            </div>
-            <div class="text-right">
-              <p class="text-base font-extrabold uppercase tracking-wider text-slate-900">KWITANSI PEMBAYARAN</p>
-              <p class="text-xs text-slate-600 mt-0.5">No: <span id="prev-no" class="font-semibold text-slate-900">${defaultNo}</span></p>
-              <p class="text-xs text-slate-600">Tanggal: <span class="font-semibold text-slate-900">${tanggalBayar}</span></p>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2 text-xs">
-            <div class="flex justify-between border-b border-slate-200 py-1">
-              <span class="text-slate-500">ID Siswa</span>
-              <span class="font-bold">${student.id}</span>
-            </div>
-            <div class="flex justify-between border-b border-slate-200 py-1">
-              <span class="text-slate-500">Batch</span>
-              <span class="font-semibold">${student.batch}</span>
-            </div>
-            <div class="flex justify-between border-b border-slate-200 py-1">
-              <span class="text-slate-500">Nama Siswa</span>
-              <span class="font-bold">${student.nama}</span>
-            </div>
-            <div class="flex justify-between border-b border-slate-200 py-1">
-              <span class="text-slate-500">Penempatan</span>
-              <span class="font-semibold">${student.penempatan}</span>
-            </div>
-            <div class="flex justify-between border-b border-slate-200 py-1">
-              <span class="text-slate-500">Bidang</span>
-              <span id="prev-bidang" class="font-semibold">-</span>
-            </div>
-            <div class="flex justify-between border-b border-slate-200 py-1">
-              <span class="text-slate-500">Shift</span>
-              <span id="prev-shift" class="font-semibold">-</span>
-            </div>
-          </div>
-
-          <div class="bg-slate-50 border border-slate-300 rounded-lg p-4 space-y-2">
-            <div class="flex justify-between items-center text-xs">
-              <span class="text-slate-600 font-semibold">Untuk Pembayaran</span>
-              <span id="prev-ket" class="font-semibold text-slate-900">${defaultKet}</span>
-            </div>
-            <div class="flex justify-between items-center pt-2 border-t border-slate-200">
-              <span class="text-xs text-slate-600 font-semibold">Jumlah Diterima</span>
-              <span class="text-lg font-extrabold text-slate-900">${formatRupiah(nominalBayar)}</span>
-            </div>
-            <div class="text-xs text-slate-600 italic">
-              Terbilang: <span class="font-semibold text-slate-800">${terbilang(nominalBayar)}</span>
-            </div>
-          </div>
-
-          <div class="grid grid-cols-2 gap-8 pt-6 text-xs text-center">
-            <div>
-              <p class="text-slate-600 mb-14">Penyetor / Siswa,</p>
-              <p class="font-bold border-t border-slate-400 pt-1 inline-block min-w-[140px]">${student.nama}</p>
-            </div>
-            <div>
-              <p class="text-slate-600 mb-14">Admin LPK Bali Costa,</p>
-              <p class="font-bold border-t border-slate-400 pt-1 inline-block min-w-[140px]">( ___________________ )</p>
-            </div>
-          </div>
+        <div id="receipt-preview-wrapper">
+          ${buildReceiptHtml({
+            student,
+            item,
+            noKwitansi: defaultNo,
+            bidang: defaultBidang,
+            metode: defaultMetode,
+            keterangan: defaultKet
+          })}
         </div>
       </div>
 
@@ -397,21 +430,124 @@ function openReceiptModal(studentId, idx) {
   lucide.createIcons();
 }
 
-function updateReceiptPreview() {
-  const noVal = document.getElementById('rcp-no')?.value || '-';
-  const bidangVal = document.getElementById('rcp-bidang')?.value.trim() || '-';
-  const shiftVal = document.getElementById('rcp-shift')?.value.trim() || '-';
-  const ketVal = document.getElementById('rcp-ket')?.value || '-';
+function refreshAdminReceiptPreview(studentId, idx) {
+  const student = state.students.find(s => s.id === studentId);
+  if (!student || !student.cicilan[idx]) return;
 
-  const prevNo = document.getElementById('prev-no');
-  const prevBidang = document.getElementById('prev-bidang');
-  const prevShift = document.getElementById('prev-shift');
-  const prevKet = document.getElementById('prev-ket');
+  const wrapper = document.getElementById('receipt-preview-wrapper');
+  if (!wrapper) return;
 
-  if (prevNo) prevNo.textContent = noVal;
-  if (prevBidang) prevBidang.textContent = bidangVal;
-  if (prevShift) prevShift.textContent = shiftVal;
-  if (prevKet) prevKet.textContent = ketVal;
+  wrapper.innerHTML = buildReceiptHtml({
+    student,
+    item: student.cicilan[idx],
+    noKwitansi: document.getElementById('rcp-no')?.value || '-',
+    bidang: document.getElementById('rcp-bidang')?.value || '',
+    metode: document.getElementById('rcp-metode')?.value || 'Cash',
+    keterangan: document.getElementById('rcp-ket')?.value || ''
+  });
+}
+
+function openEditStudentModal(studentId) {
+  const student = state.students.find(s => s.id === studentId);
+  if (!student) return;
+
+  const modal = document.getElementById('modal-container');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+
+  modal.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="user-cog" class="w-5 h-5 text-amber-400"></i>
+          <h3 class="text-base font-bold">Edit Profil &amp; Bidang Siswa (${student.id})</h3>
+        </div>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white transition-colors">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleUpdateStudent(event, '${student.id}')" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto text-sm">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
+            <input type="text" id="edit-nama" required value="${student.nama}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Bidang (Otomatis di Kwitansi)</label>
+            <input type="text" id="edit-bidang" value="${student.bidang || ''}" placeholder="cth: Perawat Lansia" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Batch / Keberangkatan *</label>
+            <input type="text" id="edit-batch" required value="${student.batch}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Penempatan *</label>
+            <input type="text" id="edit-penempatan" required value="${student.penempatan}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Program *</label>
+            <input type="text" id="edit-program" required value="${student.program}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Batas Mulai Pembayaran *</label>
+            <input type="text" id="edit-batas" required value="${student.batasMulai}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Hutang ke LPK (Rp) *</label>
+            <input type="number" id="edit-hutang" required min="0" value="${student.hutangLPK}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas Tambahan (Rp)</label>
+            <input type="number" id="edit-kelas" required min="0" value="${student.kelasTambahan}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+        </div>
+
+        <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 text-xs font-semibold">Batal</button>
+          <button type="submit" id="btn-update-student" class="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-xs font-semibold shadow-sm">Simpan Profil</button>
+        </div>
+      </form>
+    </div>
+  `;
+  lucide.createIcons();
+}
+
+async function handleUpdateStudent(e, studentId) {
+  e.preventDefault();
+  const btn = document.getElementById('btn-update-student');
+  if (btn) btn.disabled = true;
+
+  try {
+    const payload = {
+      nama: document.getElementById('edit-nama').value.trim().toUpperCase(),
+      bidang: document.getElementById('edit-bidang').value.trim(),
+      batch: document.getElementById('edit-batch').value.trim().toUpperCase(),
+      penempatan: document.getElementById('edit-penempatan').value.trim().toUpperCase(),
+      program: document.getElementById('edit-program').value.trim(),
+      batas_mulai: document.getElementById('edit-batas').value.trim(),
+      hutang_lpk: Math.max(0, Number(document.getElementById('edit-hutang').value) || 0),
+      kelas_tambahan: Math.max(0, Number(document.getElementById('edit-kelas').value) || 0)
+    };
+
+    const { error } = await sbClient
+      .from('siswa')
+      .update(payload)
+      .eq('id', studentId);
+
+    if (error) {
+      throw new Error(error.message);
+    }
+
+    await fetchAllStudents();
+    closeModal();
+    render();
+    showToast('Profil & bidang siswa berhasil diperbarui!', 'success');
+  } catch (err) {
+    showToast('Gagal memperbarui profil: ' + err.message, 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 function openAddStudentModal() {
@@ -450,6 +586,10 @@ function openAddStudentModal() {
             <input type="text" id="new-penempatan" required placeholder="cth: YOKOHAMA" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
           </div>
           <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Bidang (Otomatis di Kwitansi)</label>
+            <input type="text" id="new-bidang" placeholder="cth: Perawat Lansia" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+          <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Program *</label>
             <input type="text" id="new-program" required value="Dana Talangan TG" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
           </div>
@@ -461,7 +601,7 @@ function openAddStudentModal() {
             <label class="block text-xs font-semibold text-slate-600 mb-1">Hutang ke LPK (Rp) *</label>
             <input type="number" id="new-hutang" required min="0" value="15000000" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
           </div>
-          <div>
+          <div class="sm:col-span-2">
             <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas Tambahan (Rp)</label>
             <input type="number" id="new-kelas" required min="0" value="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
           </div>
@@ -631,6 +771,7 @@ async function handleCreateStudent(e) {
   const namaVal = document.getElementById('new-nama').value.trim().toUpperCase();
   const batchVal = document.getElementById('new-batch').value.trim().toUpperCase();
   const penempatanVal = document.getElementById('new-penempatan').value.trim().toUpperCase();
+  const bidangVal = document.getElementById('new-bidang').value.trim();
   const programVal = document.getElementById('new-program').value.trim();
   const batasVal = document.getElementById('new-batas').value.trim();
   const hutangVal = Number(document.getElementById('new-hutang').value) || 0;
@@ -645,6 +786,7 @@ async function handleCreateStudent(e) {
       nama: namaVal,
       batch: batchVal,
       penempatan: penempatanVal,
+      bidang: bidangVal,
       program: programVal,
       batas_mulai: batasVal,
       hutang_lpk: hutangVal,
