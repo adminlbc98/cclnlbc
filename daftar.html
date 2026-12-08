@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Formulir Pendaftaran Siswa Baru - LPK BALI COSTA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+
+  <header class="bg-slate-900 text-white border-b border-slate-800">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
+          <img id="daftar-logo" src="" alt="Logo LPK Bali Costa" class="w-full h-full object-contain" />
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight">FORMULIR PENDAFTARAN SISWA BARU</h1>
+          <p class="text-xs text-slate-300">LPK BALI COSTA &bull; Pelatihan Bahasa Jepang &amp; Program Tokutei Ginou (TG)</p>
+        </div>
+      </div>
+      <a href="index.html" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors shrink-0">
+        <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+        Cek Tagihan
+      </a>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <div id="success-banner" class="hidden mb-6 bg-emerald-50 border border-emerald-200 text-emerald-900 rounded-2xl p-5 shadow-sm">
+      <div class="flex items-start gap-3">
+        <i data-lucide="check-circle-2" class="w-6 h-6 text-emerald-600 shrink-0 mt-0.5"></i>
+        <div class="space-y-1">
+          <h2 class="text-base font-bold">Pendaftaran Berhasil Dikirim!</h2>
+          <p class="text-xs sm:text-sm text-emerald-800">
+            Data pendaftaran kamu sudah masuk ke sistem administrasi LPK Bali Costa. Admin akan meninjau dan menghubungi kamu melalui No. HP/WhatsApp.
+          </p>
+          <div class="pt-2">
+            <button type="button" onclick="resetFormAfterSuccess()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold">
+              Kirim Pendaftaran Lain
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <form id="registration-form" onsubmit="handleRegistrationSubmit(event)" class="space-y-6">
+      <!-- 1. BIODATA DIRI -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 inline-flex items-center justify-center text-xs font-bold">1</span>
+            Biodata Diri
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
+            <input type="text" id="reg-nama" required placeholder="Contoh: KEVIN SUARJANA" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tempat, Tgl Lahir *</label>
+            <input type="text" id="reg-ttl" required placeholder="Contoh: DENPASAR, 15 AGUSTUS 1998" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat Lengkap Saat Ini *</label>
+            <input type="text" id="reg-alamat" required placeholder="Jalan, Desa/Kelurahan, Kecamatan, Kabupaten/Kota, Provinsi" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">No Hp / WhatsApp *</label>
+            <input type="text" id="reg-hp" required placeholder="Contoh: 087777118812" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Email *</label>
+            <input type="email" id="reg-email" required placeholder="contoh@email.com" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Jenis Kelamin *</label>
+            <select id="reg-jk" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+              <option value="Pria">Pria</option>
+              <option value="Wanita">Wanita</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Status Pernikahan *</label>
+            <select id="reg-nikah" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+              <option value="Lajang">Lajang</option>
+              <option value="Menikah">Menikah</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Status Kegiatan Lainnya *</label>
+            <select id="reg-kegiatan" required onchange="toggleKegiatanInput()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+              <option value="Tidak Bekerja">Tidak Bekerja</option>
+              <option value="Bekerja">Bekerja</option>
+              <option value="Kuliah">Kuliah</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Keterangan Tempat Kerja / Kampus</label>
+            <input type="text" id="reg-kegiatan-detail" placeholder="Diisi jika Bekerja di ... / Kuliah di ..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. STATUS PENDIDIKAN -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 inline-flex items-center justify-center text-xs font-bold">2</span>
+            Status Pendidikan
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Pendidikan Terakhir *</label>
+            <input type="text" id="reg-pendidikan" required placeholder="Contoh: SMA / SMK / D3 / S1" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Jurusan</label>
+            <input type="text" id="reg-jurusan" placeholder="Contoh: IPA / IPS / Keperawatan" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Sekolah *</label>
+            <input type="text" id="reg-sekolah" required placeholder="Nama sekolah / universitas" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tahun Kelulusan *</label>
+            <input type="text" id="reg-lulus" required placeholder="Contoh: 2024" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. KONTAK KELUARGA -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 inline-flex items-center justify-center text-xs font-bold">3</span>
+            Kontak Keluarga
+          </h2>
+        </div>
+
+        <div class="space-y-3">
+          <p class="text-xs font-bold text-slate-700 uppercase tracking-wider">Kontak Keluarga 1 (Wajib)</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Orangtua / Wali *</label>
+              <input type="text" id="reg-k1-nama" required placeholder="Nama lengkap" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Hubungan Dengan Siswa *</label>
+              <select id="reg-k1-hub" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+                <option value="Ayah">Ayah</option>
+                <option value="Ibu">Ibu</option>
+                <option value="Saudara">Saudara</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Pekerjaan *</label>
+              <input type="text" id="reg-k1-kerja" required placeholder="Contoh: Wiraswasta / Guru" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">No Hp *</label>
+              <input type="text" id="reg-k1-hp" required placeholder="08xxxxxxxxxx" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Lahir</label>
+              <input type="text" id="reg-k1-tgl" placeholder="Contoh: 10 MARET 1965" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat *</label>
+              <input type="text" id="reg-k1-alamat" required placeholder="Alamat kontak keluarga" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            </div>
+          </div>
+        </div>
+
+        <div class="space-y-3 pt-4 border-t border-slate-100">
+          <p class="text-xs font-bold text-slate-700 uppercase tracking-wider">Kontak Keluarga 2 (Opsional)</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Orangtua / Wali</label>
+              <input type="text" id="reg-k2-nama" placeholder="Nama lengkap" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Hubungan Dengan Siswa</label>
+              <select id="reg-k2-hub" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+                <option value="">- Pilih -</option>
+                <option value="Ayah">Ayah</option>
+                <option value="Ibu">Ibu</option>
+                <option value="Saudara">Saudara</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Pekerjaan</label>
+              <input type="text" id="reg-k2-kerja" placeholder="Pekerjaan" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">No Hp</label>
+              <input type="text" id="reg-k2-hp" placeholder="08xxxxxxxxxx" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Lahir</label>
+              <input type="text" id="reg-k2-tgl" placeholder="Contoh: 10 MARET 1965" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat</label>
+              <input type="text" id="reg-k2-alamat" placeholder="Alamat kontak keluarga 2" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. RENCANA PROGRAM YANG DIMINATI -->
+      <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
+        <div class="border-b border-slate-100 pb-3">
+          <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 inline-flex items-center justify-center text-xs font-bold">4</span>
+            Rencana Program Yang Diminati
+          </h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Shift Kelas Yang Diminati *</label>
+            <select id="reg-shift" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+              <option value="Pagi">Pagi</option>
+              <option value="Siang">Siang</option>
+              <option value="Malam">Malam</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Bidang Tokutei Ginou Yang Diminati *</label>
+            <select id="reg-bidang" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+              <option value="Perawat Lansia / Caregiver">Perawat Lansia / Caregiver</option>
+              <option value="Pertanian / Agriculture">Pertanian / Agriculture</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Pengalaman Belajar Bahasa Jepang *</label>
+            <select id="reg-pengalaman" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+              <option value="Tidak Pernah">Tidak Pernah</option>
+              <option value="Pernah">Pernah</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Jika Pernah, Di Mana?</label>
+            <input type="text" id="reg-pengalaman-detail" placeholder="Nama LPK / sekolah / belajar mandiri" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Bulan Bergabung *</label>
+            <input type="text" id="reg-bulan" required placeholder="Contoh: JANUARI 2027" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Program Yang Diminati *</label>
+            <select id="reg-program" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+              <option value="Bekerja Ke Jepang (TG/SSW)">Bekerja Ke Jepang (TG/SSW)</option>
+              <option value="Kursus">Kursus</option>
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Alasan Bergabung *</label>
+            <textarea id="reg-alasan" rows="3" required placeholder="Ceritakan alasan kamu bergabung di LPK Bali Costa..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white"></textarea>
+          </div>
+        </div>
+      </section>
+
+      <div class="flex justify-end">
+        <button type="submit" id="btn-submit-reg" class="inline-flex items-center gap-2 px-6 py-3 bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-sm font-bold rounded-xl shadow-md transition-colors">
+          <i data-lucide="send" class="w-4 h-4"></i>
+          Kirim Formulir Pendaftaran
+        </button>
+      </div>
+    </form>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script>
+    document.getElementById('daftar-logo').src = LOGO_URL;
+
+    function toggleKegiatanInput() {
+      const val = document.getElementById('reg-kegiatan').value;
+      const detail = document.getElementById('reg-kegiatan-detail');
+      if (detail) {
+        detail.placeholder = val === 'Bekerja'
+          ? 'Nama perusahaan / tempat bekerja'
+          : val === 'Kuliah'
+            ? 'Nama kampus / jurusan'
+            : 'Opsional';
+      }
+    }
+
+    function resetFormAfterSuccess() {
+      document.getElementById('success-banner').classList.add('hidden');
+      document.getElementById('registration-form').classList.remove('hidden');
+      document.getElementById('registration-form').reset();
+      lucide.createIcons();
+    }
+
+    async function handleRegistrationSubmit(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-submit-reg');
+      if (btn) btn.disabled = true;
+
+      try {
+        const payload = {
+          nama_lengkap: document.getElementById('reg-nama').value.trim().toUpperCase(),
+          tempat_tgl_lahir: document.getElementById('reg-ttl').value.trim().toUpperCase(),
+          alamat_saat_ini: document.getElementById('reg-alamat').value.trim().toUpperCase(),
+          no_hp_wa: document.getElementById('reg-hp').value.trim(),
+          email: document.getElementById('reg-email').value.trim(),
+          jenis_kelamin: document.getElementById('reg-jk').value,
+          status_pernikahan: document.getElementById('reg-nikah').value,
+          status_kegiatan: document.getElementById('reg-kegiatan').value,
+          detail_kegiatan: document.getElementById('reg-kegiatan-detail').value.trim(),
+
+          pendidikan_terakhir: document.getElementById('reg-pendidikan').value.trim().toUpperCase(),
+          jurusan: document.getElementById('reg-jurusan').value.trim().toUpperCase(),
+          nama_sekolah: document.getElementById('reg-sekolah').value.trim().toUpperCase(),
+          tahun_kelulusan: document.getElementById('reg-lulus').value.trim(),
+
+          keluarga1_nama: document.getElementById('reg-k1-nama').value.trim().toUpperCase(),
+          keluarga1_hubungan: document.getElementById('reg-k1-hub').value,
+          keluarga1_pekerjaan: document.getElementById('reg-k1-kerja').value.trim().toUpperCase(),
+          keluarga1_no_hp: document.getElementById('reg-k1-hp').value.trim(),
+          keluarga1_tgl_lahir: document.getElementById('reg-k1-tgl').value.trim().toUpperCase(),
+          keluarga1_alamat: document.getElementById('reg-k1-alamat').value.trim().toUpperCase(),
+
+          keluarga2_nama: document.getElementById('reg-k2-nama').value.trim().toUpperCase(),
+          keluarga2_hubungan: document.getElementById('reg-k2-hub').value,
+          keluarga2_pekerjaan: document.getElementById('reg-k2-kerja').value.trim().toUpperCase(),
+          keluarga2_no_hp: document.getElementById('reg-k2-hp').value.trim(),
+          keluarga2_tgl_lahir: document.getElementById('reg-k2-tgl').value.trim().toUpperCase(),
+          keluarga2_alamat: document.getElementById('reg-k2-alamat').value.trim().toUpperCase(),
+
+          shift_kelas: document.getElementById('reg-shift').value,
+          pengalaman_jepang: document.getElementById('reg-pengalaman').value,
+          detail_pengalaman_jepang: document.getElementById('reg-pengalaman-detail').value.trim(),
+          bidang_tg: document.getElementById('reg-bidang').value,
+          bulan_bergabung: document.getElementById('reg-bulan').value.trim().toUpperCase(),
+          program_diminati: document.getElementById('reg-program').value,
+          alasan_bergabung: document.getElementById('reg-alasan').value.trim()
+        };
+
+        const { error } = await sbClient
+          .from('pendaftar')
+          .insert(payload);
+
+        if (error) {
+          throw new Error(error.message);
+        }
+
+        document.getElementById('registration-form').classList.add('hidden');
+        document.getElementById('success-banner').classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        lucide.createIcons();
+        showToast('Formulir pendaftaran berhasil terkirim!', 'success');
+      } catch (err) {
+        showToast('Gagal mengirim pendaftaran: ' + err.message, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    lucide.createIcons();
+  </script>
+</body>
+</html>
