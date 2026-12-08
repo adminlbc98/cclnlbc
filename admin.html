@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Portal - LPK BALI COSTA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 no-print"></div>
+  <div id="modal-container" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto"></div>
+  <div id="admin-app" class="flex-1 flex flex-col"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/admin.js"></script>
+  <script>
+    const adminPortalState = {
+      loggedIn: false,
+      view: 'menu', // 'menu' | 'billing' | 'applicants'
+      applicants: [],
+      applicantSearch: '',
+      applicantStatusFilter: 'Semua',
+      selectedApplicantId: null
+    };
+
+    function renderAdminPortal() {
+      const container = document.getElementById('admin-app');
+
+      if (!adminPortalState.loggedIn) {
+        container.innerHTML = `
+          <div class="flex-1 flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
+            <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200/60 overflow-hidden">
+              <div class="bg-slate-900 px-6 py-8 text-center">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white p-1.5 shadow-md mb-3">
+                  <img src="${LOGO_URL}" alt="Logo LPK Bali Costa" class="w-full h-full object-contain" />
+                </div>
+                <h1 class="text-xl font-bold text-white tracking-tight">LOGIN ADMIN - LPK BALI COSTA</h1>
+                <p class="text-slate-300 text-xs mt-1">Akses Penagihan Siswa &amp; Pendaftar Baru</p>
+              </div>
+              <form onsubmit="handlePortalAdminLogin(event)" class="p-6 sm:p-8 space-y-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Email Admin</label>
+                  <input type="email" id="portal-admin-email" required placeholder="admin@contoh.com" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Password Admin</label>
+                  <input type="password" id="portal-admin-pass" required placeholder="Masukkan password admin" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+                </div>
+                <button type="submit" id="btn-portal-admin-login" class="w-full py-2.5 px-4 bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-semibold rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 text-sm">
+                  <span>Masuk</span>
+                  <i data-lucide="log-in" class="w-4 h-4"></i>
+                </button>
+                <div class="pt-2 text-center">
+                  <a href="index.html" class="text-xs text-slate-500 hover:text-slate-700 underline underline-offset-2">Kembali ke Portal Siswa</a>
+                </div>
+              </form>
+            </div>
+          </div>
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      if (adminPortalState.view === 'menu') {
+        container.innerHTML = renderAdminMenuChoice();
+        lucide.createIcons();
+        return;
+      }
+
+      if (adminPortalState.view === 'billing') {
+        container.innerHTML = `
+          <div class="bg-slate-800 text-white border-b border-slate-700 px-4 sm:px-6 py-2 no-print">
+            <div class="max-w-6xl mx-auto flex items-center justify-between gap-2 text-xs">
+              <button type="button" onclick="setAdminView('menu')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-amber-400 font-semibold transition-colors">
+                <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                Menu Pilihan Admin
+              </button>
+              <button type="button" onclick="setAdminView('applicants')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold transition-colors">
+                <i data-lucide="users" class="w-3.5 h-3.5 text-amber-400"></i>
+                Pendaftar Siswa Baru (${adminPortalState.applicants.length})
+              </button>
+            </div>
+          </div>
+          ${renderAdminDashboard()}
+        `;
+        lucide.createIcons();
+        return;
+      }
+
+      if (adminPortalState.view === 'applicants') {
+        container.innerHTML = renderApplicantsPage();
+        lucide.createIcons();
+      }
+    }
+
+    function renderAdminMenuChoice() {
+      return `
+        <header class="bg-slate-900 text-white border-b border-slate-800">
+          <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
+                <img src="${LOGO_URL}" alt="Logo LPK Bali Costa" class="w-full h-full object-contain" />
+              </div>
+              <div>
+                <h1 class="text-base sm:text-lg font-bold tracking-tight">MENU ADMIN - LPK BALI COSTA</h1>
+                <p class="text-xs text-slate-300">Pilih halaman administrasi yang ingin dibuka</p>
+              </div>
+            </div>
+            <button type="button" onclick="portalLogout()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors">
+              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+              Keluar
+            </button>
+          </div>
+        </header>
+
+        <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 flex items-center">
+          <div class="w-full grid grid-cols-1 md:grid-cols-2 gap-6">
+            <button type="button" onclick="setAdminView('billing')" class="text-left bg-white hover:bg-amber-50/30 border-2 border-slate-200 hover:border-amber-500 rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-md transition-all group space-y-4">
+              <div class="w-12 h-12 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="wallet" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Penagihan &amp; Cicilan Siswa</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                  Kelola akun siswa aktif, input/edit pembayaran cicilan, reset PIN 6 digit, dan cetak kwitansi pembayaran.
+                </p>
+              </div>
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700">
+                <span>Buka Halaman Penagihan</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </div>
+            </button>
+
+            <button type="button" onclick="openApplicantsPage()" class="text-left bg-white hover:bg-emerald-50/30 border-2 border-slate-200 hover:border-emerald-500 rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-md transition-all group space-y-4">
+              <div class="w-12 h-12 rounded-2xl bg-emerald-700 text-white flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="clipboard-list" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <h2 class="text-lg font-extrabold text-slate-900">Pendaftar Siswa Baru</h2>
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
+                    ${adminPortalState.applicants.length} Data
+                  </span>
+                </div>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                  Lihat calon siswa yang mengisi formulir pendaftaran online, cek biodata/keluarga/program, dan jadikan akun siswa.
+                </p>
+              </div>
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                <span>Buka Daftar Pendaftar</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </div>
+            </button>
+          </div>
+        </main>
+      `;
+    }
+
+    function renderApplicantsPage() {
+      const q = adminPortalState.applicantSearch.toLowerCase();
+      const filtered = adminPortalState.applicants.filter(a => {
+        const matchStatus = adminPortalState.applicantStatusFilter === 'Semua' || a.status_pendaftaran === adminPortalState.applicantStatusFilter;
+        const matchQuery = !q ||
+          (a.nama_lengkap || '').toLowerCase().includes(q) ||
+          (a.no_hp_wa || '').toLowerCase().includes(q) ||
+          (a.bidang_tg || '').toLowerCase().includes(q);
+        return matchStatus && matchQuery;
+      });
+
+      const selected = filtered.find(a => a.id === adminPortalState.selectedApplicantId) || filtered[0] || null;
+      if (selected) adminPortalState.selectedApplicantId = selected.id;
+
+      return `
+        <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+          <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+              <div class="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
+                <img src="${LOGO_URL}" alt="Logo LPK Bali Costa" class="w-full h-full object-contain" />
+              </div>
+              <div>
+                <h1 class="text-base sm:text-lg font-bold tracking-tight">PENDAFTAR SISWA BARU - LPK BALI COSTA</h1>
+                <p class="text-xs text-slate-300">Data masuk dari Formulir Pendaftaran Online</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="setAdminView('menu')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-semibold border border-slate-700">
+                <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+                Menu
+              </button>
+              <button type="button" onclick="setAdminView('billing')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700">
+                <i data-lucide="wallet" class="w-3.5 h-3.5 text-emerald-400"></i>
+                Penagihan
+              </button>
+              <button type="button" onclick="portalLogout()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700">
+                <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+                Keluar
+              </button>
+            </div>
+          </div>
+        </header>
+
+        <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-sm font-bold text-slate-900">Daftar Pendaftar (${filtered.length})</h2>
+                <button type="button" onclick="fetchApplicants()" class="text-xs font-semibold text-amber-700 hover:underline">Refresh</button>
+              </div>
+
+              <input type="text" id="app-search-input" value="${adminPortalState.applicantSearch}" oninput="handleApplicantSearch(this.value)" placeholder="Cari nama, WA, bidang..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500" />
+
+              <select onchange="handleApplicantStatusFilter(this.value)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium">
+                <option value="Semua" ${adminPortalState.applicantStatusFilter === 'Semua' ? 'selected' : ''}>Semua Status</option>
+                <option value="Baru" ${adminPortalState.applicantStatusFilter === 'Baru' ? 'selected' : ''}>Baru</option>
+                <option value="Dihubungi" ${adminPortalState.applicantStatusFilter === 'Dihubungi' ? 'selected' : ''}>Dihubungi</option>
+                <option value="Lolos" ${adminPortalState.applicantStatusFilter === 'Lolos' ? 'selected' : ''}>Lolos</option>
+                <option value="Batal" ${adminPortalState.applicantStatusFilter === 'Batal' ? 'selected' : ''}>Batal</option>
+              </select>
+
+              <div class="divide-y divide-slate-100 max-h-[520px] overflow-y-auto pr-1">
+                ${filtered.length === 0 ? `
+                  <p class="text-xs text-slate-500 text-center py-6">Belum ada pendaftar sesuai filter.</p>
+                ` : filtered.map(a => {
+                  const isSel = selected && selected.id === a.id;
+                  return `
+                    <button type="button" onclick="selectApplicant('${a.id}')" class="w-full text-left p-3 rounded-xl my-1 transition-colors ${isSel ? 'bg-slate-900 text-white' : 'hover:bg-slate-50 text-slate-800'}">
+                      <div class="flex items-center justify-between gap-2">
+                        <p class="text-xs font-bold truncate">${a.nama_lengkap}</p>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${a.status_pendaftaran === 'Lolos' ? 'bg-emerald-100 text-emerald-800' : a.status_pendaftaran === 'Dihubungi' ? 'bg-amber-100 text-amber-800' : a.status_pendaftaran === 'Batal' ? 'bg-red-100 text-red-800' : 'bg-slate-200 text-slate-800'}">${a.status_pendaftaran}</span>
+                      </div>
+                      <p class="text-[11px] ${isSel ? 'text-amber-300' : 'text-slate-500'} mt-0.5">${a.no_hp_wa} &bull; ${a.bidang_tg}</p>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="lg:col-span-8">
+              ${selected ? renderApplicantDetail(selected) : `
+                <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm">
+                  Pilih salah satu pendaftar di sebelah kiri untuk melihat detail formulir.
+                </div>
+              `}
+            </div>
+          </div>
+        </main>
+      `;
+    }
+
+    function renderApplicantDetail(a) {
+      return `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5 text-xs sm:text-sm">
+          <div class="flex flex-wrap items-start justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">${a.nama_lengkap}</h2>
+              <p class="text-xs text-slate-500">Daftar: ${formatTanggalIndonesia(a.created_at)} &bull; WA: <span class="font-semibold text-slate-800">${a.no_hp_wa}</span> &bull; ${a.email}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select onchange="updateApplicantStatus('${a.id}', this.value)" class="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold">
+                <option value="Baru" ${a.status_pendaftaran === 'Baru' ? 'selected' : ''}>Baru</option>
+                <option value="Dihubungi" ${a.status_pendaftaran === 'Dihubungi' ? 'selected' : ''}>Dihubungi</option>
+                <option value="Lolos" ${a.status_pendaftaran === 'Lolos' ? 'selected' : ''}>Lolos</option>
+                <option value="Batal" ${a.status_pendaftaran === 'Batal' ? 'selected' : ''}>Batal</option>
+              </select>
+              <button type="button" onclick="openPromoteApplicantModal('${a.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm">
+                <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
+                Jadikan Akun Siswa
+              </button>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-800">Biodata Diri</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70 text-xs">
+              <div><span class="text-slate-500">TTL:</span> <span class="font-semibold">${a.tempat_tgl_lahir}</span></div>
+              <div><span class="text-slate-500">Jenis Kelamin:</span> <span class="font-semibold">${a.jenis_kelamin}</span></div>
+              <div><span class="text-slate-500">Pernikahan:</span> <span class="font-semibold">${a.status_pernikahan}</span></div>
+              <div><span class="text-slate-500">Kegiatan:</span> <span class="font-semibold">${a.status_kegiatan}${a.detail_kegiatan ? ` (${a.detail_kegiatan})` : ''}</span></div>
+              <div class="sm:col-span-2"><span class="text-slate-500">Alamat:</span> <span class="font-semibold">${a.alamat_saat_ini}</span></div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-800">Status Pendidikan</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70 text-xs">
+              <div><span class="text-slate-500">Pendidikan:</span> <span class="font-semibold">${a.pendidikan_terakhir}</span></div>
+              <div><span class="text-slate-500">Jurusan:</span> <span class="font-semibold">${a.jurusan || '-'}</span></div>
+              <div><span class="text-slate-500">Sekolah:</span> <span class="font-semibold">${a.nama_sekolah}</span></div>
+              <div><span class="text-slate-500">Tahun Lulus:</span> <span class="font-semibold">${a.tahun_kelulusan}</span></div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-800">Kontak Keluarga</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/70 space-y-1">
+                <p class="font-bold text-slate-800">Kontak 1 (${a.keluarga1_hubungan})</p>
+                <p><span class="text-slate-500">Nama:</span> ${a.keluarga1_nama}</p>
+                <p><span class="text-slate-500">Pekerjaan:</span> ${a.keluarga1_pekerjaan}</p>
+                <p><span class="text-slate-500">No HP:</span> ${a.keluarga1_no_hp}</p>
+                <p><span class="text-slate-500">Tgl Lahir:</span> ${a.keluarga1_tgl_lahir || '-'}</p>
+                <p><span class="text-slate-500">Alamat:</span> ${a.keluarga1_alamat}</p>
+              </div>
+              <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/70 space-y-1">
+                <p class="font-bold text-slate-800">Kontak 2 ${a.keluarga2_hubungan ? `(${a.keluarga2_hubungan})` : ''}</p>
+                <p><span class="text-slate-500">Nama:</span> ${a.keluarga2_nama || '-'}</p>
+                <p><span class="text-slate-500">Pekerjaan:</span> ${a.keluarga2_pekerjaan || '-'}</p>
+                <p><span class="text-slate-500">No HP:</span> ${a.keluarga2_no_hp || '-'}</p>
+                <p><span class="text-slate-500">Tgl Lahir:</span> ${a.keluarga2_tgl_lahir || '-'}</p>
+                <p><span class="text-slate-500">Alamat:</span> ${a.keluarga2_alamat || '-'}</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-amber-800">Rencana Program Yang Diminati</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-slate-50 p-3.5 rounded-xl border border-slate-200/70 text-xs">
+              <div><span class="text-slate-500">Shift Kelas:</span> <span class="font-semibold">${a.shift_kelas}</span></div>
+              <div><span class="text-slate-500">Bidang TG:</span> <span class="font-semibold">${a.bidang_tg}</span></div>
+              <div><span class="text-slate-500">Pengalaman Jepang:</span> <span class="font-semibold">${a.pengalaman_jepang}${a.detail_pengalaman_jepang ? ` (${a.detail_pengalaman_jepang})` : ''}</span></div>
+              <div><span class="text-slate-500">Bulan Bergabung:</span> <span class="font-semibold">${a.bulan_bergabung}</span></div>
+              <div class="sm:col-span-2"><span class="text-slate-500">Program:</span> <span class="font-semibold">${a.program_diminati}</span></div>
+              <div class="sm:col-span-2"><span class="text-slate-500">Alasan Bergabung:</span> <span class="font-semibold">${a.alasan_bergabung}</span></div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function openPromoteApplicantModal(applicantId) {
+      const a = adminPortalState.applicants.find(x => x.id === applicantId);
+      if (!a) return;
+
+      const modal = document.getElementById('modal-container');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      modal.innerHTML = `
+        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden my-auto">
+          <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+            <h3 class="text-base font-bold">Jadikan Akun Siswa (${a.nama_lengkap})</h3>
+            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+          </div>
+          <form onsubmit="handlePromoteApplicant(event, '${a.id}')" class="p-6 space-y-3 text-xs">
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">ID Siswa Unik *</label>
+              <input type="text" id="prm-id" required placeholder="cth: E5-111300" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Batch *</label>
+              <input type="text" id="prm-batch" required value="${a.bulan_bergabung || ''}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Penempatan *</label>
+              <input type="text" id="prm-penempatan" required placeholder="cth: OSAKA / YOKOHAMA" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Bidang (Otomatis di Kwitansi)</label>
+              <input type="text" id="prm-bidang" value="${a.bidang_tg || ''}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Program *</label>
+                <input type="text" id="prm-program" required value="${a.program_diminati || 'Dana Talangan TG'}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+              <div>
+                <label class="block font-semibold text-slate-600 mb-1">Hutang LPK (Rp) *</label>
+                <input type="number" id="prm-hutang" required min="0" value="15000000" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+              </div>
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Batas Mulai Pembayaran *</label>
+              <input type="text" id="prm-batas" required value="Sebelum 25 November 2025" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+            </div>
+            <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold">Batal</button>
+              <button type="submit" id="btn-prm-submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Buat Akun Siswa</button>
+            </div>
+          </form>
+        </div>
+      `;
+      lucide.createIcons();
+    }
+
+    async function handlePromoteApplicant(e, applicantId) {
+      e.preventDefault();
+      const a = adminPortalState.applicants.find(x => x.id === applicantId);
+      if (!a) return;
+      const btn = document.getElementById('btn-prm-submit');
+      if (btn) btn.disabled = true;
+
+      try {
+        const idVal = document.getElementById('prm-id').value.trim().toUpperCase();
+        const batchVal = document.getElementById('prm-batch').value.trim().toUpperCase();
+        const penempatanVal = document.getElementById('prm-penempatan').value.trim().toUpperCase();
+        const bidangVal = document.getElementById('prm-bidang').value.trim();
+        const programVal = document.getElementById('prm-program').value.trim();
+        const hutangVal = Math.max(0, Number(document.getElementById('prm-hutang').value) || 0);
+        const batasVal = document.getElementById('prm-batas').value.trim();
+
+        const { error: errSiswa } = await sbClient.from('siswa').insert({
+          id: idVal,
+          nama: a.nama_lengkap,
+          batch: batchVal,
+          penempatan: penempatanVal,
+          bidang: bidangVal,
+          program: programVal,
+          batas_mulai: batasVal,
+          hutang_lpk: hutangVal,
+          kelas_tambahan: 0
+        });
+        if (errSiswa) throw new Error(errSiswa.message);
+
+        const defaultCicilan = [2000000, 2000000, 2500000, 2500000, 3000000, 3000000].map((nom, i) => ({
+          siswa_id: idVal,
+          urutan: i + 1,
+          label: `CICILAN ${i + 1}`,
+          tanggal_bayar: null,
+          metode_bayar: 'Cash',
+          nominal_tagihan: nom,
+          terbayar: 0
+        }));
+
+        const { error: errCicilan } = await sbClient.from('cicilan').insert(defaultCicilan);
+        if (errCicilan) throw new Error(errCicilan.message);
+
+        await sbClient.from('pendaftar').update({ status_pendaftaran: 'Lolos' }).eq('id', applicantId);
+        await Promise.all([fetchAllStudents(), fetchApplicants()]);
+        closeModal();
+        renderAdminPortal();
+        showToast(`${a.nama_lengkap} berhasil dijadikan akun siswa (${idVal})!`, 'success');
+      } catch (err) {
+        showToast('Gagal membuat akun siswa: ' + err.message, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function fetchApplicants() {
+      const { data, error } = await sbClient
+        .from('pendaftar')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (error) throw new Error(error.message);
+      adminPortalState.applicants = data || [];
+    }
+
+    async function updateApplicantStatus(applicantId, newStatus) {
+      const { error } = await sbClient
+        .from('pendaftar')
+        .update({ status_pendaftaran: newStatus })
+        .eq('id', applicantId);
+      if (error) {
+        showToast('Gagal update status: ' + error.message, 'error');
+        return;
+      }
+      await fetchApplicants();
+      renderAdminPortal();
+      showToast(`Status diubah menjadi ${newStatus}`, 'success');
+    }
+
+    function setAdminView(view) {
+      adminPortalState.view = view;
+      if (view === 'billing') {
+        state.role = 'admin';
+      }
+      renderAdminPortal();
+    }
+
+    async function openApplicantsPage() {
+      await fetchApplicants();
+      setAdminView('applicants');
+    }
+
+    function selectApplicant(id) {
+      adminPortalState.selectedApplicantId = id;
+      renderAdminPortal();
+    }
+
+    function handleApplicantSearch(val) {
+      adminPortalState.applicantSearch = val;
+      renderAdminPortal();
+      const el = document.getElementById('app-search-input');
+      if (el) {
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      }
+    }
+
+    function handleApplicantStatusFilter(val) {
+      adminPortalState.applicantStatusFilter = val;
+      renderAdminPortal();
+    }
+
+    async function handlePortalAdminLogin(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-portal-admin-login');
+      if (btn) btn.disabled = true;
+      try {
+        const email = document.getElementById('portal-admin-email').value.trim();
+        const password = document.getElementById('portal-admin-pass').value;
+        const { error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) throw new Error(error.message);
+
+        await Promise.all([fetchAllStudents(), fetchApplicants()]);
+        adminPortalState.loggedIn = true;
+        adminPortalState.view = 'menu';
+        state.role = 'admin';
+        renderAdminPortal();
+        showToast('Login admin berhasil!', 'success');
+      } catch (err) {
+        showToast('Login gagal: ' + err.message, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    async function portalLogout() {
+      await sbClient.auth.signOut().catch(() => {});
+      adminPortalState.loggedIn = false;
+      adminPortalState.view = 'menu';
+      state.role = null;
+      renderAdminPortal();
+      showToast('Anda telah keluar.', 'info');
+    }
+
+    // Override fungsi logout() dari js/admin.js agar tombol Keluar di dashboard penagihan ikut keluar dari portal admin
+    window.logout = portalLogout;
+
+    renderAdminPortal();
+  </script>
+</body>
+</html>
