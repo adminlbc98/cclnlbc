@@ -1,4 +1,312 @@
+function triggerAdminRender() {
+  if (typeof render === 'function') {
+    render();
+  }
+  if (typeof adminPortalState !== 'undefined' && adminPortalState.loggedIn && adminPortalState.view === 'billing' && typeof renderAdminPortal === 'function') {
+    renderAdminPortal();
+  }
+}
+
+function selectAdminStudent(studentId) {
+  state.adminSelectedStudentId = studentId;
+  triggerAdminRender();
+}
+
+function handleAdminSearch(query) {
+  state.adminSearchQuery = query || '';
+  triggerAdminRender();
+  const input = document.getElementById('admin-search-input');
+  if (input) {
+    input.focus();
+    const len = input.value.length;
+    input.setSelectionRange(len, len);
+  }
+}
+
 function renderAdminDashboard() {
+  const allSummary = calculateAllStudentsSummary(state.students);
+  const q = (state.adminSearchQuery || '').toLowerCase();
+
+  const filteredStudents = state.students.filter(s =>
+    String(s.nama || '').toLowerCase().includes(q) ||
+    String(s.id || '').toLowerCase().includes(q)
+  );
+
+  const selectedStudent =
+    state.students.find(s => s.id === state.adminSelectedStudentId) ||
+    filteredStudents[0] ||
+    null;
+
+  const summary = selectedStudent ? calculateStudentSummary(selectedStudent) : null;
+
+  return `
+    <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
+            <img src="${LOGO_URL}" alt="Logo LPK Bali Costa" class="w-full h-full object-contain" />
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight">ADMIN PANEL - LPK BALI COSTA</h1>
+            <p class="text-xs text-slate-300">Manajemen Akun Siswa &amp; Mutasi Pembayaran</p>
+          </div>
+        </div>
+        <button type="button" onclick="logout()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          Keluar
+        </button>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-emerald-50/80 rounded-2xl border border-emerald-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between text-emerald-700 mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider">Total Cicilan Dibayar</span>
+            <i data-lucide="badge-check" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <p class="text-lg sm:text-xl font-extrabold text-emerald-700">${formatRupiah(allSummary.totalSudahDibayar)}</p>
+          <p class="text-[11px] text-emerald-700/80 mt-1">${allSummary.jumlahCicilanTerbayar} transaksi cicilan tercatat</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider">Total Tagihan Siswa</span>
+            <i data-lucide="wallet" class="w-4 h-4 text-slate-400"></i>
+          </div>
+          <p class="text-lg sm:text-xl font-bold text-slate-900">${formatRupiah(allSummary.totalTagihanSemua)}</p>
+          <p class="text-[11px] text-slate-400 mt-1">Akumulasi ${state.students.length} siswa terdaftar</p>
+        </div>
+
+        <div class="bg-amber-50/70 rounded-2xl border border-amber-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between text-amber-800 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider">Total Sisa Cicilan</span>
+            <i data-lucide="clock" class="w-4 h-4 text-amber-600"></i>
+          </div>
+          <p class="text-lg sm:text-xl font-bold text-amber-700">${formatRupiah(allSummary.totalSisaSemua)}</p>
+          <p class="text-[11px] text-amber-700/80 mt-1">Sisa piutang seluruh siswa</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider">Cicilan Terbayar</span>
+            <i data-lucide="receipt" class="w-4 h-4 text-amber-600"></i>
+          </div>
+          <p class="text-lg sm:text-xl font-bold text-slate-900">${allSummary.jumlahCicilanTerbayar} Item</p>
+          <p class="text-[11px] text-slate-400 mt-1">Dari total ${allSummary.totalSlotCicilan} slot angsuran</p>
+        </div>
+      </section>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-4 space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h2 class="text-sm font-bold text-slate-900">Daftar Siswa (${state.students.length})</h2>
+              <button type="button" onclick="openAddStudentModal()" class="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors">
+                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                Tambah Siswa
+              </button>
+            </div>
+
+            <div class="relative">
+              <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                <i data-lucide="search" class="w-4 h-4"></i>
+              </div>
+              <input type="text" id="admin-search-input" value="${state.adminSearchQuery || ''}" oninput="handleAdminSearch(this.value)" placeholder="Cari Nama atau ID Siswa..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            </div>
+
+            <div class="divide-y divide-slate-100 max-h-[480px] overflow-y-auto pr-1">
+              ${filteredStudents.length === 0 ? `
+                <p class="text-xs text-slate-500 text-center py-6">Tidak ada siswa ditemukan.</p>
+              ` : filteredStudents.map(s => {
+                const isSelected = selectedStudent && s.id === selectedStudent.id;
+                const sSum = calculateStudentSummary(s);
+                return `
+                  <button type="button" onclick="selectAdminStudent('${s.id}')" class="w-full text-left p-3 rounded-xl transition-colors flex items-center justify-between gap-2 my-1 cursor-pointer ${isSelected ? 'bg-slate-900 text-white' : 'hover:bg-slate-50 text-slate-800'}">
+                    <div class="min-w-0">
+                      <p class="text-xs font-bold truncate">${s.nama}</p>
+                      <p class="text-[11px] ${isSelected ? 'text-amber-400' : 'text-slate-500'}">${s.id} &bull; ${s.penempatan}</p>
+                    </div>
+                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md shrink-0 ${isSelected ? 'bg-slate-800 text-emerald-400' : 'bg-emerald-50 text-emerald-700'}">
+                      ${sSum.persentase}%
+                    </span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-8">
+          ${selectedStudent ? `
+            <div class="space-y-5">
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-slate-100">
+                  <div>
+                    <div class="flex flex-wrap items-center gap-2 mb-1">
+                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
+                        ${selectedStudent.id}
+                      </span>
+                      <button type="button" onclick="openEditStudentModal('${selectedStudent.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold transition-colors">
+                        <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
+                        Edit Profil &amp; Bidang
+                      </button>
+                      <button type="button" onclick="handleResetStudentPin('${selectedStudent.id}', '${String(selectedStudent.nama || '').replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold transition-colors">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        Reset PIN Siswa
+                      </button>
+                    </div>
+                    <h2 class="text-lg font-bold text-slate-900">${selectedStudent.nama}</h2>
+                    <p class="text-xs text-slate-500">
+                      ${selectedStudent.batch} &bull; ${selectedStudent.penempatan}
+                      ${selectedStudent.bidang ? ` &bull; <span class="font-semibold text-slate-700">${selectedStudent.bidang}</span>` : ''}
+                      &bull; ${selectedStudent.program}
+                    </p>
+                  </div>
+                  <div class="text-left sm:text-right shrink-0">
+                    <p class="text-xs text-slate-500">Sisa Cicilan</p>
+                    <p class="text-lg font-bold text-amber-600">${formatRupiah(summary.sisaCicilan)}</p>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 text-xs">
+                  <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span class="text-slate-500 block">Hutang LPK</span>
+                    <span class="font-bold text-slate-800 text-sm">${formatRupiah(selectedStudent.hutangLPK)}</span>
+                  </div>
+                  <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
+                    <span class="text-slate-500 block">Kelas Tambahan</span>
+                    <span class="font-bold text-slate-800 text-sm">${formatRupiah(selectedStudent.kelasTambahan)}</span>
+                  </div>
+                  <div class="bg-emerald-50/70 p-3 rounded-xl border border-emerald-100">
+                    <span class="text-emerald-700 block">Total Terbayar</span>
+                    <span class="font-bold text-emerald-700 text-sm">${formatRupiah(summary.totalTerbayar)}</span>
+                  </div>
+                  <div class="bg-amber-50/70 p-3 rounded-xl border border-amber-100">
+                    <span class="text-amber-700 block">Progres</span>
+                    <span class="font-bold text-amber-700 text-sm">${summary.persentase}%</span>
+                  </div>
+                </div>
+              </div>
+
+              <form onsubmit="handleSavePayments(event, '${selectedStudent.id}')" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                  <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="edit-3" class="w-4 h-4 text-amber-600"></i>
+                    Update Pembayaran Cicilan (1 - ${selectedStudent.cicilan.length})
+                  </h3>
+                  <span class="text-xs text-slate-500">Batas Mulai: ${selectedStudent.batasMulai}</span>
+                </div>
+
+                <div class="overflow-x-auto">
+                  <table class="w-full text-left border-collapse">
+                    <thead>
+                      <tr class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+                        <th class="py-3 px-4 font-semibold">Cicilan</th>
+                        <th class="py-3 px-4 font-semibold">Nominal Tagihan</th>
+                        <th class="py-3 px-4 font-semibold">Tanggal Bayar</th>
+                        <th class="py-3 px-4 font-semibold">Metode</th>
+                        <th class="py-3 px-4 font-semibold">Nominal Terbayar (Rp)</th>
+                        <th class="py-3 px-4 font-semibold text-right">Kwitansi</th>
+                      </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
+                      ${selectedStudent.cicilan.map((item, idx) => {
+                        const rowKey = getPaymentRowKey(selectedStudent.id, idx);
+                        const isEditing = !!(state.editingPaymentRows && state.editingPaymentRows[rowKey]);
+                        const terbayarNum = Number(item.terbayar || 0);
+                        const nominalNum = Number(item.nominal || 0);
+                        const isLunas = terbayarNum >= nominalNum && nominalNum > 0;
+                        const isExtraUnsaved = !item.id && idx >= 6;
+                        const metodeVal = item.metodeBayar === 'Transfer' ? 'Transfer' : 'Cash';
+
+                        return `
+                          <tr class="hover:bg-slate-50/60 transition-colors">
+                            <td class="py-3 px-4 font-semibold text-slate-800 whitespace-nowrap">
+                              <div class="inline-flex items-center gap-1.5">
+                                <span>Cicilan ${item.no}</span>
+                                ${isExtraUnsaved ? `
+                                  <button type="button" onclick="removeUnsavedCicilanRow('${selectedStudent.id}', ${idx})" title="Hapus baris cicilan tambahan" class="text-slate-400 hover:text-red-600 transition-colors">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                  </button>
+                                ` : ''}
+                              </div>
+                            </td>
+                            <td class="py-3 px-4 text-slate-600 whitespace-nowrap">
+                              ${item.editableNominal ? `
+                                <input type="number" min="0" step="1000" name="nominal_${idx}" value="${nominalNum}" class="w-32 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                              ` : `
+                                <input type="hidden" name="nominal_${idx}" value="${nominalNum}" />
+                                <span>${formatRupiah(nominalNum)}</span>
+                              `}
+                            </td>
+                            <td class="py-3 px-4 whitespace-nowrap">
+                              <input type="date" name="tanggal_${idx}" value="${item.tanggal || ''}" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+                            </td>
+                            <td class="py-3 px-4 whitespace-nowrap">
+                              <select name="metode_${idx}" class="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+                                <option value="Cash" ${metodeVal === 'Cash' ? 'selected' : ''}>Cash</option>
+                                <option value="Transfer" ${metodeVal === 'Transfer' ? 'selected' : ''}>Transfer</option>
+                              </select>
+                            </td>
+                            <td class="py-3 px-4 whitespace-nowrap">
+                              ${isEditing ? `
+                                <div class="inline-flex items-center gap-1.5">
+                                  <input type="number" min="0" step="1000" id="input-terbayar-${idx}" name="terbayar_${idx}" value="${terbayarNum}" class="w-32 px-2.5 py-1.5 bg-white border border-amber-400 rounded-lg text-xs font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+                                  <button type="button" onclick="doneEditPaymentRow('${selectedStudent.id}', ${idx})" title="Terapkan ke tampilan Rp" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition-colors">
+                                    <i data-lucide="check" class="w-3.5 h-3.5 text-emerald-400"></i>
+                                    OK
+                                  </button>
+                                </div>
+                              ` : `
+                                <div class="inline-flex items-center gap-2">
+                                  <input type="hidden" name="terbayar_${idx}" value="${terbayarNum}" />
+                                  <span class="font-semibold ${terbayarNum > 0 ? (isLunas ? 'text-emerald-600' : 'text-slate-900') : 'text-slate-500'}">
+                                    ${formatRupiah(terbayarNum)}
+                                  </span>
+                                  <button type="button" onclick="startEditPaymentRow('${selectedStudent.id}', ${idx})" class="inline-flex items-center gap-1 px-2 py-1 bg-slate-100 hover:bg-amber-50 text-slate-600 hover:text-amber-700 border border-slate-200 hover:border-amber-200 rounded-lg text-[11px] font-semibold transition-colors">
+                                    <i data-lucide="pencil" class="w-3 h-3"></i>
+                                    Edit
+                                  </button>
+                                </div>
+                              `}
+                            </td>
+                            <td class="py-3 px-4 text-right whitespace-nowrap">
+                              <button type="button" onclick="openReceiptModal('${selectedStudent.id}', ${idx})" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-xs font-semibold transition-colors">
+                                <i data-lucide="printer" class="w-3.5 h-3.5 text-amber-400"></i>
+                                Kwitansi
+                              </button>
+                            </td>
+                          </tr>
+                        `;
+                      }).join('')}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div class="px-5 py-4 bg-slate-50 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+                  <button type="button" onclick="addCicilanRow('${selectedStudent.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-amber-50 text-slate-800 hover:text-amber-700 border border-slate-300 hover:border-amber-300 text-xs font-semibold rounded-xl transition-colors">
+                    <i data-lucide="plus-circle" class="w-4 h-4 text-amber-600"></i>
+                    Tambah Cicilan (Ke-${selectedStudent.cicilan.length + 1})
+                  </button>
+
+                  <button type="submit" id="btn-save-payments" class="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white text-xs sm:text-sm font-semibold rounded-xl shadow-sm transition-colors">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    Simpan Perubahan Pembayaran
+                  </button>
+                </div>
+              </form>
+            </div>
+          ` : `
+            <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm">
+              Belum ada data siswa. Klik <strong>Tambah Siswa</strong> untuk membuat akun siswa baru.
+            </div>
+          `}
+        </div>
+      </div>
+    </main>
+  `;
+}
   const allSummary = calculateAllStudentsSummary(state.students);
 
   const filteredStudents = state.students.filter(s => {
