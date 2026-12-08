@@ -9,7 +9,7 @@ function renderLoginView() {
             <img src="${LOGO_URL}" alt="Logo LPK Bali Costa" class="w-full h-full object-contain" />
           </div>
           <h1 class="text-2xl font-bold text-white tracking-tight">LPK BALI COSTA</h1>
-          <p class="text-slate-300 text-xs mt-1">Portal Tagihan Siswa &amp; Pendaftaran Baru</p>
+          <p class="text-slate-300 text-xs mt-1">Portal Informasi Tagihan &amp; Cicilan Siswa</p>
         </div>
 
         <div class="p-6 sm:p-8 space-y-5">
@@ -45,14 +45,6 @@ function renderLoginView() {
               </button>
             </div>
           </form>
-
-          <div class="pt-4 border-t border-slate-100 text-center space-y-2">
-            <p class="text-xs text-slate-500">Calon siswa baru LPK Bali Costa?</p>
-            <a href="daftar.html" class="w-full py-2.5 px-4 bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-semibold rounded-xl transition-colors flex items-center justify-center gap-2 text-xs sm:text-sm">
-              <i data-lucide="user-plus" class="w-4 h-4 text-amber-700"></i>
-              <span>Isi Formulir Pendaftaran Siswa Baru</span>
-            </a>
-          </div>
         </div>
       </div>
     </div>
