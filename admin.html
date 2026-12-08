@@ -254,7 +254,7 @@
                         <p class="text-xs font-bold truncate">${escapeHtml(a.nama_lengkap)}</p>
                         <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${badgeStyle}">${escapeHtml(a.status_pendaftaran)}</span>
                       </div>
-                      <p class="text-[11px] ${isSel ? 'text-amber-300' : 'text-slate-500'} mt-1 truncate">${escapeHtml(a.no_hp_wa)} &bull; ${escapeHtml(a.bidang_tg)}</p>
+                      <p class="text-[11px] ${isSel ? 'text-amber-300' : 'text-slate-500'} mt-1 truncate">${escapeHtml(a.no_hp_wa)} &bull; ${escapeHtml(a.bidang_tg || a.program_diminati)}</p>
                     </button>
                   `;
                 }).join('')}
@@ -374,16 +374,16 @@
             accentClass: 'bg-sky-50/90',
             badgeClass: 'bg-sky-700 text-white',
             rows: [
-  { label: 'Nama Lengkap', value: escapeHtml(a.nama_lengkap) },
-  { label: 'Tempat Lahir', value: escapeHtml(a.tempat_lahir || (a.tempat_tgl_lahir ? String(a.tempat_tgl_lahir).split(',')[0] : '-')) },
-  { label: 'Tanggal Lahir (dd mm yyyy)', value: escapeHtml(a.tanggal_lahir || (a.tempat_tgl_lahir && String(a.tempat_tgl_lahir).includes(',') ? String(a.tempat_tgl_lahir).split(',').slice(1).join(',').trim() : '-')) },
-  { label: 'No HP / WhatsApp', value: escapeHtml(a.no_hp_wa) },
-  { label: 'Email', value: escapeHtml(a.email) },
-  { label: 'Jenis Kelamin', value: escapeHtml(a.jenis_kelamin) },
-  { label: 'Status Pernikahan', value: escapeHtml(a.status_pernikahan) },
-  { label: 'Status Kegiatan Lainnya', value: kegiatanText, fullWidth: true },
-  { label: 'Alamat Lengkap Saat Ini', value: escapeHtml(a.alamat_saat_ini), fullWidth: true }
-]
+              { label: 'Nama Lengkap', value: escapeHtml(a.nama_lengkap) },
+              { label: 'Tempat Lahir', value: escapeHtml(a.tempat_lahir || (a.tempat_tgl_lahir ? String(a.tempat_tgl_lahir).split(',')[0] : '-')) },
+              { label: 'Tanggal Lahir (dd mm yyyy)', value: escapeHtml(a.tanggal_lahir || (a.tempat_tgl_lahir && String(a.tempat_tgl_lahir).includes(',') ? String(a.tempat_tgl_lahir).split(',').slice(1).join(',').trim() : '-')) },
+              { label: 'No HP / WhatsApp', value: escapeHtml(a.no_hp_wa) },
+              { label: 'Email', value: escapeHtml(a.email) },
+              { label: 'Jenis Kelamin', value: escapeHtml(a.jenis_kelamin) },
+              { label: 'Status Pernikahan', value: escapeHtml(a.status_pernikahan) },
+              { label: 'Status Kegiatan Lainnya', value: kegiatanText, fullWidth: true },
+              { label: 'Alamat Lengkap Saat Ini', value: escapeHtml(a.alamat_saat_ini), fullWidth: true }
+            ]
           })}
 
           ${renderCategoryCard({
@@ -415,7 +415,7 @@
             badgeClass: 'bg-emerald-700 text-white',
             rows: [
               { label: 'Shift Kelas Yang Diminati', value: escapeHtml(a.shift_kelas) },
-              { label: 'Bidang Tokutei Ginou Yang Diminati', value: escapeHtml(a.bidang_tg) },
+              { label: 'Bidang Tokutei Ginou Yang Diminati', value: escapeHtml(a.bidang_tg || '-') },
               { label: 'Pengalaman Belajar Bahasa Jepang', value: pengalamanText },
               { label: 'Bulan Bergabung', value: escapeHtml(a.bulan_bergabung) },
               { label: 'Program Yang Diminati', value: escapeHtml(a.program_diminati), fullWidth: true },
@@ -453,8 +453,12 @@
                   <input type="text" id="edt-app-nama" required value="${escapeHtml(a.nama_lengkap)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
                 </div>
                 <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Tempat, Tgl Lahir *</label>
-                  <input type="text" id="edt-app-ttl" required value="${escapeHtml(a.tempat_tgl_lahir)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+                  <label class="block font-semibold text-slate-600 mb-1">Tempat Lahir *</label>
+                  <input type="text" id="edt-app-tempat-lahir" required value="${escapeHtml(a.tempat_lahir || (a.tempat_tgl_lahir ? String(a.tempat_tgl_lahir).split(',')[0] : ''))}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">Tanggal Lahir (dd mm yyyy) *</label>
+                  <input type="text" id="edt-app-tgl-lahir" required value="${escapeHtml(a.tanggal_lahir || (a.tempat_tgl_lahir && String(a.tempat_tgl_lahir).includes(',') ? String(a.tempat_tgl_lahir).split(',').slice(1).join(',').trim() : ''))}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
                 </div>
                 <div class="sm:col-span-2">
                   <label class="block font-semibold text-slate-600 mb-1">Alamat Lengkap Saat Ini *</label>
@@ -587,6 +591,21 @@
               <p class="font-extrabold uppercase tracking-wider text-emerald-800 border-b border-emerald-100 pb-1">4. Rencana Program Yang Diminati</p>
               <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
+                  <label class="block font-semibold text-slate-600 mb-1">Program Diminati *</label>
+                  <select id="edt-app-program" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
+                    <option value="Bekerja Ke Jepang (TG/SSW)" ${a.program_diminati === 'Bekerja Ke Jepang (TG/SSW)' ? 'selected' : ''}>Bekerja Ke Jepang (TG/SSW)</option>
+                    <option value="Kursus" ${a.program_diminati === 'Kursus' ? 'selected' : ''}>Kursus</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block font-semibold text-slate-600 mb-1">Bidang TG (Wajib jika TG/SSW)</label>
+                  <select id="edt-app-bidang" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
+                    <option value="" ${!a.bidang_tg ? 'selected' : ''}>- Tidak Ada / Kursus -</option>
+                    <option value="Perawat Lansia / Caregiver" ${a.bidang_tg === 'Perawat Lansia / Caregiver' ? 'selected' : ''}>Perawat Lansia / Caregiver</option>
+                    <option value="Pertanian / Agriculture" ${a.bidang_tg === 'Pertanian / Agriculture' ? 'selected' : ''}>Pertanian / Agriculture</option>
+                  </select>
+                </div>
+                <div>
                   <label class="block font-semibold text-slate-600 mb-1">Shift Kelas *</label>
                   <select id="edt-app-shift" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
                     <option value="Pagi" ${a.shift_kelas === 'Pagi' ? 'selected' : ''}>Pagi</option>
@@ -595,11 +614,8 @@
                   </select>
                 </div>
                 <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Bidang TG *</label>
-                  <select id="edt-app-bidang" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
-                    <option value="Perawat Lansia / Caregiver" ${a.bidang_tg === 'Perawat Lansia / Caregiver' ? 'selected' : ''}>Perawat Lansia / Caregiver</option>
-                    <option value="Pertanian / Agriculture" ${a.bidang_tg === 'Pertanian / Agriculture' ? 'selected' : ''}>Pertanian / Agriculture</option>
-                  </select>
+                  <label class="block font-semibold text-slate-600 mb-1">Bulan Bergabung (dd mm yyyy) *</label>
+                  <input type="text" id="edt-app-bulan" required value="${escapeHtml(a.bulan_bergabung)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
                 </div>
                 <div>
                   <label class="block font-semibold text-slate-600 mb-1">Pengalaman Jepang *</label>
@@ -611,17 +627,6 @@
                 <div>
                   <label class="block font-semibold text-slate-600 mb-1">Detail Pengalaman Jepang</label>
                   <input type="text" id="edt-app-pengalaman-detail" value="${escapeHtml(a.detail_pengalaman_jepang || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Bulan Bergabung *</label>
-                  <input type="text" id="edt-app-bulan" required value="${escapeHtml(a.bulan_bergabung)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Program Diminati *</label>
-                  <select id="edt-app-program" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
-                    <option value="Bekerja Ke Jepang (TG/SSW)" ${a.program_diminati === 'Bekerja Ke Jepang (TG/SSW)' ? 'selected' : ''}>Bekerja Ke Jepang (TG/SSW)</option>
-                    <option value="Kursus" ${a.program_diminati === 'Kursus' ? 'selected' : ''}>Kursus</option>
-                  </select>
                 </div>
                 <div class="sm:col-span-2">
                   <label class="block font-semibold text-slate-600 mb-1">Alasan Bergabung *</label>
@@ -646,9 +651,14 @@
       if (btn) btn.disabled = true;
 
       try {
+        const tempatLahir = document.getElementById('edt-app-tempat-lahir').value.trim().toUpperCase();
+        const tglLahir = document.getElementById('edt-app-tgl-lahir').value.trim();
+
         const payload = {
           nama_lengkap: document.getElementById('edt-app-nama').value.trim().toUpperCase(),
-          tempat_tgl_lahir: document.getElementById('edt-app-ttl').value.trim().toUpperCase(),
+          tempat_lahir: tempatLahir,
+          tanggal_lahir: tglLahir,
+          tempat_tgl_lahir: `${tempatLahir}, ${tglLahir}`,
           alamat_saat_ini: document.getElementById('edt-app-alamat').value.trim().toUpperCase(),
           no_hp_wa: document.getElementById('edt-app-hp').value.trim(),
           email: document.getElementById('edt-app-email').value.trim(),
@@ -935,6 +945,11 @@
       state.role = null;
       renderAdminPortal();
       showToast('Anda telah keluar.', 'info');
+    }
+
+    const favAdmin = document.getElementById('favicon-admin');
+    if (favAdmin && typeof LOGO_URL !== 'undefined') {
+      favAdmin.href = LOGO_URL;
     }
 
     window.logout = portalLogout;
