@@ -184,3 +184,21 @@ async function logout() {
 (function init() {
   render();
 })();
+function closeModal(event) {
+  if (event && event.stopPropagation) {
+    event.stopPropagation();
+  }
+  const modal = document.getElementById('modal-container');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    modal.innerHTML = '';
+  }
+  if (typeof refreshIconsSafe === 'function') {
+    refreshIconsSafe();
+  } else if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+}
+
+window.closeModal = closeModal;
