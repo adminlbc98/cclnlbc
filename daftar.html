@@ -16,15 +16,13 @@
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
 
   <header class="bg-slate-900 text-white border-b border-slate-800">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
-          <img id="daftar-logo" src="" alt="Logo LPK Bali Costa" class="w-full h-full object-contain" />
-        </div>
-        <div>
-          <h1 class="text-base sm:text-lg font-bold tracking-tight">FORMULIR PENDAFTARAN SISWA BARU</h1>
-          <p class="text-xs text-slate-300">LPK BALI COSTA &bull; Pelatihan Bahasa Jepang &amp; Program Tokutei Ginou (TG)</p>
-        </div>
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-4 flex items-center gap-3">
+      <div class="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
+        <img id="daftar-logo" src="" alt="Logo LPK Bali Costa" class="w-full h-full object-contain" />
+      </div>
+      <div>
+        <h1 class="text-base sm:text-lg font-bold tracking-tight">FORMULIR PENDAFTARAN SISWA BARU</h1>
+        <p class="text-xs text-slate-300">LPK BALI COSTA &bull; Pelatihan Bahasa Jepang &amp; Program Tokutei Ginou (TG)</p>
       </div>
     </div>
   </header>
@@ -47,7 +45,7 @@
       </div>
     </div>
 
-    <form id="registration-form" onsubmit="handleRegistrationSubmit(event)" class="space-y-6">
+    <form id="registration-form" onsubmit="handleOpenReview(event)" class="space-y-6">
       <!-- 1. BIODATA DIRI -->
       <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-4">
         <div class="border-b border-slate-100 pb-3">
@@ -58,14 +56,22 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
-          <div>
+          <div class="sm:col-span-2">
             <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
             <input type="text" id="reg-nama" required placeholder="Contoh: KEVIN SUARJANA" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
           </div>
+
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Tempat, Tgl Lahir *</label>
-            <input type="text" id="reg-ttl" required placeholder="Contoh: DENPASAR, 15 AGUSTUS 1998" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tempat Lahir *</label>
+            <input type="text" id="reg-tempat-lahir" required placeholder="Contoh: DENPASAR" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
           </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Lahir (dd mm yyyy) *</label>
+            <input type="date" id="reg-tgl-lahir" required onchange="syncDateDisplay('reg-tgl-lahir', 'reg-tgl-lahir-preview')" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            <p id="reg-tgl-lahir-preview" class="text-[11px] font-semibold text-amber-800 mt-1">Format: dd mm yyyy</p>
+          </div>
+
           <div class="sm:col-span-2">
             <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat Lengkap Saat Ini *</label>
             <input type="text" id="reg-alamat" required placeholder="Jalan, Desa/Kelurahan, Kecamatan, Kabupaten/Kota, Provinsi" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
@@ -170,7 +176,7 @@
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Lahir</label>
-              <input type="text" id="reg-k1-tgl" placeholder="Contoh: 10 MARET 1965" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+              <input type="text" id="reg-k1-tgl" placeholder="Contoh: 10 03 1965" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat *</label>
@@ -205,7 +211,7 @@
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal Lahir</label>
-              <input type="text" id="reg-k2-tgl" placeholder="Contoh: 10 MARET 1965" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+              <input type="text" id="reg-k2-tgl" placeholder="Contoh: 10 03 1965" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-slate-600 mb-1">Alamat</label>
@@ -226,6 +232,23 @@
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
           <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Program Yang Diminati *</label>
+            <select id="reg-program" required onchange="toggleBidangTgField()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+              <option value="Bekerja Ke Jepang (TG/SSW)">Bekerja Ke Jepang (TG/SSW)</option>
+              <option value="Kursus">Kursus</option>
+            </select>
+          </div>
+
+          <div id="reg-bidang-wrapper">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Bidang Tokutei Ginou Yang Diminati *</label>
+            <select id="reg-bidang" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+              <option value="">- Pilih Bidang TG -</option>
+              <option value="Perawat Lansia / Caregiver">Perawat Lansia / Caregiver</option>
+              <option value="Pertanian / Agriculture">Pertanian / Agriculture</option>
+            </select>
+          </div>
+
+          <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Shift Kelas Yang Diminati *</label>
             <select id="reg-shift" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
               <option value="Pagi">Pagi</option>
@@ -233,13 +256,13 @@
               <option value="Malam">Malam</option>
             </select>
           </div>
+
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Bidang Tokutei Ginou Yang Diminati *</label>
-            <select id="reg-bidang" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
-              <option value="Perawat Lansia / Caregiver">Perawat Lansia / Caregiver</option>
-              <option value="Pertanian / Agriculture">Pertanian / Agriculture</option>
-            </select>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Bulan Bergabung (dd mm yyyy) *</label>
+            <input type="date" id="reg-bulan" required onchange="syncDateDisplay('reg-bulan', 'reg-bulan-preview')" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            <p id="reg-bulan-preview" class="text-[11px] font-semibold text-amber-800 mt-1">Format: dd mm yyyy</p>
           </div>
+
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Pengalaman Belajar Bahasa Jepang *</label>
             <select id="reg-pengalaman" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
@@ -251,17 +274,6 @@
             <label class="block text-xs font-semibold text-slate-600 mb-1">Jika Pernah, Di Mana?</label>
             <input type="text" id="reg-pengalaman-detail" placeholder="Nama LPK / sekolah / belajar mandiri" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
           </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Bulan Bergabung *</label>
-            <input type="text" id="reg-bulan" required placeholder="Contoh: JANUARI 2027" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
-          </div>
-          <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Program Yang Diminati *</label>
-            <select id="reg-program" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
-              <option value="Bekerja Ke Jepang (TG/SSW)">Bekerja Ke Jepang (TG/SSW)</option>
-              <option value="Kursus">Kursus</option>
-            </select>
-          </div>
           <div class="sm:col-span-2">
             <label class="block text-xs font-semibold text-slate-600 mb-1">Alasan Bergabung *</label>
             <textarea id="reg-alasan" rows="3" required placeholder="Ceritakan alasan kamu bergabung di LPK Bali Costa..." class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white"></textarea>
@@ -269,10 +281,56 @@
         </div>
       </section>
 
-      <div class="flex justify-end">
-        <button type="submit" id="btn-submit-reg" class="inline-flex items-center gap-2 px-6 py-3 bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white text-sm font-bold rounded-xl shadow-md transition-colors">
-          <i data-lucide="send" class="w-4 h-4"></i>
-          Kirim Formulir Pendaftaran
+      <!-- PANEL KONFIRMASI DATA & PERSETUJUAN -->
+      <section id="review-confirmation-panel" class="hidden bg-white rounded-2xl border-2 border-amber-400 shadow-md p-5 sm:p-6 space-y-5">
+        <div class="flex items-center justify-between border-b border-amber-100 pb-3">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-slate-900">
+              Periksa Kembali Seluruh Data Pendaftaran Anda
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Pastikan semua data sudah benar sebelum melanjutkan ke persetujuan dan pengiriman.</p>
+          </div>
+          <button type="button" onclick="editFormFromReview()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            Ubah Data
+          </button>
+        </div>
+
+        <div id="review-summary-content" class="space-y-3 text-xs"></div>
+
+        <div class="bg-amber-50/70 border border-amber-200 rounded-2xl p-4 space-y-3 text-xs sm:text-sm">
+          <p class="font-extrabold text-slate-900 uppercase tracking-wider text-xs">Pernyataan Persetujuan Calon Siswa</p>
+
+          <label class="flex items-start gap-3 cursor-pointer select-none">
+            <input type="checkbox" id="agree-1" onchange="updateSubmitButtonState()" class="mt-1 w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500 shrink-0" />
+            <span class="text-slate-800 font-medium leading-relaxed">
+              1. Dengan ini saya menyetujui memberikan data dengan benar kepada pihak Bali Costa untuk melanjutkan proses pendaftaran
+            </span>
+          </label>
+
+          <label class="flex items-start gap-3 cursor-pointer select-none">
+            <input type="checkbox" id="agree-2" onchange="updateSubmitButtonState()" class="mt-1 w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500 shrink-0" />
+            <span class="text-slate-800 font-medium leading-relaxed">
+              2. Saya telah memberitahu orang tua saya dan mendapatkan izin untuk bekerja di Jepang.
+            </span>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+          <button type="button" onclick="editFormFromReview()" class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50 text-xs sm:text-sm font-semibold">
+            Kembali Periksa
+          </button>
+          <button type="button" id="btn-submit-reg" disabled onclick="handleFinalRegistrationSubmit()" class="inline-flex items-center gap-2 px-6 py-3 bg-amber-600 hover:bg-amber-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white text-sm font-bold rounded-xl shadow-md transition-colors">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            Kirim Formulir Pendaftaran
+          </button>
+        </div>
+      </section>
+
+      <div id="review-trigger-bar" class="flex justify-end">
+        <button type="submit" id="btn-open-review" class="inline-flex items-center gap-2 px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold rounded-xl shadow-md transition-colors">
+          <i data-lucide="clipboard-check" class="w-4 h-4 text-amber-400"></i>
+          Periksa Data &amp; Lanjutkan Persetujuan
         </button>
       </div>
     </form>
@@ -282,6 +340,41 @@
   <script src="js/utils.js"></script>
   <script>
     document.getElementById('daftar-logo').src = LOGO_URL;
+    let pendingRegistrationPayload = null;
+
+    function formatDdMmYyyy(isoDateStr) {
+      if (!isoDateStr) return '-';
+      const parts = String(isoDateStr).trim().split('-');
+      if (parts.length === 3) {
+        return `${parts[2]} ${parts[1]} ${parts[0]}`;
+      }
+      return isoDateStr;
+    }
+
+    function syncDateDisplay(inputId, previewId) {
+      const val = document.getElementById(inputId)?.value || '';
+      const el = document.getElementById(previewId);
+      if (el) {
+        el.textContent = val ? `Terpilih: ${formatDdMmYyyy(val)}` : 'Format: dd mm yyyy';
+      }
+    }
+
+    function toggleBidangTgField() {
+      const program = document.getElementById('reg-program').value;
+      const wrapper = document.getElementById('reg-bidang-wrapper');
+      const selectBidang = document.getElementById('reg-bidang');
+      const isTg = program === 'Bekerja Ke Jepang (TG/SSW)';
+
+      if (wrapper) {
+        wrapper.classList.toggle('hidden', !isTg);
+      }
+      if (selectBidang) {
+        selectBidang.required = isTg;
+        if (!isTg) {
+          selectBidang.value = '';
+        }
+      }
+    }
 
     function toggleKegiatanInput() {
       const val = document.getElementById('reg-kegiatan').value;
@@ -295,58 +388,152 @@
       }
     }
 
-    function resetFormAfterSuccess() {
-      document.getElementById('success-banner').classList.add('hidden');
-      document.getElementById('registration-form').classList.remove('hidden');
-      document.getElementById('registration-form').reset();
+    function collectRegistrationPayload() {
+      const tempatLahir = document.getElementById('reg-tempat-lahir').value.trim().toUpperCase();
+      const tglLahirRaw = document.getElementById('reg-tgl-lahir').value;
+      const tglLahirFormatted = formatDdMmYyyy(tglLahirRaw);
+      const programDiminati = document.getElementById('reg-program').value;
+      const bidangTg = programDiminati === 'Bekerja Ke Jepang (TG/SSW)'
+        ? document.getElementById('reg-bidang').value.trim()
+        : '';
+      const bulanRaw = document.getElementById('reg-bulan').value;
+      const bulanFormatted = formatDdMmYyyy(bulanRaw);
+
+      return {
+        nama_lengkap: document.getElementById('reg-nama').value.trim().toUpperCase(),
+        tempat_lahir: tempatLahir,
+        tanggal_lahir: tglLahirFormatted,
+        tempat_tgl_lahir: `${tempatLahir}, ${tglLahirFormatted}`,
+        alamat_saat_ini: document.getElementById('reg-alamat').value.trim().toUpperCase(),
+        no_hp_wa: document.getElementById('reg-hp').value.trim(),
+        email: document.getElementById('reg-email').value.trim(),
+        jenis_kelamin: document.getElementById('reg-jk').value,
+        status_pernikahan: document.getElementById('reg-nikah').value,
+        status_kegiatan: document.getElementById('reg-kegiatan').value,
+        detail_kegiatan: document.getElementById('reg-kegiatan-detail').value.trim(),
+
+        pendidikan_terakhir: document.getElementById('reg-pendidikan').value.trim().toUpperCase(),
+        jurusan: document.getElementById('reg-jurusan').value.trim().toUpperCase(),
+        nama_sekolah: document.getElementById('reg-sekolah').value.trim().toUpperCase(),
+        tahun_kelulusan: document.getElementById('reg-lulus').value.trim(),
+
+        keluarga1_nama: document.getElementById('reg-k1-nama').value.trim().toUpperCase(),
+        keluarga1_hubungan: document.getElementById('reg-k1-hub').value,
+        keluarga1_pekerjaan: document.getElementById('reg-k1-kerja').value.trim().toUpperCase(),
+        keluarga1_no_hp: document.getElementById('reg-k1-hp').value.trim(),
+        keluarga1_tgl_lahir: document.getElementById('reg-k1-tgl').value.trim().toUpperCase(),
+        keluarga1_alamat: document.getElementById('reg-k1-alamat').value.trim().toUpperCase(),
+
+        keluarga2_nama: document.getElementById('reg-k2-nama').value.trim().toUpperCase(),
+        keluarga2_hubungan: document.getElementById('reg-k2-hub').value,
+        keluarga2_pekerjaan: document.getElementById('reg-k2-kerja').value.trim().toUpperCase(),
+        keluarga2_no_hp: document.getElementById('reg-k2-hp').value.trim(),
+        keluarga2_tgl_lahir: document.getElementById('reg-k2-tgl').value.trim().toUpperCase(),
+        keluarga2_alamat: document.getElementById('reg-k2-alamat').value.trim().toUpperCase(),
+
+        shift_kelas: document.getElementById('reg-shift').value,
+        pengalaman_jepang: document.getElementById('reg-pengalaman').value,
+        detail_pengalaman_jepang: document.getElementById('reg-pengalaman-detail').value.trim(),
+        bidang_tg: bidangTg,
+        bulan_bergabung: bulanFormatted,
+        program_diminati: programDiminati,
+        alasan_bergabung: document.getElementById('reg-alasan').value.trim()
+      };
+    }
+
+    function handleOpenReview(e) {
+      e.preventDefault();
+      const payload = collectRegistrationPayload();
+      if (payload.program_diminati === 'Bekerja Ke Jepang (TG/SSW)' && !payload.bidang_tg) {
+        showToast('Silakan pilih Bidang Tokutei Ginou Yang Diminati.', 'error');
+        return;
+      }
+
+      pendingRegistrationPayload = payload;
+      const summaryEl = document.getElementById('review-summary-content');
+      summaryEl.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div><span class="text-slate-500">Nama Lengkap:</span> <strong class="text-slate-900">${payload.nama_lengkap}</strong></div>
+          <div><span class="text-slate-500">Tempat Lahir:</span> <strong class="text-slate-900">${payload.tempat_lahir}</strong></div>
+          <div><span class="text-slate-500">Tanggal Lahir:</span> <strong class="text-slate-900">${payload.tanggal_lahir}</strong></div>
+          <div><span class="text-slate-500">No HP / WA:</span> <strong class="text-slate-900">${payload.no_hp_wa}</strong></div>
+          <div><span class="text-slate-500">Email:</span> <strong class="text-slate-900">${payload.email}</strong></div>
+          <div><span class="text-slate-500">Jenis Kelamin:</span> <strong class="text-slate-900">${payload.jenis_kelamin}</strong></div>
+          <div><span class="text-slate-500">Status Pernikahan:</span> <strong class="text-slate-900">${payload.status_pernikahan}</strong></div>
+          <div><span class="text-slate-500">Kegiatan:</span> <strong class="text-slate-900">${payload.status_kegiatan}${payload.detail_kegiatan ? ` (${payload.detail_kegiatan})` : ''}</strong></div>
+          <div class="sm:col-span-2"><span class="text-slate-500">Alamat Saat Ini:</span> <strong class="text-slate-900">${payload.alamat_saat_ini}</strong></div>
+
+          <div class="sm:col-span-2 border-t border-slate-200 pt-2 mt-1 font-bold text-slate-700">Status Pendidikan</div>
+          <div><span class="text-slate-500">Pendidikan Terakhir:</span> <strong class="text-slate-900">${payload.pendidikan_terakhir}</strong></div>
+          <div><span class="text-slate-500">Jurusan:</span> <strong class="text-slate-900">${payload.jurusan || '-'}</strong></div>
+          <div><span class="text-slate-500">Nama Sekolah:</span> <strong class="text-slate-900">${payload.nama_sekolah}</strong></div>
+          <div><span class="text-slate-500">Tahun Kelulusan:</span> <strong class="text-slate-900">${payload.tahun_kelulusan}</strong></div>
+
+          <div class="sm:col-span-2 border-t border-slate-200 pt-2 mt-1 font-bold text-slate-700">Kontak Keluarga</div>
+          <div class="sm:col-span-2"><span class="text-slate-500">Keluarga 1 (${payload.keluarga1_hubungan}):</span> <strong class="text-slate-900">${payload.keluarga1_nama}</strong> &bull; ${payload.keluarga1_pekerjaan} &bull; ${payload.keluarga1_no_hp}${payload.keluarga1_tgl_lahir ? ` &bull; Lahir: ${payload.keluarga1_tgl_lahir}` : ''} &bull; ${payload.keluarga1_alamat}</div>
+          ${payload.keluarga2_nama ? `<div class="sm:col-span-2"><span class="text-slate-500">Keluarga 2 (${payload.keluarga2_hubungan || '-'}):</span> <strong class="text-slate-900">${payload.keluarga2_nama}</strong> &bull; ${payload.keluarga2_pekerjaan || '-'} &bull; ${payload.keluarga2_no_hp || '-'}${payload.keluarga2_tgl_lahir ? ` &bull; Lahir: ${payload.keluarga2_tgl_lahir}` : ''} &bull; ${payload.keluarga2_alamat || '-'}</div>` : ''}
+
+          <div class="sm:col-span-2 border-t border-slate-200 pt-2 mt-1 font-bold text-slate-700">Rencana Program Yang Diminati</div>
+          <div><span class="text-slate-500">Program Diminati:</span> <strong class="text-slate-900">${payload.program_diminati}</strong></div>
+          ${payload.program_diminati === 'Bekerja Ke Jepang (TG/SSW)' ? `<div><span class="text-slate-500">Bidang TG:</span> <strong class="text-slate-900">${payload.bidang_tg || '-'}</strong></div>` : ''}
+          <div><span class="text-slate-500">Shift Kelas:</span> <strong class="text-slate-900">${payload.shift_kelas}</strong></div>
+          <div><span class="text-slate-500">Bulan Bergabung:</span> <strong class="text-slate-900">${payload.bulan_bergabung}</strong></div>
+          <div class="sm:col-span-2"><span class="text-slate-500">Pengalaman Jepang:</span> <strong class="text-slate-900">${payload.pengalaman_jepang}${payload.detail_pengalaman_jepang ? ` (${payload.detail_pengalaman_jepang})` : ''}</strong></div>
+          <div class="sm:col-span-2"><span class="text-slate-500">Alasan Bergabung:</span> <strong class="text-slate-900">${payload.alasan_bergabung}</strong></div>
+        </div>
+      `;
+
+      document.getElementById('agree-1').checked = false;
+      document.getElementById('agree-2').checked = false;
+      updateSubmitButtonState();
+
+      document.getElementById('review-trigger-bar').classList.add('hidden');
+      document.getElementById('review-confirmation-panel').classList.remove('hidden');
+      document.getElementById('review-confirmation-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
       lucide.createIcons();
     }
 
-    async function handleRegistrationSubmit(e) {
-      e.preventDefault();
+    function editFormFromReview() {
+      document.getElementById('review-confirmation-panel').classList.add('hidden');
+      document.getElementById('review-trigger-bar').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function updateSubmitButtonState() {
+      const a1 = document.getElementById('agree-1')?.checked;
+      const a2 = document.getElementById('agree-2')?.checked;
+      const btn = document.getElementById('btn-submit-reg');
+      if (btn) {
+        btn.disabled = !(a1 && a2);
+      }
+    }
+
+    function resetFormAfterSuccess() {
+      pendingRegistrationPayload = null;
+      document.getElementById('success-banner').classList.add('hidden');
+      document.getElementById('review-confirmation-panel').classList.add('hidden');
+      document.getElementById('review-trigger-bar').classList.remove('hidden');
+      document.getElementById('registration-form').classList.remove('hidden');
+      document.getElementById('registration-form').reset();
+      document.getElementById('reg-tgl-lahir-preview').textContent = 'Format: dd mm yyyy';
+      document.getElementById('reg-bulan-preview').textContent = 'Format: dd mm yyyy';
+      toggleBidangTgField();
+      lucide.createIcons();
+    }
+
+    async function handleFinalRegistrationSubmit() {
+      const a1 = document.getElementById('agree-1')?.checked;
+      const a2 = document.getElementById('agree-2')?.checked;
+      if (!a1 || !a2) {
+        showToast('Centang kedua persetujuan terlebih dahulu.', 'error');
+        return;
+      }
+
+      const payload = pendingRegistrationPayload || collectRegistrationPayload();
       const btn = document.getElementById('btn-submit-reg');
       if (btn) btn.disabled = true;
 
       try {
-        const payload = {
-          nama_lengkap: document.getElementById('reg-nama').value.trim().toUpperCase(),
-          tempat_tgl_lahir: document.getElementById('reg-ttl').value.trim().toUpperCase(),
-          alamat_saat_ini: document.getElementById('reg-alamat').value.trim().toUpperCase(),
-          no_hp_wa: document.getElementById('reg-hp').value.trim(),
-          email: document.getElementById('reg-email').value.trim(),
-          jenis_kelamin: document.getElementById('reg-jk').value,
-          status_pernikahan: document.getElementById('reg-nikah').value,
-          status_kegiatan: document.getElementById('reg-kegiatan').value,
-          detail_kegiatan: document.getElementById('reg-kegiatan-detail').value.trim(),
-
-          pendidikan_terakhir: document.getElementById('reg-pendidikan').value.trim().toUpperCase(),
-          jurusan: document.getElementById('reg-jurusan').value.trim().toUpperCase(),
-          nama_sekolah: document.getElementById('reg-sekolah').value.trim().toUpperCase(),
-          tahun_kelulusan: document.getElementById('reg-lulus').value.trim(),
-
-          keluarga1_nama: document.getElementById('reg-k1-nama').value.trim().toUpperCase(),
-          keluarga1_hubungan: document.getElementById('reg-k1-hub').value,
-          keluarga1_pekerjaan: document.getElementById('reg-k1-kerja').value.trim().toUpperCase(),
-          keluarga1_no_hp: document.getElementById('reg-k1-hp').value.trim(),
-          keluarga1_tgl_lahir: document.getElementById('reg-k1-tgl').value.trim().toUpperCase(),
-          keluarga1_alamat: document.getElementById('reg-k1-alamat').value.trim().toUpperCase(),
-
-          keluarga2_nama: document.getElementById('reg-k2-nama').value.trim().toUpperCase(),
-          keluarga2_hubungan: document.getElementById('reg-k2-hub').value,
-          keluarga2_pekerjaan: document.getElementById('reg-k2-kerja').value.trim().toUpperCase(),
-          keluarga2_no_hp: document.getElementById('reg-k2-hp').value.trim(),
-          keluarga2_tgl_lahir: document.getElementById('reg-k2-tgl').value.trim().toUpperCase(),
-          keluarga2_alamat: document.getElementById('reg-k2-alamat').value.trim().toUpperCase(),
-
-          shift_kelas: document.getElementById('reg-shift').value,
-          pengalaman_jepang: document.getElementById('reg-pengalaman').value,
-          detail_pengalaman_jepang: document.getElementById('reg-pengalaman-detail').value.trim(),
-          bidang_tg: document.getElementById('reg-bidang').value,
-          bulan_bergabung: document.getElementById('reg-bulan').value.trim().toUpperCase(),
-          program_diminati: document.getElementById('reg-program').value,
-          alasan_bergabung: document.getElementById('reg-alasan').value.trim()
-        };
-
         const { error } = await sbClient
           .from('pendaftar')
           .insert(payload);
@@ -362,11 +549,11 @@
         showToast('Formulir pendaftaran berhasil terkirim!', 'success');
       } catch (err) {
         showToast('Gagal mengirim pendaftaran: ' + err.message, 'error');
-      } finally {
-        if (btn) btn.disabled = false;
+        updateSubmitButtonState();
       }
     }
 
+    toggleBidangTgField();
     lucide.createIcons();
   </script>
 </body>
