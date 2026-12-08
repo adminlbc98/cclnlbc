@@ -373,15 +373,16 @@
             accentClass: 'bg-sky-50/90',
             badgeClass: 'bg-sky-700 text-white',
             rows: [
-              { label: 'Nama Lengkap', value: escapeHtml(a.nama_lengkap) },
-              { label: 'Tempat, Tgl Lahir', value: escapeHtml(a.tempat_tgl_lahir) },
-              { label: 'No HP / WhatsApp', value: escapeHtml(a.no_hp_wa) },
-              { label: 'Email', value: escapeHtml(a.email) },
-              { label: 'Jenis Kelamin', value: escapeHtml(a.jenis_kelamin) },
-              { label: 'Status Pernikahan', value: escapeHtml(a.status_pernikahan) },
-              { label: 'Status Kegiatan Lainnya', value: kegiatanText, fullWidth: true },
-              { label: 'Alamat Lengkap Saat Ini', value: escapeHtml(a.alamat_saat_ini), fullWidth: true }
-            ]
+  { label: 'Nama Lengkap', value: escapeHtml(a.nama_lengkap) },
+  { label: 'Tempat Lahir', value: escapeHtml(a.tempat_lahir || (a.tempat_tgl_lahir ? String(a.tempat_tgl_lahir).split(',')[0] : '-')) },
+  { label: 'Tanggal Lahir (dd mm yyyy)', value: escapeHtml(a.tanggal_lahir || (a.tempat_tgl_lahir && String(a.tempat_tgl_lahir).includes(',') ? String(a.tempat_tgl_lahir).split(',').slice(1).join(',').trim() : '-')) },
+  { label: 'No HP / WhatsApp', value: escapeHtml(a.no_hp_wa) },
+  { label: 'Email', value: escapeHtml(a.email) },
+  { label: 'Jenis Kelamin', value: escapeHtml(a.jenis_kelamin) },
+  { label: 'Status Pernikahan', value: escapeHtml(a.status_pernikahan) },
+  { label: 'Status Kegiatan Lainnya', value: kegiatanText, fullWidth: true },
+  { label: 'Alamat Lengkap Saat Ini', value: escapeHtml(a.alamat_saat_ini), fullWidth: true }
+]
           })}
 
           ${renderCategoryCard({
