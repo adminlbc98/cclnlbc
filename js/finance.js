@@ -1,4 +1,23 @@
+const GSHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbwBFLe0S6Yfj675DGKXlf8fjf5seg_cRJSfwPnuUPY_SY41A-TFxr-_zFHzawqFywU/exec';
 // js/finance.js
+async function syncCellToGoogleSheet(tanggal, kategori) {
+  if (!GSHEET_WEBHOOK_URL || GSHEET_WEBHOOK_URL.includes('PASTE_URL')) return;
+
+  const totalNominal = financeState.records
+    .filter(r => r.tanggal === tanggal && r.kategori === kategori)
+    .reduce((sum, r) => sum + Number(r.nominal || 0), 0);
+
+  try {
+    await fetch(GSHEET_WEBHOOK_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ tanggal, kategori, totalNominal })
+    });
+  } catch (err) {
+    console.warn('Sync Google Sheets gagal:', err);
+  }
+}
 
 const FINANCE_CATEGORIES = {
   Pemasukan: [
@@ -411,8 +430,16 @@ async function saveFinanceRecord(e, editId) {
       const { error } = await sbClient.from('keuangan_lpk').insert(payload);
       if (error) throw new Error(error.message);
     }
+    // Ambil data lama SEBELUM fetchFinanceRecords() menimpa state
+    const prevRecord = editId ? financeState.records.find(r => r.id === editId) : null;
 
     await fetchFinanceRecords();
+    await syncCellToGoogleSheet(payload.tanggal, payload.kategori);
+
+    // Jika saat edit tanggal atau kategorinya berubah, update juga sel yang lama
+    if (prevRecord && (prevRecord.tanggal !== payload.tanggal || prevRecord.kategori !== payload.kategori)) {
+      await syncCellToGoogleSheet(prevRecord.tanggal, prevRecord.kategori);
+    }
     closeModal();
     renderAdminPortal();
     showToast('Transaksi keuangan berhasil disimpan!', 'success');
@@ -425,12 +452,16 @@ async function saveFinanceRecord(e, editId) {
 
 async function deleteFinanceRecord(id) {
   if (!confirm('Hapus catatan transaksi keuangan ini?')) return;
+  const target = financeState.records.find(r => r.id === id);
   try {
     const { error } = await sbClient.from('keuangan_lpk').delete().eq('id', id);
     if (error) throw new Error(error.message);
     await fetchFinanceRecords();
+    if (target) {
+      await syncCellToGoogleSheet(target.tanggal, target.kategori);
+    }
     renderAdminPortal();
-    showToast('Transaksi berhasil dihapus.', 'success');
+    showToast('Transaksi berhasil dihapus & disinkronkan ke Google Sheets.', 'success');
   } catch (err) {
     showToast('Gagal menghapus: ' + err.message, 'error');
   }
