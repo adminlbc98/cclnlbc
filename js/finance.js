@@ -151,11 +151,11 @@ function renderFinancePage() {
             <i data-lucide="download" class="w-4 h-4"></i>
             Export CSV
           </button>
-          <button type="button" onclick="openFinanceModal('Pemasukan')" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer">
+          <button type="button" onclick="('Pemasukan')" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer">
             <i data-lucide="plus-circle" class="w-4 h-4"></i>
             Input Pemasukan
           </button>
-          <button type="button" onclick="openFinanceModal('Pengeluaran')" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer">
+          <button type="button" onclick="('Pengeluaran')" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer">
             <i data-lucide="minus-circle" class="w-4 h-4"></i>
             Input Pengeluaran
           </button>
@@ -265,7 +265,7 @@ function renderFinanceTable(rows) {
                   </td>
                   <td class="py-3 px-4 text-center whitespace-nowrap">
                     <div class="inline-flex items-center gap-1.5">
-                      <button type="button" onclick="openFinanceModal('${r.tipe}', '${r.id}')" class="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 cursor-pointer" title="Edit">
+                      <button type="button" onclick="('${r.tipe}', '${r.id}')" class="p-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-700 cursor-pointer" title="Edit">
                         <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                       </button>
                       <button type="button" onclick="deleteFinanceRecord('${r.id}')" class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 cursor-pointer" title="Hapus">
@@ -329,7 +329,7 @@ function renderFinanceCategorySummary(periodRecords) {
 }
 
 function openFinanceModal(defaultTipe = 'Pemasukan', editId = null) {
-  const existing = editId ? financeState.records.find(r => r.id === editId) : null;
+  const existing = editId ? financeState.records.find(r => String(r.id) === String(editId)) : null;
   const tipe = existing ? existing.tipe : defaultTipe;
   const todayStr = new Date().toISOString().slice(0, 10);
 
@@ -431,7 +431,7 @@ async function saveFinanceRecord(e, editId) {
       if (error) throw new Error(error.message);
     }
     // Ambil data lama SEBELUM fetchFinanceRecords() menimpa state
-    const prevRecord = editId ? financeState.records.find(r => r.id === editId) : null;
+    const prevRecord = editId ? financeState.records.find(r => String(r.id) === String(editId)) : null;
 
     await fetchFinanceRecords();
     await syncCellToGoogleSheet(payload.tanggal, payload.kategori);
@@ -452,7 +452,7 @@ async function saveFinanceRecord(e, editId) {
 
 async function deleteFinanceRecord(id) {
   if (!confirm('Hapus catatan transaksi keuangan ini?')) return;
-  const target = financeState.records.find(r => r.id === id);
+  const target = financeState.records.find(r => String(r.id) === String(id));
   try {
     const { error } = await sbClient.from('keuangan_lpk').delete().eq('id', id);
     if (error) throw new Error(error.message);
