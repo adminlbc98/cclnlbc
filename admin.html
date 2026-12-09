@@ -51,6 +51,10 @@
   <script src="js/config.js"></script>
   <script src="js/utils.js"></script>
   <script src="js/admin.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/finance.js"></script>
   <script>
     const adminPortalState = {
       loggedIn: false,
@@ -142,6 +146,10 @@
       }
 
       if (adminPortalState.view === 'applicants') {
+        if (adminPortalState.view === 'finance') {
+        container.innerHTML = renderFinancePage();
+        refreshIconsSafe();
+      }
         container.innerHTML = renderApplicantsPage();
         refreshIconsSafe();
       }
@@ -167,8 +175,8 @@
           </div>
         </header>
 
-        <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-10 flex items-center">
-          <div class="w-full grid grid-cols-1 md:grid-cols-2 gap-6">
+        <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 flex items-center">
+          <div class="w-full grid grid-cols-1 md:grid-cols-3 gap-6">
             <button type="button" onclick="setAdminView('billing')" class="text-left bg-white hover:bg-amber-50/30 border-2 border-slate-200 hover:border-amber-500 rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-md transition-all group space-y-4 cursor-pointer">
               <div class="w-12 h-12 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform">
                 <i data-lucide="wallet" class="w-6 h-6"></i>
@@ -205,11 +213,27 @@
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
               </div>
             </button>
+
+            <button type="button" onclick="openFinancePage()" class="text-left bg-white hover:bg-sky-50/30 border-2 border-slate-200 hover:border-sky-500 rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-md transition-all group space-y-4 cursor-pointer">
+              <div class="w-12 h-12 rounded-2xl bg-sky-700 text-white flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="landmark" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Pemasukan &amp; Pengeluaran</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                  Catat arus kas masuk &amp; keluar operasional LPK, pantau laba bersih bulanan, dan export laporan.
+                </p>
+              </div>
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700">
+                <span>Buka Laporan Keuangan</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </div>
+            </button>
           </div>
         </main>
       `;
     }
-
+    
     function renderApplicantsPage() {
       const q = adminPortalState.applicantSearch.toLowerCase();
       const filtered = adminPortalState.applicants.filter(a => {
@@ -934,6 +958,15 @@
     function selectApplicant(id) {
       adminPortalState.selectedApplicantId = id;
       renderAdminPortal();
+    }
+
+    async function openFinancePage() {
+      try {
+        await fetchFinanceRecords();
+      } catch (err) {
+        showToast('Gagal memuat data keuangan: ' + err.message, 'error');
+      }
+      setAdminView('finance');
     }
 
     function handleApplicantSearch(val) {
