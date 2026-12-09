@@ -52,8 +52,33 @@
         <div class="border-b border-slate-100 pb-3">
           <h2 class="text-sm font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-2">
             <span class="w-6 h-6 rounded-lg bg-amber-100 text-amber-800 inline-flex items-center justify-center text-xs font-bold">1</span>
-            Biodata Diri
+            Biodata Diri &amp; Foto Wajah
           </h2>
+        </div>
+
+        <!-- UPLOAD FOTO WAJAH -->
+        <div class="bg-slate-50 border border-dashed border-slate-300 rounded-2xl p-4 flex flex-col sm:flex-row items-center gap-4">
+          <div class="w-24 h-28 rounded-xl bg-slate-200 border border-slate-300 overflow-hidden flex items-center justify-center shrink-0">
+            <img id="foto-preview-img" src="" alt="Preview Foto" class="hidden w-full h-full object-cover" />
+            <div id="foto-preview-placeholder" class="text-center p-2 text-slate-400">
+              <i data-lucide="camera" class="w-7 h-7 mx-auto mb-1"></i>
+              <span class="text-[10px] font-semibold block leading-tight">Foto Wajah</span>
+            </div>
+          </div>
+          <div class="flex-1 space-y-1.5 text-center sm:text-left">
+            <label class="block text-xs font-bold text-slate-800">Upload Foto Wajah Terbaru *</label>
+            <p class="text-[11px] text-slate-600 leading-relaxed">
+              Aturan: <strong>Wajah terlihat jelas</strong> (tanpa masker, kacamata hitam, atau filter berlebihan). <strong>Tidak wajib foto formal / studio</strong>, foto selfie rapi diperbolehkan (JPG/PNG/WEBP, maks. 5MB).
+            </p>
+            <div class="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2">
+              <label for="reg-foto" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer transition-colors">
+                <i data-lucide="upload" class="w-3.5 h-3.5 text-amber-400"></i>
+                Pilih / Ambil Foto
+              </label>
+              <span id="foto-file-name" class="text-[11px] text-slate-500 font-medium">Belum ada file dipilih</span>
+              <input type="file" id="reg-foto" accept="image/jpeg,image/png,image/webp" onchange="handlePhotoSelect(event)" class="hidden" />
+            </div>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-sm">
@@ -99,6 +124,27 @@
               <option value="Menikah">Menikah</option>
             </select>
           </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tinggi Badan (cm) *</label>
+              <input type="number" id="reg-tb" required min="130" max="220" placeholder="cth: 168" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Berat Badan (kg) *</label>
+              <input type="number" id="reg-bb" required min="30" max="150" placeholder="cth: 60" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Memiliki Tato / Tindik? *</label>
+            <select id="reg-tato" required class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
+              <option value="Tidak">Tidak Ada</option>
+              <option value="Ada (Tertutup Pakaian)">Ada (Tertutup Pakaian)</option>
+              <option value="Ada (Terlihat)">Ada (Terlihat)</option>
+            </select>
+          </div>
+
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Status Kegiatan Lainnya *</label>
             <select id="reg-kegiatan" required onchange="toggleKegiatanInput()" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white">
@@ -289,7 +335,7 @@
             <h2 class="text-sm sm:text-base font-extrabold uppercase tracking-wider text-slate-900">
               Periksa Kembali Seluruh Data Pendaftaran Anda
             </h2>
-            <p class="text-xs text-slate-500 mt-0.5">Pastikan semua data sudah benar sebelum melanjutkan ke persetujuan dan pengiriman.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Pastikan semua data &amp; foto wajah sudah jelas sebelum melanjutkan pengiriman.</p>
           </div>
           <button type="button" onclick="editFormFromReview()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">
             <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
@@ -305,7 +351,7 @@
           <label class="flex items-start gap-3 cursor-pointer select-none">
             <input type="checkbox" id="agree-1" onchange="updateSubmitButtonState()" class="mt-1 w-4 h-4 rounded border-slate-300 text-amber-600 focus:ring-amber-500 shrink-0" />
             <span class="text-slate-800 font-medium leading-relaxed">
-              1. Dengan ini saya menyetujui memberikan data dengan benar kepada pihak Bali Costa untuk melanjutkan proses pendaftaran
+              1. Dengan ini saya menyetujui memberikan data dan foto wajah dengan benar kepada pihak Bali Costa untuk melanjutkan proses pendaftaran.
             </span>
           </label>
 
@@ -345,7 +391,88 @@
     if (favDaftar && typeof LOGO_URL !== 'undefined') {
       favDaftar.href = LOGO_URL;
     }
+
     let pendingRegistrationPayload = null;
+    let selectedPhotoBlob = null;
+    let selectedPhotoPreviewUrl = '';
+
+    // Kompresi otomatis gambar wajah (max lebar 800px, JPEG 0.82)
+    function compressFacePhoto(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Gagal membaca file foto.'));
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('File bukan gambar yang valid.'));
+          img.onload = () => {
+            const maxDim = 800;
+            let w = img.width;
+            let h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) {
+                h = Math.round((h * maxDim) / w);
+                w = maxDim;
+              } else {
+                w = Math.round((w * maxDim) / h);
+                h = maxDim;
+              }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            canvas.toBlob(
+              (blob) => {
+                if (!blob) return reject(new Error('Gagal mengompresi foto.'));
+                resolve(blob);
+              },
+              'image/jpeg',
+              0.82
+            );
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function handlePhotoSelect(e) {
+      const file = e.target.files?.[0];
+      if (!file) return;
+
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        showToast('Format foto harus JPG, PNG, atau WEBP.', 'error');
+        e.target.value = '';
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('Ukuran foto maksimal 5 MB.', 'error');
+        e.target.value = '';
+        return;
+      }
+
+      try {
+        const compressed = await compressFacePhoto(file);
+        selectedPhotoBlob = compressed;
+        if (selectedPhotoPreviewUrl) URL.revokeObjectURL(selectedPhotoPreviewUrl);
+        selectedPhotoPreviewUrl = URL.createObjectURL(compressed);
+
+        const imgEl = document.getElementById('foto-preview-img');
+        const placeholderEl = document.getElementById('foto-preview-placeholder');
+        const nameEl = document.getElementById('foto-file-name');
+
+        if (imgEl) {
+          imgEl.src = selectedPhotoPreviewUrl;
+          imgEl.classList.remove('hidden');
+        }
+        if (placeholderEl) placeholderEl.classList.add('hidden');
+        if (nameEl) nameEl.textContent = `${file.name} (${Math.round(compressed.size / 1024)} KB)`;
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
 
     function formatDdMmYyyy(isoDateStr) {
       if (!isoDateStr) return '-';
@@ -370,14 +497,10 @@
       const selectBidang = document.getElementById('reg-bidang');
       const isTg = program === 'Bekerja Ke Jepang (TG/SSW)';
 
-      if (wrapper) {
-        wrapper.classList.toggle('hidden', !isTg);
-      }
+      if (wrapper) wrapper.classList.toggle('hidden', !isTg);
       if (selectBidang) {
         selectBidang.required = isTg;
-        if (!isTg) {
-          selectBidang.value = '';
-        }
+        if (!isTg) selectBidang.value = '';
       }
     }
 
@@ -406,14 +529,15 @@
 
       return {
         nama_lengkap: document.getElementById('reg-nama').value.trim().toUpperCase(),
-        tempat_lahir: tempatLahir,
-        tanggal_lahir: tglLahirFormatted,
         tempat_tgl_lahir: `${tempatLahir}, ${tglLahirFormatted}`,
         alamat_saat_ini: document.getElementById('reg-alamat').value.trim().toUpperCase(),
         no_hp_wa: document.getElementById('reg-hp').value.trim(),
         email: document.getElementById('reg-email').value.trim(),
         jenis_kelamin: document.getElementById('reg-jk').value,
         status_pernikahan: document.getElementById('reg-nikah').value,
+        tinggi_badan: Number(document.getElementById('reg-tb').value) || null,
+        berat_badan: Number(document.getElementById('reg-bb').value) || null,
+        punya_tato: document.getElementById('reg-tato').value,
         status_kegiatan: document.getElementById('reg-kegiatan').value,
         detail_kegiatan: document.getElementById('reg-kegiatan-detail').value.trim(),
 
@@ -448,6 +572,12 @@
 
     function handleOpenReview(e) {
       e.preventDefault();
+      if (!selectedPhotoBlob) {
+        showToast('Wajib upload foto wajah terlebih dahulu.', 'error');
+        document.getElementById('reg-foto')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return;
+      }
+
       const payload = collectRegistrationPayload();
       if (payload.program_diminati === 'Bekerja Ke Jepang (TG/SSW)' && !payload.bidang_tg) {
         showToast('Silakan pilih Bidang Tokutei Ginou Yang Diminati.', 'error');
@@ -457,14 +587,18 @@
       pendingRegistrationPayload = payload;
       const summaryEl = document.getElementById('review-summary-content');
       summaryEl.innerHTML = `
+        <div class="flex items-center gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200 mb-3">
+          <img src="${selectedPhotoPreviewUrl}" alt="Foto Wajah" class="w-20 h-24 rounded-xl object-cover border border-slate-300 shrink-0" />
+          <div class="space-y-1">
+            <p class="text-sm font-extrabold text-slate-900">${payload.nama_lengkap}</p>
+            <p class="text-xs text-slate-600">${payload.tempat_tgl_lahir} &bull; ${payload.jenis_kelamin} &bull; ${payload.status_pernikahan}</p>
+            <p class="text-xs text-slate-600">TB/BB: <strong>${payload.tinggi_badan} cm / ${payload.berat_badan} kg</strong> &bull; Tato: <strong>${payload.punya_tato}</strong></p>
+          </div>
+        </div>
+
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 bg-slate-50 p-4 rounded-xl border border-slate-200">
-          <div><span class="text-slate-500">Nama Lengkap:</span> <strong class="text-slate-900">${payload.nama_lengkap}</strong></div>
-          <div><span class="text-slate-500">Tempat Lahir:</span> <strong class="text-slate-900">${payload.tempat_lahir}</strong></div>
-          <div><span class="text-slate-500">Tanggal Lahir:</span> <strong class="text-slate-900">${payload.tanggal_lahir}</strong></div>
           <div><span class="text-slate-500">No HP / WA:</span> <strong class="text-slate-900">${payload.no_hp_wa}</strong></div>
           <div><span class="text-slate-500">Email:</span> <strong class="text-slate-900">${payload.email}</strong></div>
-          <div><span class="text-slate-500">Jenis Kelamin:</span> <strong class="text-slate-900">${payload.jenis_kelamin}</strong></div>
-          <div><span class="text-slate-500">Status Pernikahan:</span> <strong class="text-slate-900">${payload.status_pernikahan}</strong></div>
           <div><span class="text-slate-500">Kegiatan:</span> <strong class="text-slate-900">${payload.status_kegiatan}${payload.detail_kegiatan ? ` (${payload.detail_kegiatan})` : ''}</strong></div>
           <div class="sm:col-span-2"><span class="text-slate-500">Alamat Saat Ini:</span> <strong class="text-slate-900">${payload.alamat_saat_ini}</strong></div>
 
@@ -508,13 +642,20 @@
       const a1 = document.getElementById('agree-1')?.checked;
       const a2 = document.getElementById('agree-2')?.checked;
       const btn = document.getElementById('btn-submit-reg');
-      if (btn) {
-        btn.disabled = !(a1 && a2);
-      }
+      if (btn) btn.disabled = !(a1 && a2);
     }
 
     function resetFormAfterSuccess() {
       pendingRegistrationPayload = null;
+      selectedPhotoBlob = null;
+      if (selectedPhotoPreviewUrl) {
+        URL.revokeObjectURL(selectedPhotoPreviewUrl);
+        selectedPhotoPreviewUrl = '';
+      }
+      document.getElementById('foto-preview-img')?.classList.add('hidden');
+      document.getElementById('foto-preview-placeholder')?.classList.remove('hidden');
+      document.getElementById('foto-file-name').textContent = 'Belum ada file dipilih';
+
       document.getElementById('success-banner').classList.add('hidden');
       document.getElementById('review-confirmation-panel').classList.add('hidden');
       document.getElementById('review-trigger-bar').classList.remove('hidden');
@@ -533,27 +674,54 @@
         showToast('Centang kedua persetujuan terlebih dahulu.', 'error');
         return;
       }
+      if (!selectedPhotoBlob) {
+        showToast('Foto wajah wajib diupload.', 'error');
+        return;
+      }
 
       const payload = pendingRegistrationPayload || collectRegistrationPayload();
       const btn = document.getElementById('btn-submit-reg');
-      if (btn) btn.disabled = true;
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = 'Mengupload Foto & Mengirim...';
+      }
 
       try {
+        const cleanName = payload.nama_lengkap.replace(/[^A-Z0-9]/g, '_').slice(0, 30);
+        const fileName = `${Date.now()}_${cleanName}.jpg`;
+
+        const { error: uploadErr } = await sbClient.storage
+          .from('foto-pendaftar')
+          .upload(fileName, selectedPhotoBlob, {
+            contentType: 'image/jpeg',
+            upsert: false
+          });
+
+        if (uploadErr) throw new Error('Upload foto gagal: ' + uploadErr.message);
+
+        const { data: publicUrlData } = sbClient.storage
+          .from('foto-pendaftar')
+          .getPublicUrl(fileName);
+
+        payload.foto_wajah_url = publicUrlData?.publicUrl || '';
+
         const { error } = await sbClient
           .from('pendaftar')
           .insert(payload);
 
-        if (error) {
-          throw new Error(error.message);
-        }
+        if (error) throw new Error(error.message);
 
         document.getElementById('registration-form').classList.add('hidden');
         document.getElementById('success-banner').classList.remove('hidden');
         window.scrollTo({ top: 0, behavior: 'smooth' });
         lucide.createIcons();
-        showToast('Formulir pendaftaran berhasil terkirim!', 'success');
+        showToast('Formulir pendaftaran & foto wajah berhasil terkirim!', 'success');
       } catch (err) {
         showToast('Gagal mengirim pendaftaran: ' + err.message, 'error');
+        if (btn) {
+          btn.innerHTML = '<i data-lucide="send" class="w-4 h-4"></i> Kirim Formulir Pendaftaran';
+          lucide.createIcons();
+        }
         updateSubmitButtonState();
       }
     }
