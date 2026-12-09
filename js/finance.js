@@ -329,11 +329,18 @@ function renderFinanceCategorySummary(periodRecords) {
 }
 
 function openFinanceModal(defaultTipe = 'Pemasukan', editId = null) {
-  const existing = editId ? financeState.records.find(r => String(r.id) === String(editId)) : null;
+  const existing = editId
+    ? financeState.records.find(r => String(r.id) === String(editId))
+    : null;
   const tipe = existing ? existing.tipe : defaultTipe;
   const todayStr = new Date().toISOString().slice(0, 10);
 
   const modal = document.getElementById('modal-container');
+  if (!modal) {
+    alert('Elemen #modal-container tidak ditemukan di admin.html');
+    return;
+  }
+
   modal.classList.remove('hidden');
   modal.classList.add('flex');
 
@@ -346,7 +353,7 @@ function openFinanceModal(defaultTipe = 'Pemasukan', editId = null) {
           <i data-lucide="${tipe === 'Pemasukan' ? 'plus-circle' : 'minus-circle'}" class="w-5 h-5 ${tipe === 'Pemasukan' ? 'text-emerald-400' : 'text-rose-400'}"></i>
           <h3 class="text-base font-bold">${existing ? 'Edit' : 'Input'} ${tipe}</h3>
         </div>
-        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button type="button" onclick="closeFinanceModal()" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
 
       <form onsubmit="saveFinanceRecord(event, '${editId || ''}')" class="p-6 space-y-4 text-xs">
@@ -392,13 +399,22 @@ function openFinanceModal(defaultTipe = 'Pemasukan', editId = null) {
         </div>
 
         <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold cursor-pointer">Batal</button>
+          <button type="button" onclick="closeFinanceModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold cursor-pointer">Batal</button>
           <button type="submit" id="btn-save-fin" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer">Simpan Transaksi</button>
         </div>
       </form>
     </div>
   `;
-  refreshIconsSafe();
+  if (typeof refreshIconsSafe === 'function') refreshIconsSafe();
+}
+
+function closeFinanceModal() {
+  const modal = document.getElementById('modal-container');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    modal.innerHTML = '';
+  }
 }
 
 function updateFinanceCategoryOptions(tipe) {
@@ -440,7 +456,7 @@ async function saveFinanceRecord(e, editId) {
     if (prevRecord && (prevRecord.tanggal !== payload.tanggal || prevRecord.kategori !== payload.kategori)) {
       await syncCellToGoogleSheet(prevRecord.tanggal, prevRecord.kategori);
     }
-    closeModal();
+    closeFinanceModal();
     renderAdminPortal();
     showToast('Transaksi keuangan berhasil disimpan!', 'success');
   } catch (err) {
