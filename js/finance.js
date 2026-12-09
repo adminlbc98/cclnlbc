@@ -335,14 +335,14 @@ function openFinanceModal(defaultTipe = 'Pemasukan', editId = null) {
   const tipe = existing ? existing.tipe : defaultTipe;
   const todayStr = new Date().toISOString().slice(0, 10);
 
-  const modal = document.getElementById('modal-container');
+  let modal = document.getElementById('finance-modal-wrapper');
   if (!modal) {
-    alert('Elemen #modal-container tidak ditemukan di admin.html');
-    return;
+    modal = document.createElement('div');
+    modal.id = 'finance-modal-wrapper';
+    document.body.appendChild(modal);
   }
 
-  modal.classList.remove('hidden');
-  modal.classList.add('flex');
+  modal.className = 'fixed inset-0 z-[9999] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto';
 
   const categories = FINANCE_CATEGORIES[tipe] || [];
 
@@ -409,12 +409,8 @@ function openFinanceModal(defaultTipe = 'Pemasukan', editId = null) {
 }
 
 function closeFinanceModal() {
-  const modal = document.getElementById('modal-container');
-  if (modal) {
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-    modal.innerHTML = '';
-  }
+  const modal = document.getElementById('finance-modal-wrapper');
+  if (modal) modal.remove();
 }
 
 function updateFinanceCategoryOptions(tipe) {
