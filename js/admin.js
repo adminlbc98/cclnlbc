@@ -414,10 +414,12 @@ async function handleSavePayments(e, studentId) {
       const item = student.cicilan[i];
       const nominalVal = Math.max(0, Number(item.nominal) || 0);
       const terbayarVal = Math.max(0, Number(item.terbayar) || 0);
-      const tanggalVal = item.tanggal || null;
+      const tanggalVal = item.tanggal || (terbayarVal > 0 ? new Date().toISOString().slice(0, 10) : null);
       const metodeVal = item.metodeBayar === 'Transfer' ? 'Transfer' : 'Cash';
       const urutanVal = item.no || (i + 1);
       const labelVal = item.label || `CICILAN ${urutanVal}`;
+
+      let savedCicilanId = item.id;
 
       if (item.id) {
         const { error } = await sbClient
@@ -433,7 +435,7 @@ async function handleSavePayments(e, studentId) {
           .eq('id', item.id);
         if (error) throw new Error(error.message);
       } else {
-        const { error } = await sbClient
+        const { data: insertedRow, error } = await sbClient
           .from('cicilan')
           .insert({
             siswa_id: student.id,
@@ -443,8 +445,27 @@ async function handleSavePayments(e, studentId) {
             tanggal_bayar: tanggalVal,
             metode_bayar: metodeVal,
             terbayar: terbayarVal
-          });
+          })
+          .select('id')
+          .single();
         if (error) throw new Error(error.message);
+        savedCicilanId = insertedRow?.id;
+      }
+
+      // Sinkronkan otomatis ke modul Keuangan & Google Sheets
+      if (savedCicilanId) {
+        if (terbayarVal > 0 && typeof syncStudentPaymentToFinance === 'function') {
+          await syncStudentPaymentToFinance({
+            paymentId: savedCicilanId,
+            namaSiswa: `${student.nama} (${student.id})`,
+            tanggal: tanggalVal,
+            nominal: terbayarVal,
+            metodeBayar: metodeVal,
+            catatan: `Cicilan ${urutanVal}`
+          });
+        } else if (terbayarVal === 0 && typeof removeStudentPaymentFromFinance === 'function') {
+          await removeStudentPaymentFromFinance(savedCicilanId);
+        }
       }
     }
 
@@ -452,7 +473,7 @@ async function handleSavePayments(e, studentId) {
     await fetchAllStudents();
     state.adminSelectedStudentId = student.id;
     triggerAdminRender();
-    showToast(`Pembayaran cicilan ${student.nama} berhasil disimpan!`, 'success');
+    showToast(`Pembayaran cicilan ${student.nama} berhasil disimpan & disinkronkan ke Keuangan!`, 'success');
   } catch (err) {
     showToast('Gagal menyimpan pembayaran: ' + err.message, 'error');
   } finally {
