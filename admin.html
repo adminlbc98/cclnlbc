@@ -51,9 +51,6 @@
   <script src="js/config.js"></script>
   <script src="js/utils.js"></script>
   <script src="js/admin.js"></script>
-  <script src="js/config.js"></script>
-  <script src="js/utils.js"></script>
-  <script src="js/admin.js"></script>
   <script src="js/finance.js"></script>
   <script>
     const adminPortalState = {
@@ -145,12 +142,13 @@
         return;
       }
 
-      if (adminPortalState.view === 'applicants') {
-        if (adminPortalState.view === 'finance') {
-        container.innerHTML = renderFinancePage();
+     if (adminPortalState.view === 'applicants') {
+        container.innerHTML = renderApplicantsPage();
         refreshIconsSafe();
       }
-        container.innerHTML = renderApplicantsPage();
+
+      if (adminPortalState.view === 'finance') {
+        container.innerHTML = renderFinancePage();
         refreshIconsSafe();
       }
     }
