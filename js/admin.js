@@ -805,7 +805,7 @@ function openReceiptModal(studentId, idx) {
           <i data-lucide="printer" class="w-5 h-5 text-amber-400"></i>
           <h3 class="text-base font-bold">Preview Kwitansi (Setengah A4)</h3>
         </div>
-        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white transition-colors">
+        <button type="button" data-close-modal="true" onclick="closeModal(event)" class="text-slate-400 hover:text-white transition-colors cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -846,7 +846,7 @@ function openReceiptModal(studentId, idx) {
       </div>
 
       <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-end gap-2.5 no-print">
-        <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-semibold">Tutup</button>
+        <button type="button" data-close-modal="true" onclick="closeModal(event)" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-semibold cursor-pointer">Tutup</button>
         <button type="button" onclick="downloadReceiptAsPng('receipt-print-area', '${pngName}')" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm cursor-pointer">
           <i data-lucide="image-down" class="w-4 h-4 text-emerald-400"></i>
           Download PNG
@@ -885,4 +885,26 @@ function refreshAdminReceiptPreview(studentId, idx) {
     metode: metodeDipilih,
     keterangan: document.getElementById('rcp-ket')?.value || ''
   });
+
+  window.closeModal = function (e) {
+  if (e && e.preventDefault) e.preventDefault();
+  if (e && e.stopPropagation) e.stopPropagation();
+  const modal = document.getElementById('modal-container');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    modal.innerHTML = '';
+  }
+  if (window.lucide && typeof window.lucide.createIcons === 'function') {
+    window.lucide.createIcons();
+  }
+};
+
+document.addEventListener('click', function (e) {
+  const modal = document.getElementById('modal-container');
+  if (!modal || modal.classList.contains('hidden')) return;
+  if (e.target.closest('[data-close-modal="true"], button[onclick*="closeModal"]')) {
+    window.closeModal(e);
+  }
+});
 }
