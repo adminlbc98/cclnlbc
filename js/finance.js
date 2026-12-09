@@ -597,3 +597,76 @@ async function removeStudentPaymentFromFinance(paymentId) {
     console.warn('Auto-delete cicilan dari keuangan gagal:', err);
   }
 }
+// Helper otomatis mencatat/update pembayaran cicilan siswa ke Keuangan & Google Sheets
+async function syncStudentPaymentToFinance({
+  paymentId,
+  namaSiswa,
+  tanggal,
+  nominal,
+  metodeBayar,
+  catatan = ''
+}) {
+  const refTag = paymentId ? `[REF-CICILAN:${paymentId}]` : '';
+  const keterangan = `${refTag} Cicilan Siswa: ${namaSiswa}${catatan ? ' - ' + catatan : ''}`.trim();
+  const kategori = 'Pembayaran / Cicilan Siswa (Sales)';
+  const tglFix = tanggal || new Date().toISOString().slice(0, 10);
+
+  try {
+    let existing = null;
+    if (paymentId) {
+      const { data } = await sbClient
+        .from('keuangan_lpk')
+        .select('*')
+        .ilike('keterangan', `%${refTag}%`)
+        .maybeSingle();
+      existing = data;
+    }
+
+    const payload = {
+      tipe: 'Pemasukan',
+      tanggal: tglFix,
+      kategori,
+      nominal: Math.max(0, Number(nominal) || 0),
+      metode_bayar: metodeBayar || 'Cash',
+      keterangan
+    };
+
+    if (existing) {
+      const { error } = await sbClient.from('keuangan_lpk').update(payload).eq('id', existing.id);
+      if (error) throw error;
+    } else {
+      const { error } = await sbClient.from('keuangan_lpk').insert(payload);
+      if (error) throw error;
+    }
+
+    await fetchFinanceRecords();
+    await syncCellToGoogleSheet(tglFix, kategori);
+
+    if (existing && existing.tanggal !== tglFix) {
+      await syncCellToGoogleSheet(existing.tanggal, kategori);
+    }
+  } catch (err) {
+    console.warn('Auto-sync cicilan ke keuangan gagal:', err);
+  }
+}
+
+// Helper jika pembayaran cicilan dihapus atau di-nol-kan
+async function removeStudentPaymentFromFinance(paymentId) {
+  if (!paymentId) return;
+  const refTag = `[REF-CICILAN:${paymentId}]`;
+  try {
+    const { data: existing } = await sbClient
+      .from('keuangan_lpk')
+      .select('*')
+      .ilike('keterangan', `%${refTag}%`)
+      .maybeSingle();
+
+    if (existing) {
+      await sbClient.from('keuangan_lpk').delete().eq('id', existing.id);
+      await fetchFinanceRecords();
+      await syncCellToGoogleSheet(existing.tanggal, existing.kategori);
+    }
+  } catch (err) {
+    console.warn('Auto-delete cicilan dari keuangan gagal:', err);
+  }
+}
