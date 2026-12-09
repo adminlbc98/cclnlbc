@@ -115,7 +115,7 @@ function openSetPinModal(prefillId = '') {
           <i data-lucide="key-round" class="w-5 h-5 text-amber-400"></i>
           <h3 class="text-base font-bold">Buat / Ganti PIN 6 Digit</h3>
         </div>
-        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white">
+        <button type="button" data-close-modal="true" onclick="closeModal(event)" class="text-slate-400 hover:text-white transition-colors cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -134,7 +134,7 @@ function openSetPinModal(prefillId = '') {
           <input type="password" id="pin-modal-new" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 digit angka" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs tracking-widest" />
         </div>
         <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold">Batal</button>
+          <button type="button" data-close-modal="true" onclick="closeModal(event)" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-semibold cursor-pointer">Tutup</button>
           <button type="submit" id="btn-save-pin" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">Simpan PIN</button>
         </div>
       </form>
@@ -184,8 +184,12 @@ async function logout() {
 (function init() {
   render();
 })();
-function closeModal(event) {
-  if (event && event.stopPropagation) {
+
+window.closeModal = function closeModal(event) {
+  if (event && typeof event.preventDefault === 'function') {
+    event.preventDefault();
+  }
+  if (event && typeof event.stopPropagation === 'function') {
     event.stopPropagation();
   }
   const modal = document.getElementById('modal-container');
@@ -199,6 +203,12 @@ function closeModal(event) {
   } else if (window.lucide && typeof window.lucide.createIcons === 'function') {
     window.lucide.createIcons();
   }
-}
+};
 
-window.closeModal = closeModal;
+document.addEventListener('click', function (event) {
+  const modal = document.getElementById('modal-container');
+  if (!modal || modal.classList.contains('hidden')) return;
+  if (event.target.closest('[data-close-modal="true"], button[onclick*="closeModal"]')) {
+    window.closeModal(event);
+  }
+});
