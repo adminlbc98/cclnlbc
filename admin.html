@@ -18,7 +18,36 @@
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 no-print"></div>
   <div id="modal-container" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto"></div>
   <div id="admin-app" class="flex-1 flex flex-col"></div>
+  
+<script>
+    window.closeModal = function closeModal(event) {
+      if (event && typeof event.preventDefault === 'function') {
+        event.preventDefault();
+      }
+      if (event && typeof event.stopPropagation === 'function') {
+        event.stopPropagation();
+      }
+      const modal = document.getElementById('modal-container');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+        modal.innerHTML = '';
+      }
+      if (typeof refreshIconsSafe === 'function') {
+        refreshIconsSafe();
+      } else if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    };
 
+    document.addEventListener('click', function (event) {
+      const modal = document.getElementById('modal-container');
+      if (!modal || modal.classList.contains('hidden')) return;
+      if (event.target.closest('[data-close-modal="true"], button[onclick*="closeModal"]')) {
+        window.closeModal(event);
+      }
+    });
+  </script>
   <script src="js/config.js"></script>
   <script src="js/utils.js"></script>
   <script src="js/admin.js"></script>
