@@ -83,7 +83,6 @@ function getFilteredFinanceRecords() {
 function renderFinancePage() {
   const filtered = getFilteredFinanceRecords();
 
-  // Hitung total berdasarkan filter bulan (tanpa filter tipe/search agar kartu ringkasan tetap akurat untuk periode tsb)
   const periodRecords = financeState.records.filter(item =>
     financeState.filterBulan === 'ALL' || (item.tanggal || '').startsWith(financeState.filterBulan)
   );
@@ -408,6 +407,13 @@ function openFinanceModal(defaultTipe = 'Pemasukan', editId = null) {
   if (typeof refreshIconsSafe === 'function') refreshIconsSafe();
 }
 
+function updateFinanceCategoryOptions(tipe) {
+  const select = document.getElementById('fin-kategori');
+  if (!select) return;
+  const cats = FINANCE_CATEGORIES[tipe] || [];
+  select.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+}
+
 function closeFinanceModal() {
   const modal = document.getElementById('finance-modal-wrapper');
   if (modal) modal.remove();
@@ -428,6 +434,8 @@ async function saveFinanceRecord(e, editId) {
       keterangan: document.getElementById('fin-keterangan').value.trim()
     };
 
+    const prevRecord = editId ? financeState.records.find(r => String(r.id) === String(editId)) : null;
+
     if (editId) {
       const { error } = await sbClient.from('keuangan_lpk').update(payload).eq('id', editId);
       if (error) throw new Error(error.message);
@@ -435,13 +443,10 @@ async function saveFinanceRecord(e, editId) {
       const { error } = await sbClient.from('keuangan_lpk').insert(payload);
       if (error) throw new Error(error.message);
     }
-    // Ambil data lama SEBELUM fetchFinanceRecords() menimpa state
-    const prevRecord = editId ? financeState.records.find(r => String(r.id) === String(editId)) : null;
 
     await fetchFinanceRecords();
     await syncCellToGoogleSheet(payload.tanggal, payload.kategori);
 
-    // Jika saat edit tanggal atau kategorinya berubah, update juga sel yang lama
     if (prevRecord && (prevRecord.tanggal !== payload.tanggal || prevRecord.kategori !== payload.kategori)) {
       await syncCellToGoogleSheet(prevRecord.tanggal, prevRecord.kategori);
     }
@@ -523,80 +528,7 @@ function exportFinanceCSV() {
   a.click();
   URL.revokeObjectURL(url);
 }
-// Helper otomatis mencatat/update pembayaran cicilan siswa ke Keuangan & Google Sheets
-async function syncStudentPaymentToFinance({
-  paymentId,       // ID unik cicilan dari tabel pembayaran siswa (supaya kalau di-edit/hapus tidak ganda)
-  namaSiswa,       // Nama lengkap siswa
-  tanggal,         // Format YYYY-MM-DD
-  nominal,         // Angka rupiah (misal: 2500000)
-  metodeBayar,     // 'Transfer' / 'Cash' / 'QRIS'
-  catatan = ''     // Keterangan tambahan (misal: 'Cicilan ke-2')
-}) {
-  const refTag = paymentId ? `[REF-CICILAN:${paymentId}]` : '';
-  const keterangan = `${refTag} Cicilan Siswa: ${namaSiswa}${catatan ? ' - ' + catatan : ''}`.trim();
-  const kategori = 'Pembayaran / Cicilan Siswa (Sales)';
 
-  try {
-    // Cek apakah cicilan dengan paymentId ini sudah pernah masuk ke keuangan_lpk
-    let existing = null;
-    if (paymentId) {
-      const { data } = await sbClient
-        .from('keuangan_lpk')
-        .select('*')
-        .ilike('keterangan', `%${refTag}%`)
-        .maybeSingle();
-      existing = data;
-    }
-
-    const payload = {
-      tipe: 'Pemasukan',
-      tanggal,
-      kategori,
-      nominal: Math.max(0, Number(nominal) || 0),
-      metode_bayar: metodeBayar || 'Transfer',
-      keterangan
-    };
-
-    if (existing) {
-      const { error } = await sbClient.from('keuangan_lpk').update(payload).eq('id', existing.id);
-      if (error) throw error;
-    } else {
-      const { error } = await sbClient.from('keuangan_lpk').insert(payload);
-      if (error) throw error;
-    }
-
-    await fetchFinanceRecords();
-    await syncCellToGoogleSheet(tanggal, kategori);
-
-    // Jika tanggal cicilan berubah saat di-edit, update juga sel tanggal lamanya di Google Sheets
-    if (existing && existing.tanggal !== tanggal) {
-      await syncCellToGoogleSheet(existing.tanggal, kategori);
-    }
-  } catch (err) {
-    console.warn('Auto-sync cicilan ke keuangan gagal:', err);
-  }
-}
-
-// Helper jika pembayaran cicilan dihapus dari menu Penagihan
-async function removeStudentPaymentFromFinance(paymentId) {
-  if (!paymentId) return;
-  const refTag = `[REF-CICILAN:${paymentId}]`;
-  try {
-    const { data: existing } = await sbClient
-      .from('keuangan_lpk')
-      .select('*')
-      .ilike('keterangan', `%${refTag}%`)
-      .maybeSingle();
-
-    if (existing) {
-      await sbClient.from('keuangan_lpk').delete().eq('id', existing.id);
-      await fetchFinanceRecords();
-      await syncCellToGoogleSheet(existing.tanggal, existing.kategori);
-    }
-  } catch (err) {
-    console.warn('Auto-delete cicilan dari keuangan gagal:', err);
-  }
-}
 // Helper otomatis mencatat/update pembayaran cicilan siswa ke Keuangan & Google Sheets
 async function syncStudentPaymentToFinance({
   paymentId,
