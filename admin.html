@@ -57,7 +57,9 @@
   <script>
     const adminPortalState = {
       loggedIn: false,
-      view: 'menu', // 'menu' | 'billing' | 'applicants' | 'finance'
+      role: 'admin', // 'admin' | 'sensei'
+      userName: '',
+      view: 'menu', // 'menu' | 'billing' | 'applicants' | 'finance' | 'partners' | 'interview'
       applicants: [],
       applicantSearch: '',
       applicantStatusFilter: 'Semua',
@@ -149,6 +151,7 @@
         refreshIconsSafe();
         return;
       }
+
       if (adminPortalState.role === 'sensei') {
         adminPortalState.view = 'interview';
         container.innerHTML = typeof renderInterviewPage === 'function'
@@ -195,10 +198,11 @@
           ? renderFinancePage()
           : '<div class="p-6 text-sm text-red-600">File js/finance.js belum dimuat.</div>';
         refreshIconsSafe();
+        return;
       }
 
       if (adminPortalState.view === 'partners') {
-       container.innerHTML = typeof renderPartnersPage === 'function'
+        container.innerHTML = typeof renderPartnersPage === 'function'
           ? renderPartnersPage()
           : '<div class="p-6 text-sm text-red-600">File js/partners.js belum dimuat.</div>';
         refreshIconsSafe();
@@ -206,11 +210,10 @@
       }
 
       if (adminPortalState.view === 'interview') {
-      container.innerHTML = typeof renderInterviewPage === 'function'
+        container.innerHTML = typeof renderInterviewPage === 'function'
           ? renderInterviewPage()
-        : '<div class="p-6 text-sm text-red-600">File js/interview.js belum dimuat.</div>';
-      refreshIconsSafe();
-      return;
+          : '<div class="p-6 text-sm text-red-600">File js/interview.js belum dimuat.</div>';
+        refreshIconsSafe();
       }
     }
 
@@ -287,7 +290,9 @@
               <div class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700">
                 <span>Buka Laporan Keuangan</span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
-                
+              </div>
+            </button>
+
             <button type="button" onclick="openPartnersPage()" class="text-left bg-white hover:bg-indigo-50/30 border-2 border-slate-200 hover:border-indigo-500 rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-md transition-all group space-y-4 cursor-pointer">
               <div class="w-12 h-12 rounded-2xl bg-indigo-700 text-white flex items-center justify-center group-hover:scale-105 transition-transform">
                 <i data-lucide="handshake" class="w-6 h-6"></i>
@@ -303,21 +308,22 @@
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
               </div>
             </button>
+
             <button type="button" onclick="openInterviewPage()" class="text-left bg-white hover:bg-amber-50/30 border-2 border-slate-200 hover:border-amber-500 rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-md transition-all group space-y-4 cursor-pointer">
-            <div class="w-12 h-12 rounded-2xl bg-amber-600 text-white flex items-center justify-center group-hover:scale-105 transition-transform">
-            <i data-lucide="user-check" class="w-6 h-6"></i>
-        </div>
-        <div>
-        <h2 class="text-lg font-extrabold text-slate-900">Kandidat Siap Interview</h2>
-        <p class="text-xs sm:text-sm text-slate-500 mt-1">
-          List gaya Excel kandidat siap matching (Usia &amp; BMI otomatis, JFT/JLPT, SSW, SIM, dan CV Online).
-          </p>
-          </div>
-          <div class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700">
-          <span>Buka List Kandidat</span>
-          <i data-lucide="arrow-right" class="w-4 h-4"></i>
-          </div>
-          </button>
+              <div class="w-12 h-12 rounded-2xl bg-amber-600 text-white flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="user-check" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Kandidat Siap Interview</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                  List gaya Excel kandidat siap matching (Usia &amp; BMI otomatis, JFT/JLPT, SSW, SIM, dan CV Online).
+                </p>
+              </div>
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700">
+                <span>Buka List Kandidat</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </div>
+            </button>
           </div>
         </main>
       `;
@@ -1094,7 +1100,7 @@
       showToast(`Status diubah menjadi ${newStatus}`, 'success');
     }
 
-   function setAdminView(view) {
+    function setAdminView(view) {
       if (adminPortalState.role === 'sensei' && view !== 'interview') {
         adminPortalState.view = 'interview';
         renderAdminPortal();
@@ -1106,6 +1112,7 @@
       }
       renderAdminPortal();
     }
+
     async function openApplicantsPage() {
       try {
         await fetchApplicants();
@@ -1145,52 +1152,52 @@
     }
 
     async function handlePortalAdminLogin(e) {
-  e.preventDefault();
-  const btn = document.getElementById('btn-portal-admin-login');
-  if (btn) btn.disabled = true;
-  try {
-    let loginInput = document.getElementById('portal-admin-email').value.trim().toLowerCase();
-    // Jika user mengetik username saja (tanpa @), otomatis tambahkan @balicosta.local
-    const email = loginInput.includes('@') ? loginInput : `${loginInput}@balicosta.local`;
-    const password = document.getElementById('portal-admin-pass').value;
+      e.preventDefault();
+      const btn = document.getElementById('btn-portal-admin-login');
+      if (btn) btn.disabled = true;
+      try {
+        let loginInput = document.getElementById('portal-admin-email').value.trim().toLowerCase();
+        const email = loginInput.includes('@') ? loginInput : `${loginInput}@balicosta.local`;
+        const password = document.getElementById('portal-admin-pass').value;
 
-    const { data: authData, error } = await sbClient.auth.signInWithPassword({ email, password });
-    if (error) throw new Error('Username atau password salah.');
+        const { data: authData, error } = await sbClient.auth.signInWithPassword({ email, password });
+        if (error) throw new Error('Username atau password salah.');
 
-    // Cek role user di tabel admin_roles
-    const { data: roleRow } = await sbClient
-      .from('admin_roles')
-      .select('role, nama_tampilan')
-      .eq('user_id', authData.user.id)
-      .maybeSingle();
+        const { data: roleRow } = await sbClient
+          .from('admin_roles')
+          .select('role, nama_tampilan')
+          .eq('user_id', authData.user.id)
+          .maybeSingle();
 
-    const userRole = roleRow?.role || 'sensei';
-    adminPortalState.role = userRole;
-    adminPortalState.userName = roleRow?.nama_tampilan || loginInput;
-    adminPortalState.loggedIn = true;
+        const userRole = roleRow?.role === 'sensei' ? 'sensei' : 'admin';
+        adminPortalState.role = userRole;
+        adminPortalState.userName = roleRow?.nama_tampilan || loginInput;
+        adminPortalState.loggedIn = true;
 
-    if (userRole === 'sensei') {
-      await fetchInterviewCandidates();
-      adminPortalState.view = 'interview';
-      renderAdminPortal();
-      showToast(`Selamat datang, ${adminPortalState.userName}!`, 'success');
-    } else {
-      await Promise.all([fetchAllStudents(), fetchApplicants()]);
-      adminPortalState.view = 'menu';
-      state.role = 'admin';
-      renderAdminPortal();
-      showToast(`Login berhasil sebagai ${adminPortalState.userName} (Full Admin)`, 'success');
+        if (userRole === 'sensei') {
+          await fetchInterviewCandidates();
+          adminPortalState.view = 'interview';
+          renderAdminPortal();
+          showToast(`Selamat datang, ${adminPortalState.userName}!`, 'success');
+        } else {
+          await Promise.all([fetchAllStudents(), fetchApplicants()]);
+          adminPortalState.view = 'menu';
+          state.role = 'admin';
+          renderAdminPortal();
+          showToast(`Login berhasil sebagai ${adminPortalState.userName} (Full Admin)`, 'success');
+        }
+      } catch (err) {
+        showToast('Login gagal: ' + err.message, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
     }
-  } catch (err) {
-    showToast('Login gagal: ' + err.message, 'error');
-  } finally {
-    if (btn) btn.disabled = false;
-  }
-}
 
     async function portalLogout() {
       await sbClient.auth.signOut().catch(() => {});
       adminPortalState.loggedIn = false;
+      adminPortalState.role = 'admin';
+      adminPortalState.userName = '';
       adminPortalState.view = 'menu';
       state.role = null;
       renderAdminPortal();
