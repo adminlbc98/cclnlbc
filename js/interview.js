@@ -202,31 +202,26 @@ function renderInterviewPage() {
 
   return `
     <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
-            <img src="${LOGO_URL}" alt="Logo LPK Bali Costa" class="w-full h-full object-contain" />
-          </div>
-          <div>
-            <h1 class="text-base sm:text-lg font-bold tracking-tight">KANDIDAT SIAP INTERVIEW - LPK BALI COSTA</h1>
-            <p class="text-xs text-slate-300">Database Kandidat Matching SSW, Sertifikat Bahasa, BMI &amp; CV Online</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="setAdminView('menu')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-semibold border border-slate-700 cursor-pointer">
-            <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
-            Menu
-          </button>
-          <button type="button" onclick="openPartnersPage()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 cursor-pointer">
-            <i data-lucide="handshake" class="w-3.5 h-3.5 text-indigo-400"></i>
-            TSK &amp; P3MI
-          </button>
+      <div class="flex items-center gap-2">
+          ${adminPortalState.role === 'admin' ? `
+            <button type="button" onclick="setAdminView('menu')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-semibold border border-slate-700 cursor-pointer">
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+              Menu
+            </button>
+            <button type="button" onclick="openPartnersPage()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 cursor-pointer">
+              <i data-lucide="handshake" class="w-3.5 h-3.5 text-indigo-400"></i>
+              TSK &amp; P3MI
+            </button>
+          ` : `
+            <span class="px-3 py-1.5 rounded-xl bg-slate-800 text-amber-300 text-xs font-semibold border border-slate-700">
+              Mode Sensei
+            </span>
+          `}
           <button type="button" onclick="portalLogout()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 cursor-pointer">
             <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
             Keluar
           </button>
         </div>
-      </div>
     </header>
 
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
