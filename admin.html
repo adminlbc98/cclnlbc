@@ -53,6 +53,7 @@
   <script src="js/admin.js"></script>
   <script src="js/finance.js"></script>
   <script src="js/partners.js"></script>
+  <script src="js/interview.js"></script>
   <script>
     const adminPortalState = {
       loggedIn: false,
@@ -195,6 +196,14 @@
         refreshIconsSafe();
         return;
       }
+
+      if (adminPortalState.view === 'interview') {
+      container.innerHTML = typeof renderInterviewPage === 'function'
+          ? renderInterviewPage()
+        : '<div class="p-6 text-sm text-red-600">File js/interview.js belum dimuat.</div>';
+      refreshIconsSafe();
+      return;
+      }
     }
 
     function renderAdminMenuChoice() {
@@ -219,7 +228,7 @@
         </header>
 
         <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 flex items-center">
-          <div class="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div class="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             <button type="button" onclick="setAdminView('billing')" class="text-left bg-white hover:bg-amber-50/30 border-2 border-slate-200 hover:border-amber-500 rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-md transition-all group space-y-4 cursor-pointer">
               <div class="w-12 h-12 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform">
                 <i data-lucide="wallet" class="w-6 h-6"></i>
@@ -286,6 +295,21 @@
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
               </div>
             </button>
+            <button type="button" onclick="openInterviewPage()" class="text-left bg-white hover:bg-amber-50/30 border-2 border-slate-200 hover:border-amber-500 rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-md transition-all group space-y-4 cursor-pointer">
+            <div class="w-12 h-12 rounded-2xl bg-amber-600 text-white flex items-center justify-center group-hover:scale-105 transition-transform">
+            <i data-lucide="user-check" class="w-6 h-6"></i>
+        </div>
+        <div>
+        <h2 class="text-lg font-extrabold text-slate-900">Kandidat Siap Interview</h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+          List gaya Excel kandidat siap matching (Usia &amp; BMI otomatis, JFT/JLPT, SSW, SIM, dan CV Online).
+          </p>
+          </div>
+          <div class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700">
+          <span>Buka List Kandidat</span>
+          <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </div>
+          </button>
           </div>
         </main>
       `;
