@@ -52,6 +52,7 @@
   <script src="js/utils.js"></script>
   <script src="js/admin.js"></script>
   <script src="js/finance.js"></script>
+  <script src="js/partners.js"></script>
   <script>
     const adminPortalState = {
       loggedIn: false,
@@ -186,6 +187,14 @@
           : '<div class="p-6 text-sm text-red-600">File js/finance.js belum dimuat.</div>';
         refreshIconsSafe();
       }
+
+      if (adminPortalState.view === 'partners') {
+       container.innerHTML = typeof renderPartnersPage === 'function'
+          ? renderPartnersPage()
+          : '<div class="p-6 text-sm text-red-600">File js/partners.js belum dimuat.</div>';
+        refreshIconsSafe();
+        return;
+      }
     }
 
     function renderAdminMenuChoice() {
@@ -210,7 +219,7 @@
         </header>
 
         <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 flex items-center">
-          <div class="w-full grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             <button type="button" onclick="setAdminView('billing')" class="text-left bg-white hover:bg-amber-50/30 border-2 border-slate-200 hover:border-amber-500 rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-md transition-all group space-y-4 cursor-pointer">
               <div class="w-12 h-12 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform">
                 <i data-lucide="wallet" class="w-6 h-6"></i>
@@ -260,6 +269,20 @@
               </div>
               <div class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700">
                 <span>Buka Laporan Keuangan</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                
+            <button type="button" onclick="openPartnersPage()" class="text-left bg-white hover:bg-indigo-50/30 border-2 border-slate-200 hover:border-indigo-500 rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-md transition-all group space-y-4 cursor-pointer">
+              <div class="w-12 h-12 rounded-2xl bg-indigo-700 text-white flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="handshake" class="w-6 h-6"></i>
+              </div>
+              <div>
+                <h2 class="text-lg font-extrabold text-slate-900">Mitra TSK &amp; P3MI</h2>
+                <p class="text-xs sm:text-sm text-slate-500 mt-1">
+                  Kelola daftar TSK Jepang &amp; P3MI Indonesia secara terpisah lengkap dengan nomor izin, PIC, dan status MoU/PKS.
+                </p>
+              </div>
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700">
+                <span>Buka List TSK &amp; P3MI</span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
               </div>
             </button>
