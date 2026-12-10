@@ -213,25 +213,25 @@ function renderInterviewPage() {
           </div>
         </div>
         <div class="flex items-center gap-2">
-          ${adminPortalState.role === 'admin' ? `
-            <button type="button" onclick="setAdminView('menu')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-semibold border border-slate-700 cursor-pointer">
-              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
-              Menu
-            </button>
-            <button type="button" onclick="openPartnersPage()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 cursor-pointer">
-              <i data-lucide="handshake" class="w-3.5 h-3.5 text-indigo-400"></i>
-              TSK &amp; P3MI
-            </button>
-          ` : `
-            <span class="px-3 py-2 rounded-xl bg-slate-800 text-amber-300 text-xs font-semibold border border-slate-700">
-              Mode Sensei
-            </span>
-          `}
-          <button type="button" onclick="portalLogout()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 cursor-pointer">
-            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-            Keluar
-          </button>
-        </div>
+       ${adminPortalState.role === 'admin' ? `
+         <button type="button" onclick="setAdminView('menu')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-semibold border border-slate-700 cursor-pointer">
+           <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+           Menu
+         </button>
+       ` : `
+         <span class="px-3 py-2 rounded-xl bg-slate-800 text-amber-300 text-xs font-semibold border border-slate-700">
+           Mode Sensei
+         </span>
+       `}
+       <button type="button" onclick="openPartnersPage()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 cursor-pointer">
+         <i data-lucide="handshake" class="w-3.5 h-3.5 text-indigo-400"></i>
+         TSK &amp; P3MI
+       </button>
+       <button type="button" onclick="portalLogout()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 cursor-pointer">
+         <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+         Keluar
+       </button>
+     </div>
       </div>
     </header>
 
