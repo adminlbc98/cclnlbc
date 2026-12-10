@@ -149,6 +149,14 @@
         refreshIconsSafe();
         return;
       }
+      if (adminPortalState.role === 'sensei') {
+        adminPortalState.view = 'interview';
+        container.innerHTML = typeof renderInterviewPage === 'function'
+          ? renderInterviewPage()
+          : '<div class="p-6 text-sm text-red-600">File js/interview.js belum dimuat.</div>';
+        refreshIconsSafe();
+        return;
+      }
 
       if (adminPortalState.view === 'menu') {
         container.innerHTML = renderAdminMenuChoice();
@@ -1086,14 +1094,18 @@
       showToast(`Status diubah menjadi ${newStatus}`, 'success');
     }
 
-    function setAdminView(view) {
+   function setAdminView(view) {
+      if (adminPortalState.role === 'sensei' && view !== 'interview') {
+        adminPortalState.view = 'interview';
+        renderAdminPortal();
+        return;
+      }
       adminPortalState.view = view;
       if (view === 'billing') {
         state.role = 'admin';
       }
       renderAdminPortal();
     }
-
     async function openApplicantsPage() {
       try {
         await fetchApplicants();
