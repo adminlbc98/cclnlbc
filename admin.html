@@ -8,7 +8,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.tailwindcss.com"></script>
+   <script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = { darkMode: 'class' };
+  if (localStorage.getItem('lpk_admin_theme') === 'dark') {
+    document.documentElement.classList.add('dark');
+  }
+</script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
@@ -16,6 +22,10 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 no-print"></div>
+  <button type="button" onclick="toggleAdminTheme()" class="fixed bottom-4 left-4 z-50 no-print inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 border border-slate-700 dark:border-amber-400 shadow-lg text-xs font-bold hover:scale-105 transition-transform cursor-pointer">
+  <i id="theme-toggle-icon" data-lucide="moon" class="w-3.5 h-3.5"></i>
+  <span id="theme-toggle-label">Dark Mode</span>
+</button>
   <div id="modal-container" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto"></div>
   <div id="admin-app" class="flex-1 flex flex-col"></div>
   
@@ -80,7 +90,21 @@
         window.lucide.createIcons();
       }
     }
+    function toggleAdminTheme() {
+  const root = document.documentElement;
+  const isDark = root.classList.toggle('dark');
+  localStorage.setItem('lpk_admin_theme', isDark ? 'dark' : 'light');
+  updateThemeFloatingBtn();
+  refreshIconsSafe();
+}
 
+function updateThemeFloatingBtn() {
+  const isDark = document.documentElement.classList.contains('dark');
+  const labelEl = document.getElementById('theme-toggle-label');
+  const iconEl = document.getElementById('theme-toggle-icon');
+  if (labelEl) labelEl.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+  if (iconEl) iconEl.setAttribute('data-lucide', isDark ? 'sun' : 'moon');
+}
     function formatWaLink(rawPhone, namaLengkap = '') {
       let digits = String(rawPhone || '').replace(/\D/g, '');
       if (digits.startsWith('0')) {
@@ -1219,6 +1243,7 @@
     window.logout = portalLogout;
 
     renderAdminPortal();
+    updateThemeFloatingBtn();
   </script>
 </body>
 </html>
