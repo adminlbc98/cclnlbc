@@ -13,6 +13,41 @@ const interviewState = {
   tempCvFile: null
 };
 
+const NAMA_BULAN_ID = [
+  'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+  'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+];
+
+// Format nilai bulan_ready ('YYYY-MM' -> 'Januari 2027', tetap dukung teks lama)
+function formatBulanReadyDisplay(val) {
+  if (!val) return '-';
+  const str = String(val).trim();
+  const match = /^(\d{4})-(\d{2})$/.exec(str);
+  if (match) {
+    const year = match[1];
+    const monthIdx = parseInt(match[2], 10) - 1;
+    if (monthIdx >= 0 && monthIdx < 12) {
+      return `${NAMA_BULAN_ID[monthIdx]} ${year}`;
+    }
+  }
+  return str;
+}
+
+// Konversi teks bulan lama ('Januari 2027') ke '2027-01' untuk value <input type="month">
+function toMonthInputValue(val) {
+  if (!val) return '';
+  const str = String(val).trim();
+  if (/^\d{4}-\d{2}$/.test(str)) return str;
+  const parts = str.split(/\s+/);
+  if (parts.length === 2) {
+    const mIdx = NAMA_BULAN_ID.findIndex(b => b.toLowerCase() === parts[0].toLowerCase());
+    if (mIdx !== -1 && /^\d{4}$/.test(parts[1])) {
+      return `${parts[1]}-${String(mIdx + 1).padStart(2, '0')}`;
+    }
+  }
+  return '';
+}
+
 // Hitung usia otomatis dari tanggal lahir (YYYY-MM-DD)
 function calculateAgeFromDob(dobStr) {
   if (!dobStr) return '-';
@@ -27,7 +62,7 @@ function calculateAgeFromDob(dobStr) {
   return age >= 0 ? age : 0;
 }
 
-// Hitung BMI otomatis & kategori standar Asia-Pasifik / WHO
+// Hitung BMI otomatis & kategori standar
 function calculateBmiData(tbCm, bbKg) {
   const tb = Number(tbCm);
   const bb = Number(bbKg);
@@ -62,6 +97,19 @@ function getDisplaySsw(c) {
     return `Lainnya (${c.bidang_ssw_lainnya})`;
   }
   return c.bidang_ssw || '-';
+}
+
+function getStatusSiswaBadge(status) {
+  if (status === 'Lulus / Naitei') {
+    return 'bg-emerald-100 text-emerald-800 border-emerald-300';
+  }
+  if (status === 'Proses Interview') {
+    return 'bg-amber-100 text-amber-800 border-amber-300';
+  }
+  if (status === 'Kelas Kaiwa/Belum Cukup') {
+    return 'bg-purple-100 text-purple-800 border-purple-300';
+  }
+  return 'bg-sky-100 text-sky-800 border-sky-300';
 }
 
 async function fetchInterviewCandidates() {
@@ -128,10 +176,11 @@ function getFilteredCandidates() {
     const matchSsw = interviewState.filterSsw === 'Semua' || c.bidang_ssw === interviewState.filterSsw;
     const matchBahasa = interviewState.filterBahasa === 'Semua' || c.sertifikat_bahasa === interviewState.filterBahasa;
     const matchStatus = interviewState.filterStatus === 'Semua' || c.status_interview === interviewState.filterStatus;
+    const bulanText = formatBulanReadyDisplay(c.bulan_ready).toLowerCase();
     const matchQuery = !q ||
       (c.nama_lengkap || '').toLowerCase().includes(q) ||
       (c.domisili || '').toLowerCase().includes(q) ||
-      (c.bulan_ready || '').toLowerCase().includes(q) ||
+      bulanText.includes(q) ||
       (c.bidang_ssw || '').toLowerCase().includes(q) ||
       (c.bidang_ssw_lainnya || '').toLowerCase().includes(q) ||
       (c.keterangan || '').toLowerCase().includes(q);
@@ -150,7 +199,7 @@ function exportCandidatesToCsv() {
     'No', 'Nama Lengkap', 'Tanggal Lahir', 'Usia (Th)', 'Gender',
     'Tinggi (cm)', 'Berat (kg)', 'BMI', 'Kategori BMI',
     'Sertifikat Bahasa', 'Bidang SSW', 'SIM Mobil', 'Paspor',
-    'Pernikahan', 'Tato', 'Pengalaman', 'Domisili', 'Bulan Ready', 'Status', 'Keterangan'
+    'Pernikahan', 'Pengalaman', 'Domisili', 'Bulan Ready', 'Status Siswa', 'Keterangan'
   ];
 
   const csvLines = [headers.join(',')];
@@ -172,10 +221,9 @@ function exportCandidatesToCsv() {
       c.sim_mobil,
       c.status_paspor,
       c.status_pernikahan,
-      c.punya_tato,
       c.pengalaman_kerja,
       c.domisili,
-      c.bulan_ready,
+      formatBulanReadyDisplay(c.bulan_ready),
       c.status_interview,
       c.keterangan
     ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`);
@@ -201,7 +249,7 @@ function renderInterviewPage() {
     : null;
 
   return `
-   <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <div class="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
@@ -213,25 +261,25 @@ function renderInterviewPage() {
           </div>
         </div>
         <div class="flex items-center gap-2">
-       ${adminPortalState.role === 'admin' ? `
-         <button type="button" onclick="setAdminView('menu')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-semibold border border-slate-700 cursor-pointer">
-           <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
-           Menu
-         </button>
-       ` : `
-         <span class="px-3 py-2 rounded-xl bg-slate-800 text-amber-300 text-xs font-semibold border border-slate-700">
-           Mode Sensei
-         </span>
-       `}
-       <button type="button" onclick="openPartnersPage()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 cursor-pointer">
-         <i data-lucide="handshake" class="w-3.5 h-3.5 text-indigo-400"></i>
-         TSK &amp; P3MI
-       </button>
-       <button type="button" onclick="portalLogout()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 cursor-pointer">
-         <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-         Keluar
-       </button>
-     </div>
+          ${adminPortalState.role === 'admin' ? `
+            <button type="button" onclick="setAdminView('menu')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-semibold border border-slate-700 cursor-pointer">
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+              Menu
+            </button>
+          ` : `
+            <span class="px-3 py-2 rounded-xl bg-slate-800 text-amber-300 text-xs font-semibold border border-slate-700">
+              Mode Sensei
+            </span>
+          `}
+          <button type="button" onclick="openPartnersPage()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 cursor-pointer">
+            <i data-lucide="handshake" class="w-3.5 h-3.5 text-indigo-400"></i>
+            TSK &amp; P3MI
+          </button>
+          <button type="button" onclick="portalLogout()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 cursor-pointer">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            Keluar
+          </button>
+        </div>
       </div>
     </header>
 
@@ -299,8 +347,9 @@ function renderCandidateExcelTableView() {
           </select>
 
           <select onchange="handleInterviewFilter('status', this.value)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700">
-            <option value="Semua" ${interviewState.filterStatus === 'Semua' ? 'selected' : ''}>Semua Status Interview</option>
+            <option value="Semua" ${interviewState.filterStatus === 'Semua' ? 'selected' : ''}>Semua Status Siswa</option>
             <option value="Ready" ${interviewState.filterStatus === 'Ready' ? 'selected' : ''}>Ready</option>
+            <option value="Kelas Kaiwa/Belum Cukup" ${interviewState.filterStatus === 'Kelas Kaiwa/Belum Cukup' ? 'selected' : ''}>Kelas Kaiwa/Belum Cukup</option>
             <option value="Proses Interview" ${interviewState.filterStatus === 'Proses Interview' ? 'selected' : ''}>Proses Interview</option>
             <option value="Lulus / Naitei" ${interviewState.filterStatus === 'Lulus / Naitei' ? 'selected' : ''}>Lulus / Naitei</option>
           </select>
@@ -327,7 +376,7 @@ function renderCandidateExcelTableView() {
                 <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold">Paspor</th>
                 <th class="border border-slate-700 px-3 py-2.5 font-bold">Bulan Ready</th>
                 <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold">CV</th>
-                <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold">Status</th>
+                <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold">Status Siswa</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-200">
@@ -340,11 +389,8 @@ function renderCandidateExcelTableView() {
               ` : filtered.map((c, idx) => {
                 const usia = calculateAgeFromDob(c.tanggal_lahir);
                 const bmi = calculateBmiData(c.tinggi_badan, c.berat_badan);
-                const statusBadge = c.status_interview === 'Lulus / Naitei'
-                  ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-                  : c.status_interview === 'Proses Interview'
-                    ? 'bg-amber-100 text-amber-800 border-amber-300'
-                    : 'bg-sky-100 text-sky-800 border-sky-300';
+                const statusBadge = getStatusSiswaBadge(c.status_interview);
+                const isSimAda = c.sim_mobil && c.sim_mobil !== 'Tidak Ada';
 
                 return `
                   <tr onclick="openCandidateDetail('${c.id}')" class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} hover:bg-amber-50/80 transition-colors cursor-pointer">
@@ -371,10 +417,10 @@ function renderCandidateExcelTableView() {
                     <td class="border border-slate-200 px-3 py-2 font-bold text-indigo-800">${escapeHtml(c.sertifikat_bahasa)}</td>
                     <td class="border border-slate-200 px-3 py-2 font-semibold text-slate-800">${escapeHtml(getDisplaySsw(c))}</td>
                     <td class="border border-slate-200 px-2.5 py-2 text-center">
-                      <span class="font-semibold ${c.sim_mobil !== 'Tidak Ada' ? 'text-emerald-700' : 'text-slate-400'}">${escapeHtml(c.sim_mobil)}</span>
+                      <span class="font-semibold ${isSimAda ? 'text-emerald-700' : 'text-slate-400'}">${isSimAda ? 'Ada' : 'Tidak Ada'}</span>
                     </td>
                     <td class="border border-slate-200 px-2.5 py-2 text-center text-slate-700">${escapeHtml(c.status_paspor || '-')}</td>
-                    <td class="border border-slate-200 px-3 py-2 font-bold text-amber-800">${escapeHtml(c.bulan_ready)}</td>
+                    <td class="border border-slate-200 px-3 py-2 font-bold text-amber-800">${escapeHtml(formatBulanReadyDisplay(c.bulan_ready))}</td>
                     <td class="border border-slate-200 px-2.5 py-2 text-center">
                       ${c.cv_url ? `
                         <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
@@ -404,6 +450,7 @@ function renderCandidateExcelTableView() {
 function renderCandidateDetailView(c) {
   const usia = calculateAgeFromDob(c.tanggal_lahir);
   const bmi = calculateBmiData(c.tinggi_badan, c.berat_badan);
+  const isSimAda = c.sim_mobil && c.sim_mobil !== 'Tidak Ada';
 
   return `
     <div class="space-y-4">
@@ -416,9 +463,10 @@ function renderCandidateDetailView(c) {
 
         <div class="flex flex-wrap items-center gap-2">
           <select onchange="updateCandidateInterviewStatus('${c.id}', this.value)" class="px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-bold text-slate-800">
-            <option value="Ready" ${c.status_interview === 'Ready' ? 'selected' : ''}>Status: Ready</option>
-            <option value="Proses Interview" ${c.status_interview === 'Proses Interview' ? 'selected' : ''}>Status: Proses Interview</option>
-            <option value="Lulus / Naitei" ${c.status_interview === 'Lulus / Naitei' ? 'selected' : ''}>Status: Lulus / Naitei</option>
+            <option value="Ready" ${c.status_interview === 'Ready' ? 'selected' : ''}>Status Siswa: Ready</option>
+            <option value="Kelas Kaiwa/Belum Cukup" ${c.status_interview === 'Kelas Kaiwa/Belum Cukup' ? 'selected' : ''}>Status Siswa: Kelas Kaiwa/Belum Cukup</option>
+            <option value="Proses Interview" ${c.status_interview === 'Proses Interview' ? 'selected' : ''}>Status Siswa: Proses Interview</option>
+            <option value="Lulus / Naitei" ${c.status_interview === 'Lulus / Naitei' ? 'selected' : ''}>Status Siswa: Lulus / Naitei</option>
           </select>
 
           <button type="button" onclick="openCandidateFormModal('${c.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs cursor-pointer">
@@ -454,7 +502,7 @@ function renderCandidateDetailView(c) {
             <div class="flex flex-wrap items-center gap-2">
               <span class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-900 text-xs font-extrabold">${escapeHtml(c.sertifikat_bahasa)}</span>
               <span class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 text-xs font-extrabold">${escapeHtml(getDisplaySsw(c))}</span>
-              <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">Ready: ${escapeHtml(c.bulan_ready)}</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-xs font-extrabold">Ready: ${escapeHtml(formatBulanReadyDisplay(c.bulan_ready))}</span>
             </div>
             <h2 class="text-2xl font-extrabold text-slate-900 mt-2">${escapeHtml(c.nama_lengkap)}</h2>
             <p class="text-xs sm:text-sm text-slate-600 mt-0.5">
@@ -495,10 +543,9 @@ function renderCandidateDetailView(c) {
             { label: 'Jenis Kelamin', value: escapeHtml(c.gender) },
             { label: 'Tinggi / Berat Badan', value: `${c.tinggi_badan} cm / ${c.berat_badan} kg` },
             { label: 'Perhitungan BMI Otomatis', value: `<span class="px-2 py-0.5 rounded-md border font-bold ${bmi.badgeClass}">${bmi.value} &mdash; ${bmi.category}</span>` },
-            { label: 'SIM Mobil', value: escapeHtml(c.sim_mobil) },
+            { label: 'SIM Mobil', value: isSimAda ? 'Ada' : 'Tidak Ada' },
             { label: 'Status Paspor', value: escapeHtml(c.status_paspor || '-') },
-            { label: 'Status Pernikahan', value: escapeHtml(c.status_pernikahan || '-') },
-            { label: 'Status Tato / Tindik', value: escapeHtml(c.punya_tato || '-') }
+            { label: 'Status Pernikahan', value: escapeHtml(c.status_pernikahan || '-'), fullWidth: true }
           ]
         })}
 
@@ -510,9 +557,10 @@ function renderCandidateDetailView(c) {
           rows: [
             { label: 'Sertifikat Bahasa Jepang', value: escapeHtml(c.sertifikat_bahasa) },
             { label: 'Bidang SSW', value: escapeHtml(getDisplaySsw(c)) },
-            { label: 'Bulan Ready Interview', value: escapeHtml(c.bulan_ready) },
+            { label: 'Bulan Ready Interview', value: escapeHtml(formatBulanReadyDisplay(c.bulan_ready)) },
+            { label: 'Status Siswa', value: escapeHtml(c.status_interview) },
             { label: 'Pengalaman Kerja / Magang', value: escapeHtml(c.pengalaman_kerja || '-') },
-            { label: 'Domisili / Asal Daerah', value: escapeHtml(c.domisili || '-'), fullWidth: true },
+            { label: 'Domisili / Asal Daerah', value: escapeHtml(c.domisili || '-') },
             { label: 'Keterangan Tambahan', value: escapeHtml(c.keterangan || '-'), fullWidth: true }
           ]
         })}
@@ -641,6 +689,9 @@ function openCandidateFormModal(id = null) {
   interviewState.tempPhotoBlob = null;
   interviewState.tempCvFile = null;
 
+  const isSimAda = c?.sim_mobil && c.sim_mobil !== 'Tidak Ada';
+  const monthInputVal = toMonthInputValue(c?.bulan_ready);
+
   const modal = document.getElementById('modal-container');
   modal.classList.remove('hidden');
   modal.classList.add('flex');
@@ -727,16 +778,14 @@ function openCandidateFormModal(id = null) {
           <div>
             <label class="block font-semibold text-slate-600 mb-1">SIM Mobil *</label>
             <select id="cand-sim" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
-              <option value="Tidak Ada" ${(c?.sim_mobil || 'Tidak Ada') === 'Tidak Ada' ? 'selected' : ''}>Tidak Ada</option>
-              <option value="SIM A (Manual)" ${c?.sim_mobil === 'SIM A (Manual)' ? 'selected' : ''}>SIM A (Manual)</option>
-              <option value="SIM A (Matic)" ${c?.sim_mobil === 'SIM A (Matic)' ? 'selected' : ''}>SIM A (Matic)</option>
-              <option value="SIM B1 / B2" ${c?.sim_mobil === 'SIM B1 / B2' ? 'selected' : ''}>SIM B1 / B2</option>
+              <option value="Tidak Ada" ${!isSimAda ? 'selected' : ''}>Tidak Ada</option>
+              <option value="Ada" ${isSimAda ? 'selected' : ''}>Ada</option>
             </select>
           </div>
 
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Bulan Ready Untuk Interview *</label>
-            <input type="text" id="cand-ready" required value="${escapeHtml(c?.bulan_ready || '')}" placeholder="Contoh: Januari 2027 / Segera" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+            <input type="month" id="cand-ready" required value="${escapeHtml(monthInputVal)}" onclick="this.showPicker && this.showPicker()" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl cursor-pointer" />
           </div>
 
           <div>
@@ -749,9 +798,10 @@ function openCandidateFormModal(id = null) {
           </div>
 
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Status Interview</label>
+            <label class="block font-semibold text-slate-600 mb-1">Status Siswa *</label>
             <select id="cand-status" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
               <option value="Ready" ${(c?.status_interview || 'Ready') === 'Ready' ? 'selected' : ''}>Ready</option>
+              <option value="Kelas Kaiwa/Belum Cukup" ${c?.status_interview === 'Kelas Kaiwa/Belum Cukup' ? 'selected' : ''}>Kelas Kaiwa/Belum Cukup</option>
               <option value="Proses Interview" ${c?.status_interview === 'Proses Interview' ? 'selected' : ''}>Proses Interview</option>
               <option value="Lulus / Naitei" ${c?.status_interview === 'Lulus / Naitei' ? 'selected' : ''}>Lulus / Naitei</option>
             </select>
@@ -766,23 +816,16 @@ function openCandidateFormModal(id = null) {
           </div>
 
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Status Tato / Tindik</label>
-            <select id="cand-tato" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
-              <option value="Tidak Ada" ${(c?.punya_tato || 'Tidak Ada') === 'Tidak Ada' ? 'selected' : ''}>Tidak Ada</option>
-              <option value="Ada (Tertutup)" ${c?.punya_tato === 'Ada (Tertutup)' ? 'selected' : ''}>Ada (Tertutup)</option>
-            </select>
-          </div>
-
-          <div>
             <label class="block font-semibold text-slate-600 mb-1">Pengalaman Kerja / Magang</label>
             <select id="cand-pengalaman" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
               <option value="Fresh / Pemula" ${(c?.pengalaman_kerja || 'Fresh / Pemula') === 'Fresh / Pemula' ? 'selected' : ''}>Fresh / Pemula</option>
               <option value="Ex-Kenshusei / Magang Jepang" ${c?.pengalaman_kerja === 'Ex-Kenshusei / Magang Jepang' ? 'selected' : ''}>Ex-Kenshusei / Magang Jepang</option>
+              <option value="Pengalaman Kerja Luar Negeri" ${c?.pengalaman_kerja === 'Pengalaman Kerja Luar Negeri' ? 'selected' : ''}>Pengalaman Kerja Luar Negeri</option>
               <option value="Pengalaman Kerja Lokal" ${c?.pengalaman_kerja === 'Pengalaman Kerja Lokal' ? 'selected' : ''}>Pengalaman Kerja Lokal</option>
             </select>
           </div>
 
-          <div>
+          <div class="sm:col-span-2">
             <label class="block font-semibold text-slate-600 mb-1">Domisili / Asal Daerah</label>
             <input type="text" id="cand-domisili" value="${escapeHtml(c?.domisili || '')}" placeholder="Contoh: Badung, Bali" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
           </div>
@@ -848,6 +891,8 @@ async function handleSaveCandidateForm(e, id) {
     }
 
     const sswVal = document.getElementById('cand-ssw').value;
+    const rawMonth = document.getElementById('cand-ready').value.trim();
+
     const payload = {
       foto_url: fotoUrl,
       cv_url: cvUrl,
@@ -861,11 +906,10 @@ async function handleSaveCandidateForm(e, id) {
       bidang_ssw: sswVal,
       bidang_ssw_lainnya: sswVal === 'Lainnya' ? document.getElementById('cand-ssw-lainnya').value.trim() : '',
       sim_mobil: document.getElementById('cand-sim').value,
-      bulan_ready: document.getElementById('cand-ready').value.trim(),
+      bulan_ready: formatBulanReadyDisplay(rawMonth),
       status_paspor: document.getElementById('cand-paspor').value,
       status_interview: document.getElementById('cand-status').value,
       status_pernikahan: document.getElementById('cand-nikah').value,
-      punya_tato: document.getElementById('cand-tato').value,
       pengalaman_kerja: document.getElementById('cand-pengalaman').value,
       domisili: document.getElementById('cand-domisili').value.trim(),
       keterangan: document.getElementById('cand-ket').value.trim()
@@ -898,12 +942,12 @@ async function updateCandidateInterviewStatus(id, newStatus) {
     .eq('id', id);
 
   if (error) {
-    showToast('Gagal mengubah status: ' + error.message, 'error');
+    showToast('Gagal mengubah status siswa: ' + error.message, 'error');
     return;
   }
   await fetchInterviewCandidates();
   renderAdminPortal();
-  showToast(`Status kandidat diubah menjadi ${newStatus}`, 'success');
+  showToast(`Status siswa diubah menjadi ${newStatus}`, 'success');
 }
 
 async function handleDeleteCandidate(id, nama) {
