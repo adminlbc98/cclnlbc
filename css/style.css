@@ -55,6 +55,106 @@ body {
     overflow: hidden !important;
   }
 
+  /* =========================================================
+   GLOBAL DARK MODE OVERRIDES - ADMIN PORTAL LPK BALI COSTA
+   ========================================================= */
+html.dark body {
+  background-color: #020617 !important; /* slate-950 */
+  color: #e2e8f0 !important; /* slate-200 */
+}
+
+/* Permukaan Kartu & Kontainer Putih -> Dark Slate */
+html.dark .bg-white {
+  background-color: #0f172a !important; /* slate-900 */
+  color: #f1f5f9 !important;
+}
+
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-100 {
+  background-color: #1e293b !important; /* slate-800 */
+  color: #e2e8f0 !important;
+}
+
+/* Aksentuasi Header Kartu Kategori */
+html.dark .bg-sky-50\/90 { background-color: rgba(12, 74, 110, 0.35) !important; }
+html.dark .bg-indigo-50\/90 { background-color: rgba(49, 46, 129, 0.35) !important; }
+html.dark .bg-amber-50\/90,
+html.dark .bg-amber-50\/40 { background-color: rgba(120, 53, 15, 0.3) !important; }
+html.dark .bg-emerald-50\/90 { background-color: rgba(6, 78, 59, 0.35) !important; }
+
+/* Warna Teks Gelap -> Terang */
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #f8fafc !important; /* slate-50 */
+}
+
+html.dark .text-slate-700,
+html.dark .text-slate-600 {
+  color: #cbd5e1 !important; /* slate-300 */
+}
+
+html.dark .text-slate-500 {
+  color: #94a3b8 !important; /* slate-400 */
+}
+
+html.dark .text-indigo-800 { color: #a5b4fc !important; }
+html.dark .text-amber-800,
+html.dark .text-amber-700 { color: #fcd34d !important; }
+html.dark .text-emerald-700 { color: #6ee7b7 !important; }
+html.dark .text-sky-700 { color: #7dd3fc !important; }
+
+/* Garis Border */
+html.dark .border-slate-100,
+html.dark .border-slate-200,
+html.dark .border-slate-200\/80,
+html.dark .border-slate-300 {
+  border-color: #334155 !important; /* slate-700 */
+}
+
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #334155 !important;
+}
+
+/* Input, Select, Textarea */
+html.dark input:not([type="file"]),
+html.dark select,
+html.dark textarea {
+  background-color: #1e293b !important;
+  border-color: #475569 !important;
+  color: #f8fafc !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Efek Hover Baris Tabel & Kartu */
+html.dark tr:hover {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+}
+
+html.dark button.hover\:bg-slate-50:hover {
+  background-color: #1e293b !important;
+}
+
+/* Paksa Light Mode saat Print Kwitansi / Dokumen */
+@media print {
+  html.dark body,
+  html.dark .bg-white {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+  }
+  html.dark .text-slate-900,
+  html.dark .text-slate-800,
+  html.dark .text-slate-700,
+  html.dark .text-slate-600 {
+    color: #0f172a !important;
+  }
+}
+
   .no-print {
     display: none !important;
   }
