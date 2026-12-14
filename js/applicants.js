@@ -119,7 +119,11 @@ function openPsikotesResultModal(applicantId) {
           <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Laporan Hasil Psikotes &amp; IQ (Rahasia Admin)</span>
           <h3 class="text-base font-extrabold">${escapeHtml(a.nama_lengkap)} &bull; ${escapeHtml(a.bidang_tg || a.program_diminati || '-')}</h3>
         </div>
-        <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2">
+          <button type="button" onclick="resetApplicantPsikotes('${a.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-extrabold cursor-pointer" title="Reset hasil tes agar peserta bisa tes ulang">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            Izinkan Tes Ulang
+          </button>
           <button type="button" onclick="printPsikotesReportA4('${a.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold cursor-pointer">
             <i data-lucide="printer" class="w-3.5 h-3.5"></i>
             Print Laporan A4
@@ -407,6 +411,35 @@ async function quickUpdateApplicantSelection(applicantId, field, rawValue, reren
   if (rerenderAfter) renderAdminPortal();
 }
 
+async function resetApplicantPsikotes(applicantId) {
+  const a = adminPortalState.applicants.find(x => x.id === applicantId);
+  if (!a) return;
+
+  const yakin = confirm(
+    `Izinkan "${a.nama_lengkap}" (${a.no_hp_wa}) untuk mengikuti Tes IQ & Psikotes ulang?\n\n` +
+    `Hasil tes sebelumnya (${a.hasil_tes_iq || 'Belum ada'}) akan di-reset agar nomor HP ini bisa masuk ke halaman tes lagi.`
+  );
+  if (!yakin) return;
+
+  try {
+    const { error } = await sbClient
+      .from('pendaftar')
+      .update({
+        psikotes_detail: null,
+        hasil_tes_iq: ''
+      })
+      .eq('id', applicantId);
+
+    if (error) throw new Error(error.message);
+
+    await fetchApplicants();
+    closeModal();
+    renderAdminPortal();
+    showToast(`Akses tes ulang untuk ${a.nama_lengkap} berhasil dibuka!`, 'success');
+  } catch (err) {
+    showToast('Gagal mereset tes psikotes: ' + err.message, 'error');
+  }
+}
 // Hitung usia dari string tempat_tgl_lahir
 function extractApplicantAge(ttlStr) {
   if (!ttlStr) return '-';
@@ -1095,11 +1128,15 @@ function renderApplicantDetail(a) {
           Kembali ke List Pendaftar
         </button>
 
-        <div class="flex flex-wrap items-center gap-2">
+       <div class="flex flex-wrap items-center gap-2">
           ${a.psikotes_detail ? `
             <button type="button" onclick="openPsikotesResultModal('${a.id}')" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer">
               <i data-lucide="file-check-2" class="w-4 h-4"></i>
               Lihat Hasil Psikotes Lengkap
+            </button>
+            <button type="button" onclick="resetApplicantPsikotes('${a.id}')" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+              Izinkan Tes Ulang
             </button>
           ` : ''}
           <button type="button" onclick="printApplicantFormA4('${a.id}')" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs cursor-pointer">
