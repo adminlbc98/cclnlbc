@@ -50,17 +50,27 @@
       if (favEl) favEl.href = LOGO_URL;
     }
 
-    const QUIZ_DURATION_SECONDS = 60 * 60; // 60 menit untuk 80 soal
+    const QUIZ_DURATION_SECONDS = 60 * 60; // 60 menit untuk 80 soal pilihan ganda
+    const KRAEPELIN_DURATION_SECONDS = 120; // 2 menit (120 detik) tes penjumlahan cepat
 
     const psiState = {
-      step: 'login', // 'login' | 'quiz' | 'result'
+      step: 'login', // 'login' | 'quiz' | 'kraepelin_intro' | 'kraepelin_run' | 'result'
       applicant: null,
       questions: [],
       currentIndex: 0,
       answers: {},
       secondsLeft: QUIZ_DURATION_SECONDS,
       timerHandle: null,
-      submittedAt: null
+      // State khusus Tes Kraepelin (Penjumlahan Cepat)
+      kraeSecondsLeft: KRAEPELIN_DURATION_SECONDS,
+      kraeTimerHandle: null,
+      kraeA: 7,
+      kraeB: 2,
+      kraeTotal: 0,
+      kraeCorrect: 0,
+      kraeWrong: 0,
+      kraeHistory: [],
+      isSubmitting: false
     };
 
     function escapeHtml(val) {
@@ -84,20 +94,16 @@
 
       if (psiState.step === 'login') {
         container.innerHTML = renderLoginStep();
-        refreshIcons();
-        return;
-      }
-
-      if (psiState.step === 'quiz') {
+      } else if (psiState.step === 'quiz') {
         container.innerHTML = renderQuizStep();
-        refreshIcons();
-        return;
-      }
-
-      if (psiState.step === 'result') {
+      } else if (psiState.step === 'kraepelin_intro') {
+        container.innerHTML = renderKraepelinIntroStep();
+      } else if (psiState.step === 'kraepelin_run') {
+        container.innerHTML = renderKraepelinRunStep();
+      } else if (psiState.step === 'result') {
         container.innerHTML = renderSubmittedConfirmationStep();
-        refreshIcons();
       }
+      refreshIcons();
     }
 
     function renderLoginStep() {
@@ -107,7 +113,7 @@
             <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold uppercase tracking-wider mb-2">
               Tahap Seleksi Awal CPMI / TG
             </span>
-            <h2 class="text-xl font-extrabold">Tes IQ, Ketelitian Kanji &amp; Pemetaan Minat Kerja</h2>
+            <h2 class="text-xl font-extrabold">Tes IQ, Ketelitian Kanji &amp; Kecepatan Kerja</h2>
             <p class="text-xs text-slate-300 mt-1">
               Masukkan Nomor HP / WhatsApp yang Anda gunakan saat mengisi formulir pendaftaran online.
             </p>
@@ -120,11 +126,11 @@
             </div>
 
             <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1.5">
-              <p class="font-extrabold">Petunjuk Pengerjaan:</p>
+              <p class="font-extrabold">Petunjuk Pengerjaan (2 Sesi):</p>
               <ul class="list-disc pl-4 space-y-1">
-                <li>Total <strong>80 soal</strong> (Logika IQ, Ketelitian Visual &amp; Kanji Kembar, Sikap Kerja Jepang, dan Minat Bidang).</li>
-                <li>Waktu pengerjaan <strong>60 menit</strong>. Pilihan jawaban diacak otomatis untuk setiap peserta.</li>
-                <li>Dilarang menggunakan kalkulator. Kerjakan dengan jujur dan teliti.</li>
+                <li><strong>Sesi 1 (60 Menit):</strong> 80 soal Logika IQ, Ketelitian Visual &amp; Kanji Kembar, Sikap Kerja Jepang, dan Minat Bidang.</li>
+                <li><strong>Sesi 2 (2 Menit):</strong> Tes Kecepatan &amp; Ketelitian Penjumlahan Angka (Kraepelin).</li>
+                <li>Dilarang menggunakan kalkulator. Kerjakan dengan fokus dan jujur.</li>
               </ul>
             </div>
 
@@ -201,7 +207,7 @@
         }
         if (psiState.secondsLeft <= 0) {
           clearInterval(psiState.timerHandle);
-          submitPsikotesResult(true);
+          proceedToKraepelinIntro(true);
         }
       }, 1000);
     }
@@ -225,7 +231,7 @@
         <div class="space-y-4">
           <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2 shadow-xs">
             <div>
-              <p class="text-[11px] font-bold uppercase text-slate-400">Peserta Seleksi</p>
+              <p class="text-[11px] font-bold uppercase text-slate-400">Sesi 1 dari 2 &bull; Peserta Seleksi</p>
               <p class="text-sm font-extrabold text-slate-900">${escapeHtml(psiState.applicant.nama_lengkap)}</p>
             </div>
             <div class="text-right">
@@ -293,11 +299,10 @@
               ` : `
                 <button
                   type="button"
-                  id="btn-submit-quiz"
-                  onclick="submitPsikotesResult(false)"
-                  class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md cursor-pointer"
+                  onclick="proceedToKraepelinIntro(false)"
+                  class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-extrabold shadow-md cursor-pointer"
                 >
-                  Konfirmasi &amp; Selesai Tes
+                  Lanjut ke Sesi 2 (Tes Hitung Cepat) &rarr;
                 </button>
               `}
             </div>
@@ -347,6 +352,199 @@
       renderPsikotes();
     }
 
+    // =========================================================
+    // SESI 2: TES KECEPATAN & KETELITIAN PENJUMLAHAN (KRAEPELIN)
+    // =========================================================
+    function proceedToKraepelinIntro(isAutoTimeout = false) {
+      if (!isAutoTimeout) {
+        const unanswered = psiState.questions.length - Object.keys(psiState.answers).length;
+        const msg = unanswered > 0
+          ? `Masih ada ${unanswered} soal belum dijawab di Sesi 1. Lanjut ke Sesi 2 (Tes Hitung Cepat 2 Menit)? Anda tidak bisa kembali ke Sesi 1 setelah ini.`
+          : 'Sesi 1 selesai! Lanjut ke Sesi 2 (Tes Kecepatan & Ketelitian Hitung 2 Menit)?';
+        if (!confirm(msg)) return;
+      }
+
+      if (psiState.timerHandle) clearInterval(psiState.timerHandle);
+      const badge = document.getElementById('timer-badge');
+      if (badge) badge.classList.add('hidden');
+
+      psiState.step = 'kraepelin_intro';
+      renderPsikotes();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderKraepelinIntroStep() {
+      return `
+        <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-slate-900 text-white px-6 py-6">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold uppercase tracking-wider mb-2">
+              Sesi 2 dari 2 &bull; Durasi 2 Menit
+            </span>
+            <h2 class="text-xl font-extrabold">Tes Kecepatan &amp; Ketelitian Penjumlahan (Kraepelin)</h2>
+            <p class="text-xs text-slate-300 mt-1">
+              Tes ini meminta Anda melakukan penjumlahan sederhana dengan <strong>CEPAT</strong> dan <strong>TELITI</strong>.
+            </p>
+          </div>
+
+          <div class="p-6 space-y-5 text-xs sm:text-sm">
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+              <p class="font-extrabold text-slate-900 uppercase text-xs tracking-wider">Aturan &amp; Contoh Pengerjaan:</p>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div class="p-3 rounded-xl bg-white border border-slate-200 text-center">
+                  <div class="text-2xl font-extrabold text-slate-900">7 + 2</div>
+                  <p class="text-xs text-slate-600 mt-1">Hasil = 9 &rarr; Tekan <strong class="text-amber-700 text-sm">9</strong></p>
+                </div>
+                <div class="p-3 rounded-xl bg-white border border-slate-200 text-center">
+                  <div class="text-2xl font-extrabold text-slate-900">4 + 3</div>
+                  <p class="text-xs text-slate-600 mt-1">Hasil = 7 &rarr; Tekan <strong class="text-amber-700 text-sm">7</strong></p>
+                </div>
+                <div class="p-3 rounded-xl bg-amber-50 border border-amber-300 text-center">
+                  <div class="text-2xl font-extrabold text-slate-900">7 + 3</div>
+                  <p class="text-xs text-amber-950 mt-1">Hasil = 10 &rarr; Ambil satuannya, tekan <strong class="text-red-700 text-sm">0</strong></p>
+                </div>
+              </div>
+
+              <ul class="list-disc pl-5 text-xs text-slate-700 space-y-1">
+                <li>Jika hasil penjumlahan 2 digit (10 s/d 18), <strong>hanya masukkan angka satuan (digit belakangnya) saja</strong>. Contoh: 8 + 7 = 15 &rarr; ketik <strong>5</strong>.</li>
+                <li>Gunakan tombol angka <strong>0–9 pada Keyboard</strong> (jika pakai Laptop/PC) atau klik tombol angka di layar (jika pakai HP).</li>
+                <li>Begitu angka ditekan, soal otomatis berganti ke angka berikutnya selama <strong>2 menit penuh</strong>.</li>
+              </ul>
+            </div>
+
+            <button type="button" onclick="startKraepelinSession()" class="w-full py-3.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer">
+              <span>Mulai Tes Hitung Cepat Sekarang (2 Menit)</span>
+              <i data-lucide="zap" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function generateNextKraepelinPair() {
+      let nextA = Math.floor(Math.random() * 9) + 1;
+      let nextB = Math.floor(Math.random() * 9) + 1;
+      if (nextA === psiState.kraeA && nextB === psiState.kraeB) {
+        nextB = (nextB % 9) + 1;
+      }
+      psiState.kraeA = nextA;
+      psiState.kraeB = nextB;
+    }
+
+    function startKraepelinSession() {
+      psiState.step = 'kraepelin_run';
+      psiState.kraeSecondsLeft = KRAEPELIN_DURATION_SECONDS;
+      psiState.kraeTotal = 0;
+      psiState.kraeCorrect = 0;
+      psiState.kraeWrong = 0;
+      psiState.kraeHistory = [];
+      generateNextKraepelinPair();
+
+      const badge = document.getElementById('timer-badge');
+      const textEl = document.getElementById('timer-text');
+      if (badge) {
+        badge.classList.remove('hidden', 'bg-amber-500');
+        badge.classList.add('inline-flex', 'bg-rose-500', 'text-white');
+      }
+      if (textEl) textEl.textContent = '02:00';
+
+      if (psiState.kraeTimerHandle) clearInterval(psiState.kraeTimerHandle);
+      psiState.kraeTimerHandle = setInterval(() => {
+        psiState.kraeSecondsLeft--;
+        const mins = Math.floor(Math.max(0, psiState.kraeSecondsLeft) / 60);
+        const secs = Math.max(0, psiState.kraeSecondsLeft) % 60;
+        if (textEl) {
+          textEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+        if (psiState.kraeSecondsLeft <= 0) {
+          clearInterval(psiState.kraeTimerHandle);
+          submitPsikotesResult(true);
+        }
+      }, 1000);
+
+      renderPsikotes();
+    }
+
+    function handleKraepelinDigit(digit) {
+      if (psiState.step !== 'kraepelin_run' || psiState.kraeSecondsLeft <= 0 || psiState.isSubmitting) return;
+
+      const expectedUnit = (psiState.kraeA + psiState.kraeB) % 10;
+      const isRight = Number(digit) === expectedUnit;
+
+      psiState.kraeTotal++;
+      if (isRight) psiState.kraeCorrect++;
+      else psiState.kraeWrong++;
+
+      if (psiState.kraeHistory.length < 150) {
+        psiState.kraeHistory.push({
+          q: `${psiState.kraeA}+${psiState.kraeB}`,
+          ans: Number(digit),
+          key: expectedUnit,
+          ok: isRight
+        });
+      }
+
+      generateNextKraepelinPair();
+
+      const pairEl = document.getElementById('krae-pair-display');
+      const countEl = document.getElementById('krae-count-display');
+      if (pairEl) pairEl.textContent = `${psiState.kraeA} + ${psiState.kraeB}`;
+      if (countEl) countEl.textContent = `${psiState.kraeTotal} Soal Dijawab`;
+    }
+
+    // Listener keyboard angka 0-9 (termasuk Numpad) saat sesi Kraepelin aktif
+    document.addEventListener('keydown', (e) => {
+      if (psiState.step !== 'kraepelin_run') return;
+      if (e.key >= '0' && e.key <= '9') {
+        e.preventDefault();
+        handleKraepelinDigit(Number(e.key));
+      }
+    });
+
+    function renderKraepelinRunStep() {
+      const keypadOrder = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
+      return `
+        <div class="max-w-lg mx-auto space-y-4 select-none">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex items-center justify-between shadow-xs">
+            <div>
+              <p class="text-[11px] font-bold uppercase text-slate-400">Tes Hitung Cepat Kraepelin</p>
+              <p class="text-sm font-extrabold text-slate-900">${escapeHtml(psiState.applicant.nama_lengkap)}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-[11px] font-bold uppercase text-slate-400">Kecepatan</p>
+              <p id="krae-count-display" class="text-sm font-extrabold text-indigo-700">${psiState.kraeTotal} Soal Dijawab</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border-2 border-slate-900 p-6 sm:p-8 shadow-md text-center space-y-6">
+            <p class="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Ketik Angka Satuan Hasil Penjumlahan (0 – 9)
+            </p>
+
+            <div class="py-6 px-4 rounded-2xl bg-slate-900 text-white">
+              <div id="krae-pair-display" class="text-5xl sm:text-6xl font-extrabold tracking-widest text-amber-400">
+                ${psiState.kraeA} + ${psiState.kraeB}
+              </div>
+            </div>
+
+            <div class="grid grid-cols-5 gap-2">
+              ${keypadOrder.map(num => `
+                <button
+                  type="button"
+                  onclick="handleKraepelinDigit(${num})"
+                  class="py-3.5 rounded-xl bg-slate-100 hover:bg-amber-500 active:bg-amber-600 text-slate-900 hover:text-slate-950 border border-slate-300 text-lg font-extrabold transition-colors cursor-pointer"
+                >${num}</button>
+              `).join('')}
+            </div>
+
+            <p class="text-[11px] text-slate-500">
+              Tips: Gunakan tombol angka <strong>0–9 di keyboard</strong> agar lebih cepat. Tes otomatis selesai saat waktu 02:00 habis.
+            </p>
+          </div>
+        </div>
+      `;
+    }
+
     function computePsikotesEvaluation() {
       let correctA = 0;
       let correctB = 0;
@@ -390,6 +588,11 @@
         });
       });
 
+      // Hitung Skor Kraepelin (Target standar 2 menit: >= 65 benar = sangat baik, >= 45 benar = baik)
+      const kraeAccuracy = psiState.kraeTotal > 0 ? (psiState.kraeCorrect / psiState.kraeTotal) : 0;
+      const kraeSpeedRatio = Math.min(1, psiState.kraeCorrect / 70);
+      const kraeScoreRatio = (kraeSpeedRatio * 0.65) + (kraeAccuracy * 0.35);
+
       const rawCognitiveRatio = (correctA * 1.25 + correctB * 0.75) / (totalA * 1.25 + totalB * 0.75);
       const iqScore = Math.round(75 + rawCognitiveRatio * 55);
 
@@ -408,8 +611,11 @@
         return '0.75 (Poor)';
       };
 
+      // Gabungkan ketelitian visual Kanji (70%) + kecepatan/ketelitian hitung Kraepelin (30%) ke Aspek B
+      const combinedSpecialAbilityRatio = ((correctB / totalB) * 0.7) + (kraeScoreRatio * 0.3);
+
       const aspectA = toScale(correctA / totalA);
-      const aspectB = toScale(correctB / totalB);
+      const aspectB = toScale(combinedSpecialAbilityRatio);
       const personalityRatio = scoreC / maxScoreC;
       const aspectC = toScale(personalityRatio);
 
@@ -417,35 +623,42 @@
       const topInterest = sortedInterest[0][0];
 
       let recommendation = 'Still Recommended';
-      if (iqScore >= 95 && personalityRatio >= 0.75 && correctB >= 16) {
+      if (iqScore >= 95 && personalityRatio >= 0.75 && correctB >= 15 && psiState.kraeCorrect >= 40 && kraeAccuracy >= 0.85) {
         recommendation = 'Recommended';
-      } else if (iqScore < 85 || personalityRatio < 0.55 || correctB < 10) {
+      } else if (iqScore < 85 || personalityRatio < 0.55 || correctB < 10 || psiState.kraeCorrect < 20) {
         recommendation = 'Not Recommended';
       }
 
-      const elapsedSeconds = Math.max(0, QUIZ_DURATION_SECONDS - psiState.secondsLeft);
+      const elapsedSeconds = Math.max(0, QUIZ_DURATION_SECONDS - psiState.secondsLeft) + KRAEPELIN_DURATION_SECONDS;
       const durationMinutes = Math.max(1, Math.round(elapsedSeconds / 60));
+      const kraeAccPct = Math.round(kraeAccuracy * 100);
 
       const summaryText =
         `A. Intelektual: Taraf kecerdasan berada pada kategori ${iqCategory} (IQ = ${iqScore}, skala IST; ${correctA}/${totalA} benar). ` +
-        `B. Kemampuan Khusus: Ketelitian visual, pembedaan karakter Kanji/Katakana, dan kecepatan kerja pada level ${aspectB} (${correctB}/${totalB} benar). ` +
+        `B. Kemampuan Khusus & Kraepelin: Ketelitian Kanji/Katakana (${correctB}/${totalB} benar) serta tes hitung cepat Kraepelin (${psiState.kraeCorrect}/${psiState.kraeTotal} benar, akurasi ${kraeAccPct}%) pada level ${aspectB}. ` +
         `C. Kepribadian & Etos Kerja: Stabilitas emosi, tanggung jawab, dan kepatuhan SOP pada level ${aspectC} (skor sikap ${scoreC}/${maxScoreC}). ` +
         `D. Minat Kerja Dominan: Bidang ${topInterest}. Kesimpulan: ${recommendation}.`;
 
       return {
         tanggal_tes: new Date().toISOString(),
         durasi_menit: durationMinutes,
-        total_dijawab: `${Object.keys(psiState.answers).length}/${psiState.questions.length}`,
+        total_dijawab: `${Object.keys(psiState.answers).length}/${psiState.questions.length} + ${psiState.kraeTotal} Hitung`,
         iq_score: iqScore,
         iq_category: iqCategory,
         correct_a: `${correctA}/${totalA}`,
-        correct_b: `${correctB}/${totalB}`,
+        correct_b: `${correctB}/${totalB} | Hitung: ${psiState.kraeCorrect}/${psiState.kraeTotal} (${kraeAccPct}%)`,
         score_c: `${scoreC}/${maxScoreC}`,
         aspect_a: aspectA,
         aspect_b: aspectB,
         aspect_c: aspectC,
         top_interest: topInterest,
         interest_breakdown: interestCount,
+        kraepelin_stats: {
+          total: psiState.kraeTotal,
+          correct: psiState.kraeCorrect,
+          wrong: psiState.kraeWrong,
+          accuracy_pct: kraeAccPct
+        },
         recommendation,
         summary_text: summaryText,
         answer_logs: answerLogs
@@ -453,21 +666,15 @@
     }
 
     async function submitPsikotesResult(isAutoTimeout = false) {
-      if (!isAutoTimeout) {
-        const unanswered = psiState.questions.length - Object.keys(psiState.answers).length;
-        const msg = unanswered > 0
-          ? `Masih ada ${unanswered} soal belum dijawab. Apakah Anda yakin ingin mengakhiri dan mengirim jawaban tes sekarang?`
-          : 'Semua soal telah dijawab. Konfirmasi selesai dan kirim jawaban tes ke Admin LPK Bali Costa?';
-        if (!confirm(msg)) return;
-      }
+      if (psiState.isSubmitting) return;
+      psiState.isSubmitting = true;
 
       if (psiState.timerHandle) clearInterval(psiState.timerHandle);
-      const btn = document.getElementById('btn-submit-quiz');
-      if (btn) btn.disabled = true;
+      if (psiState.kraeTimerHandle) clearInterval(psiState.kraeTimerHandle);
 
       try {
         const evalResult = computePsikotesEvaluation();
-        const compactIqLabel = `IQ ${evalResult.iq_score} (${evalResult.recommendation})`;
+        const compactIqLabel = `IQ ${evalResult.iq_score} | Hitung ${psiState.kraeCorrect}/${psiState.kraeTotal} (${evalResult.recommendation})`;
 
         const { data: savedOk, error } = await sbClient.rpc('submit_psikotes_result', {
           p_id: psiState.applicant.id,
@@ -480,15 +687,13 @@
           throw new Error(error?.message || 'Hasil tes gagal disimpan atau sudah pernah dikirim.');
         }
 
-        psiState.submittedAt = new Date();
         psiState.step = 'result';
         const badge = document.getElementById('timer-badge');
         if (badge) badge.classList.add('hidden');
         renderPsikotes();
       } catch (err) {
+        psiState.isSubmitting = false;
         showToast('Gagal mengirim hasil tes: ' + err.message, 'error');
-      } finally {
-        if (btn) btn.disabled = false;
       }
     }
 
@@ -500,7 +705,7 @@
             <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center mx-auto mb-2">
               <i data-lucide="check-circle-2" class="w-8 h-8"></i>
             </div>
-            <p class="text-xs font-bold uppercase tracking-wider text-amber-400">Jawaban Tes Terkirim</p>
+            <p class="text-xs font-bold uppercase tracking-wider text-amber-400">Seluruh Sesi Tes Terkirim</p>
             <h2 class="text-xl font-extrabold">${escapeHtml(a.nama_lengkap)}</h2>
           </div>
 
