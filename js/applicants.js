@@ -14,17 +14,20 @@ Kami dari *Admin LPK BALI COSTA* telah menerima formulir pendaftaran online Anda
 
 Apakah Anda ada waktu untuk kami konfirmasi jadwal tahapan seleksi selanjutnya? Terima kasih.`,
 
-    tes_iq:
+ tes_iq:
 `Halo *${nama}*,
 Selamat! Berkas pendaftaran Anda di *LPK BALI COSTA* (${program}) telah kami verifikasi.
 
-Kami mengundang Anda untuk mengikuti *TES IQ & WAWANCARA AWAL* pada:
+Silakan kerjakan *TES IQ & PSIKOTES SELEKSI ONLINE* terlebih dahulu melalui link berikut (menggunakan Nomor WA ini):
+${window.location.origin}/psikotes.html
+
+Setelah selesai mengerjakan tes online, kami jadwalkan *WAWANCARA AWAL* pada:
 - Hari / Tanggal : [Isi Hari & Tanggal]
 - Pukul : [Isi Jam, misal: 09.00 WITA]
 - Lokasi : Kantor LPK BALI COSTA
 - Pakaian : Kemeja rapi, celana kain/rok hitam, bersepatu.
 
-Mohon membawa KTP asli dan alat tulis. Konfirmasi kehadiran dengan membalas pesan ini ya. Terima kasih!`,
+Konfirmasi jika sudah mengerjakan tes online ya. Terima kasih!`,
 
     mcu:
 `Halo *${nama}*,
