@@ -23,7 +23,7 @@ function formatTanggalIndonesia(dateStr) {
     const monthIdx = Number(parts[1]) - 1;
     const day = String(Number(parts[2]) || parts[2]).padStart(2, '0');
     if (monthIdx >= 0 && monthIdx < 12) {
-      return `${day}/${BULAN_ID[monthIdx]}/${year}`;
+      return `${day} ${BULAN_ID[monthIdx]} ${year}`;
     }
   }
   const dt = new Date(dateStr);
@@ -31,7 +31,7 @@ function formatTanggalIndonesia(dateStr) {
     const day = String(dt.getDate()).padStart(2, '0');
     const monthName = BULAN_ID[dt.getMonth()];
     const year = dt.getFullYear();
-    return `${day}/${monthName}/${year}`;
+    return `${day} ${monthName} ${year}`;
   }
   return clean;
 }
