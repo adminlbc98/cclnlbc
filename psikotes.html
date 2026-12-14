@@ -32,7 +32,7 @@
 
       <div id="timer-badge" class="hidden items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-sm">
         <i data-lucide="clock" class="w-4 h-4"></i>
-        <span id="timer-text">20:00</span>
+        <span id="timer-text">60:00</span>
       </div>
     </div>
   </header>
@@ -41,6 +41,7 @@
 
   <script src="js/config.js"></script>
   <script src="js/utils.js"></script>
+  <script src="js/psikotes-questions.js"></script>
   <script>
     const logoEl = document.getElementById('logo-psikotes');
     const favEl = document.getElementById('favicon-psikotes');
@@ -49,57 +50,15 @@
       if (favEl) favEl.href = LOGO_URL;
     }
 
-    // BANK SOAL 4 MODUL (30 SOAL)
-    // A: Intellectual (10 soal) -> Skor IQ IST
-    // B: Special Ability (8 soal) -> Ketelitian, Konsentrasi & Daya Tangkap
-    // C: Personality & Work Ethic (7 soal) -> Stabilitas Emosi, Ketekunan, Tanggung Jawab
-    // D: Job Interest (5 soal) -> Pemetaan Minat Bidang Kerja Jepang
-    const PSIKOTES_QUESTIONS = [
-      // --- BAGIAN A: INTELEKTUAL (10 SOAL) ---
-      { id: 'A1', part: 'A', title: 'Logika Deret Angka', q: 'Lanjutkan pola deret angka berikut:  2, 4, 8, 16, 32, ...', opts: ['48', '64', '54', '60'], ans: 1 },
-      { id: 'A2', part: 'A', title: 'Logika Deret Angka', q: 'Lanjutkan pola deret angka berikut:  5, 10, 8, 13, 11, 16, ...', opts: ['14', '19', '21', '15'], ans: 0 },
-      { id: 'A3', part: 'A', title: 'Analogi Verbal', q: 'DOKTER : RUMAH SAKIT  =  GURU : ...', opts: ['Buku', 'Murid', 'Sekolah', 'Papan Tulis'], ans: 2 },
-      { id: 'A4', part: 'A', title: 'Analogi Verbal', q: 'LAPAR : MAKAN  =  LELAH : ...', opts: ['Bekerja', 'Istirahat', 'Berlari', 'Minum'], ans: 1 },
-      { id: 'A5', part: 'A', title: 'Penalaran Logis (Silogisme)', q: 'Semua peserta magang Jepang wajib mengikuti pelatihan bahasa. Budi adalah peserta magang Jepang. Kesimpulannya:', opts: ['Budi sudah fasih berbahasa Jepang', 'Budi wajib mengikuti pelatihan bahasa', 'Budi tidak perlu ikut pelatihan', 'Sebagian peserta bukan Budi'], ans: 1 },
-      { id: 'A6', part: 'A', title: 'Analisis Pemecahan Masalah', q: 'Sebuah tim terdiri dari 4 pekerja menyelesaikan panen 1 kebun dalam 6 hari. Jika pekerja ditambah menjadi 8 orang dengan kecepatan sama, berapa hari selesai?', opts: ['12 hari', '4 hari', '3 hari', '2 hari'], ans: 2 },
-      { id: 'A7', part: 'A', title: 'Hitungan Praktis', q: 'Jika 1 kotak obat berisi 24 tablet dan setiap lansia meminum 3 tablet per hari, cukup untuk berapa hari 1 kotak obat tersebut?', opts: ['6 hari', '7 hari', '8 hari', '9 hari'], ans: 2 },
-      { id: 'A8', part: 'A', title: 'Logika Perbandingan', q: 'Sinta lebih tinggi dari Ayu. Dewi lebih tinggi dari Sinta. Siapakah yang paling pendek?', opts: ['Sinta', 'Dewi', 'Ayu', 'Sama tinggi'], ans: 2 },
-      { id: 'A9', part: 'A', title: 'Deret Huruf', q: 'Lanjutkan pola huruf berikut:  A, C, F, J, O, ...', opts: ['S', 'T', 'U', 'V'], ans: 2 },
-      { id: 'A10', part: 'A', title: 'Analisis Waktu Kerja', q: 'Shift kerja dimulai pukul 08:30 dan berakhir pukul 17:30 dengan istirahat 1 jam. Berapa jam waktu kerja efektifnya?', opts: ['9 jam', '8 jam', '7,5 jam', '8,5 jam'], ans: 1 },
-
-      // --- BAGIAN B: KEMAMPUAN KHUSUS / KETELITIAN & DAYA TANGKAP (8 SOAL) ---
-      { id: 'B1', part: 'B', title: 'Ketelitian Visual (Kode Produk)', q: 'Manakah pasangan kode di bawah ini yang SAMA PERSIS?', opts: ['JP-88492-TG  |  JP-88429-TG', 'BC-2026X-09  |  BC-2026X-09', 'KS-77104-B1  |  KS-77104-81', 'AG-55091-LN  |  AG-55097-LN'], ans: 1 },
-      { id: 'B2', part: 'B', title: 'Ketelitian Visual (Nama & Nomor)', q: 'Bandingkan:  "TANAKA HIROSHI - 09044812"  dengan  "TANAKA HIROSI - 09044812". Status keduanya:', opts: ['Sama persis', 'Berbeda pada penulisan nama', 'Berbeda pada nomor', 'Berbeda keduanya'], ans: 1 },
-      { id: 'B3', part: 'B', title: 'Konsentrasi & Hitung Cepat', q: 'Hitung cepat tanpa kalkulator:  (15 × 4) + (36 ÷ 6) - 11 = ...', opts: ['55', '65', '53', '57'], ans: 0 },
-      { id: 'B4', part: 'B', title: 'Pemahaman Instruksi (SOP)', q: 'Aturan SOP: "Jika suhu ruangan di atas 28°C, nyalakan AC ke 24°C dan tutup jendela. Jika di bawah 28°C, buka ventilasi." Saat ini suhu 30°C. Tindakan yang benar:', opts: ['Buka ventilasi saja', 'Nyalakan AC 24°C dan tutup jendela', 'Nyalakan AC 28°C dan buka jendela', 'Tutup jendela tanpa menyalakan AC'], ans: 1 },
-      { id: 'B5', part: 'B', title: 'Sistematika Kerja', q: 'Anda mendapat 3 tugas bersamaan: (1) Laporan harian sebelum jam 17:00, (2) Menyiapkan makan siang lansia jam 12:00, (3) Merapikan gudang. Urutan prioritas paling tepat:', opts: ['3 - 1 - 2', '1 - 2 - 3', '2 - 1 - 3', '3 - 2 - 1'], ans: 2 },
-      { id: 'B6', part: 'B', title: 'Ketelitian Angka', q: 'Berapa kali angka "7" muncul dalam deretan berikut:  71827497037718297 ?', opts: ['5 kali', '6 kali', '7 kali', '4 kali'], ans: 1 },
-      { id: 'B7', part: 'B', title: 'Daya Tangkap Informasi', q: 'Sebuah paket pupuk 20 kg harus dicampur air dengan perbandingan 1 kg pupuk : 10 liter air. Jika memakai 2,5 kg pupuk, berapa liter air dibutuhkan?', opts: ['20 liter', '25 liter', '15 liter', '30 liter'], ans: 1 },
-      { id: 'B8', part: 'B', title: 'Ketelitian Simbol', q: 'Manakah kelompok simbol yang BERBEDA dari yang lain?', opts: ['# @ $ % &', '# @ $ % &', '# @ % $ &', '# @ $ % &'], ans: 2 },
-
-      // --- BAGIAN C: KEPRIBADIAN & ETOS KERJA JEPANG (7 SOAL - SKOR BERJENJANG 1-4) ---
-      { id: 'C1', part: 'C', title: 'Tanggung Jawab & Kejujuran (Hou-Ren-So)', q: 'Saat bekerja, Anda tidak sengaja menjatuhkan peralatan kerja hingga retak, dan tidak ada atasan yang melihat. Apa yang Anda lakukan?', opts: ['Segera melapor ke atasan dan meminta maaf secara jujur', 'Menyimpannya kembali agar tidak dimarahi', 'Menunggu sampai ada rekan lain yang menemukannya', 'Menyalahkan kondisi alat yang memang sudah tua'], scores: [4, 1, 2, 1] },
-      { id: 'C2', part: 'C', title: 'Stabilitas Emosi & Tekanan Kerja', q: 'Atasan Jepang menegur Anda dengan nada keras karena pekerjaan kurang rapi. Bagaimana respons Anda?', opts: ['Tetap tenang, mendengarkan dengan baik, lalu segera memperbaikinya', 'Merasa tersinggung dan bekerja dengan malas setelahnya', 'Membalas dengan alasan bahwa pekerjaan memang sulit', 'Menangis dan meminta pindah bagian hari itu juga'], scores: [4, 1, 2, 1] },
-      { id: 'C3', part: 'C', title: 'Ketekunan & Daya Tahan (Endurance)', q: 'Pekerjaan di Jepang sering kali menuntut aktivitas fisik berulang dengan standar tinggi setiap hari. Sikap Anda:', opts: ['Menjaga ritme kerja konsisten dan fokus hingga target selesai', 'Bekerja cepat di awal saja lalu melambat di akhir', 'Sering mengeluh kepada teman sesama pekerja', 'Hanya bekerja rajin jika diawasi atasan'], scores: [4, 2, 1, 1] },
-      { id: 'C4', part: 'C', title: 'Kerja Sama Tim (Affiliation)', q: 'Rekan kerja Anda tampak kewalahan menyelesaikan tugasnya padahal tugas Anda sudah selesai lebih awal. Sikap Anda:', opts: ['Menawarkan bantuan agar target tim tercapai bersama', 'Langsung duduk santai karena bukan tanggung jawab saya', 'Membiarkannya agar terlihat saya lebih hebat', 'Pulang lebih dulu tanpa bertanya'], scores: [4, 2, 1, 1] },
-      { id: 'C5', part: 'C', title: 'Kepatuhan Aturan & Waktu', q: 'Jika jam masuk kerja dimulai pukul 08:00 pagi, kapan waktu ideal Anda tiba di lokasi kerja?', opts: ['10–15 menit sebelum jam 08:00 untuk persiapan', 'Tepat jam 08:00 pas saat bel berbunyi', 'Terlambat 5 menit karena jalan macet', 'Tergantung suasana hati'], scores: [4, 3, 1, 1] },
-      { id: 'C6', part: 'C', title: 'Inisiatif & Adaptasi', q: 'Anda belum memahami istilah bahasa Jepang pada instruksi kerja baru. Langkah terbaik Anda:', opts: ['Mencatat dan langsung bertanya kepada senpai/atasan sebelum mengerjakan', 'Menebak-nebak sendiri supaya tidak dianggap bodoh', 'Menunda pekerjaan sampai besok', 'Diam saja dan menunggu ditegur'], scores: [4, 1, 2, 1] },
-      { id: 'C7', part: 'C', title: 'Motivasi & Pencapaian', q: 'Tujuan utama Anda mengikuti program kerja ke Jepang di LPK Bali Costa adalah:', opts: ['Meningkatkan skill, disiplin kerja, dan membangun masa depan keluarga', 'Sekadar ikut-ikutan teman supaya terlihat keren', 'Ingin jalan-jalan gratis ke luar negeri', 'Belum punya tujuan jelas'], scores: [4, 2, 1, 1] },
-
-      // --- BAGIAN D: MINAT BIDANG KERJA / JOB INTEREST (5 SOAL PEMETAAN) ---
-      { id: 'D1', part: 'D', title: 'Minat Aktivitas Harian', q: 'Aktivitas kerja mana yang paling membuat Anda merasa nyaman dan bersemangat?', opts: ['Merawat, membantu, dan berinteraksi dengan orang lain/lansia (Medical/Caregiver)', 'Bekerja di alam terbuka, merawat tanaman, dan panen hasil bumi (Outdoor/Pertanian)', 'Merakit, memperbaiki mesin, atau mengoperasikan peralatan teknis (Mechanical/Practical)', 'Melayani tamu, menyiapkan hidangan, dan hospitality (Social Service)'], interestMap: ['Medical', 'Outdoor', 'Mechanical', 'Social Service'] },
-      { id: 'D2', part: 'D', title: 'Lingkungan Kerja Favorit', q: 'Lingkungan kerja seperti apa yang paling Anda sukai?', opts: ['Panti lansia / fasilitas kesehatan yang bersih dan teratur', 'Lahan pertanian, greenhouse, atau perkebunan', 'Pabrik manufaktur, bengkel, atau proyek konstruksi', 'Restoran, hotel, atau dapur profesional'], interestMap: ['Medical', 'Outdoor', 'Practical', 'Social Service'] },
-      { id: 'D3', part: 'D', title: 'Kelebihan Diri Utama', q: 'Orang terdekat biasanya memuji Anda karena sifat apa?', opts: ['Sabar, empati tinggi, dan telaten mengurus orang lain', 'Kuat fisik, tahan cuaca, dan senang bercocok tanam', 'Teliti dengan alat teknik dan hitungan ukuran', 'Ramah, cekatan melayani, dan komunikatif'], interestMap: ['Medical', 'Outdoor', 'Mechanical', 'Social Service'] },
-      { id: 'D4', part: 'D', title: 'Tantangan Kerja yang Siap Dihadapi', q: 'Tantangan kerja mana yang paling siap Anda jalani di Jepang?', opts: ['Mendampingi lansia makan, mandi, dan menjaga kesehatannya dengan penuh kesabaran', 'Bekerja di ladang/greenhouse mengikuti musim tanam dan panen', 'Mengoperasikan mesin produksi atau pekerjaan konstruksi fisik', 'Bekerja cepat di jam sibuk restoran/perhotelan'], interestMap: ['Medical', 'Outdoor', 'Practical', 'Social Service'] },
-      { id: 'D5', part: 'D', title: 'Kepuasan Kerja', q: 'Anda merasa paling puas setelah bekerja apabila:', opts: ['Melihat orang yang Anda rawat tersenyum sehat dan nyaman', 'Melihat tanaman tumbuh subur dan hasil panen melimpah', 'Berhasil menyelesaikan rakitan/perbaikan teknis dengan presisi', 'Melihat pelanggan puas dengan pelayanan dan hidangan'], interestMap: ['Medical', 'Outdoor', 'Mechanical', 'Social Service'] }
-    ];
+    const QUIZ_DURATION_SECONDS = 60 * 60; // 60 menit untuk 80 soal
 
     const psiState = {
       step: 'login', // 'login' | 'quiz' | 'result'
       applicant: null,
+      questions: [], // Diisi hasil random per sesi tes
       currentIndex: 0,
-      answers: {}, // { [questionId]: optionIndex }
-      secondsLeft: 20 * 60,
+      answers: {},
+      secondsLeft: QUIZ_DURATION_SECONDS,
       timerHandle: null,
       resultData: null
     };
@@ -148,7 +107,7 @@
             <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold uppercase tracking-wider mb-2">
               Tahap Seleksi Awal CPMI / TG
             </span>
-            <h2 class="text-xl font-extrabold">Tes IQ, Ketelitian &amp; Pemetaan Minat Kerja</h2>
+            <h2 class="text-xl font-extrabold">Tes IQ, Ketelitian Kanji &amp; Pemetaan Minat Kerja</h2>
             <p class="text-xs text-slate-300 mt-1">
               Masukkan Nomor HP / WhatsApp yang Anda gunakan saat mengisi formulir pendaftaran online.
             </p>
@@ -163,9 +122,9 @@
             <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1.5">
               <p class="font-extrabold">Petunjuk Pengerjaan:</p>
               <ul class="list-disc pl-4 space-y-1">
-                <li>Total <strong>30 soal</strong> (Logika IQ, Ketelitian, Sikap Kerja Jepang, dan Minat Bidang).</li>
-                <li>Waktu pengerjaan <strong>20 menit</strong>. Pastikan koneksi internet stabil dan tanpa kalkulator.</li>
-                <li>Hasil tes akan langsung tersimpan otomatis ke data administrasi LPK Bali Costa.</li>
+                <li>Total <strong>80 soal</strong> (25 Logika IQ, 25 Ketelitian Visual &amp; Kanji Kembar, 20 Sikap Kerja Jepang, 10 Minat Bidang).</li>
+                <li>Waktu pengerjaan <strong>60 menit</strong>. Pilihan jawaban diacak otomatis untuk setiap peserta.</li>
+                <li>Dilarang menggunakan kalkulator. Hasil tes otomatis tersimpan ke database Admin LPK Bali Costa.</li>
               </ul>
             </div>
 
@@ -206,10 +165,11 @@
         }
 
         psiState.applicant = data[0];
+        psiState.questions = buildShuffledPsikotesSession(); // Random posisi A/B/C/D per siswa
         psiState.step = 'quiz';
         psiState.currentIndex = 0;
         psiState.answers = {};
-        psiState.secondsLeft = 20 * 60;
+        psiState.secondsLeft = QUIZ_DURATION_SECONDS;
 
         startQuizTimer();
         renderPsikotes();
@@ -245,17 +205,19 @@
     }
 
     function renderQuizStep() {
-      const qObj = PSIKOTES_QUESTIONS[psiState.currentIndex];
-      const total = PSIKOTES_QUESTIONS.length;
+      const qObj = psiState.questions[psiState.currentIndex];
+      const total = psiState.questions.length;
       const answeredCount = Object.keys(psiState.answers).length;
       const selectedOpt = psiState.answers[qObj.id];
 
       const partLabelMap = {
-        A: 'Bagian A: Intelektual & Logika (IQ)',
-        B: 'Bagian B: Kemampuan Khusus & Ketelitian',
-        C: 'Bagian C: Kepribadian & Sikap Kerja Jepang',
-        D: 'Bagian D: Pemetaan Minat Bidang Kerja'
+        A: 'Bagian A: Intelektual & Logika (25 Soal)',
+        B: 'Bagian B: Ketelitian Visual & Kanji Kembar (25 Soal)',
+        C: 'Bagian C: Kepribadian & Etos Kerja Jepang (20 Soal)',
+        D: 'Bagian D: Pemetaan Minat Bidang Kerja (10 Soal)'
       };
+
+      const isKanjiOrVisual = qObj.part === 'B' && (qObj.title.includes('Kanji') || qObj.title.includes('Katakana'));
 
       return `
         <div class="space-y-4">
@@ -285,7 +247,7 @@
               <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed">${escapeHtml(qObj.q)}</h3>
             </div>
 
-            <div class="space-y-2.5">
+            <div class="${isKanjiOrVisual ? 'grid grid-cols-1 sm:grid-cols-2 gap-2.5' : 'space-y-2.5'}">
               ${qObj.opts.map((optText, idx) => {
                 const isSelected = selectedOpt === idx;
                 const letter = ['A', 'B', 'C', 'D'][idx];
@@ -302,7 +264,7 @@
                     <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 ${
                       isSelected ? 'bg-amber-500 text-slate-950' : 'bg-white border border-slate-300 text-slate-600'
                     }">${letter}</span>
-                    <span class="text-xs sm:text-sm">${escapeHtml(optText)}</span>
+                    <span class="${isKanjiOrVisual ? 'text-base sm:text-lg tracking-wide' : 'text-xs sm:text-sm'}">${escapeHtml(optText)}</span>
                   </button>
                 `;
               }).join('')}
@@ -340,16 +302,16 @@
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200 p-4">
-            <p class="text-[11px] font-bold uppercase text-slate-400 mb-2.5">Navigasi Nomor Soal</p>
-            <div class="grid grid-cols-10 gap-1.5">
-              ${PSIKOTES_QUESTIONS.map((item, i) => {
+            <p class="text-[11px] font-bold uppercase text-slate-400 mb-2.5">Navigasi Nomor Soal (1 – ${total})</p>
+            <div class="grid grid-cols-10 sm:grid-cols-16 gap-1.5">
+              ${psiState.questions.map((item, i) => {
                 const answered = psiState.answers[item.id] !== undefined;
                 const active = i === psiState.currentIndex;
                 return `
                   <button
                     type="button"
                     onclick="jumpToQuestion(${i})"
-                    class="py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
+                    class="py-1.5 rounded-lg text-[11px] font-bold border cursor-pointer ${
                       active
                         ? 'bg-slate-900 text-amber-400 border-slate-900'
                         : answered
@@ -372,7 +334,7 @@
 
     function navigateQuiz(delta) {
       const next = psiState.currentIndex + delta;
-      if (next >= 0 && next < PSIKOTES_QUESTIONS.length) {
+      if (next >= 0 && next < psiState.questions.length) {
         psiState.currentIndex = next;
         renderPsikotes();
       }
@@ -387,10 +349,13 @@
       let correctA = 0;
       let correctB = 0;
       let scoreC = 0;
-      const maxScoreC = 7 * 4;
+      const totalA = 25;
+      const totalB = 25;
+      const totalC = 20;
+      const maxScoreC = totalC * 4;
       const interestCount = { Outdoor: 0, Mechanical: 0, Practical: 0, Medical: 0, 'Social Service': 0 };
 
-      PSIKOTES_QUESTIONS.forEach(q => {
+      psiState.questions.forEach(q => {
         const chosen = psiState.answers[q.id];
         if (q.part === 'A' && chosen === q.ans) correctA++;
         if (q.part === 'B' && chosen === q.ans) correctB++;
@@ -401,9 +366,9 @@
         }
       });
 
-      // Konversi Skor IQ Skala IST (75 s/d 130)
-      const rawCognitiveRatio = (correctA * 1.2 + correctB * 0.8) / (10 * 1.2 + 8 * 0.8);
-      const iqScore = Math.round(76 + rawCognitiveRatio * 52);
+      // Konversi Skor IQ Skala IST (75 s/d 132) berdasarkan bobot Aspek A (Intelektual) & Aspek B (Special Ability)
+      const rawCognitiveRatio = (correctA * 1.25 + correctB * 0.75) / (totalA * 1.25 + totalB * 0.75);
+      const iqScore = Math.round(75 + rawCognitiveRatio * 55);
 
       let iqCategory = 'Average (平均)';
       if (iqScore >= 120) iqCategory = 'Superior (上長)';
@@ -412,7 +377,6 @@
       else if (iqScore >= 80) iqCategory = 'Low Average (低い平均)';
       else iqCategory = 'Borderline Defective (境界不良)';
 
-      // Konversi skala rating 0.75 - 2.25 seperti psikogram resmi
       const toScale = (ratio) => {
         if (ratio >= 0.85) return '2.25 (Excellent)';
         if (ratio >= 0.70) return '2.00 (Good)';
@@ -421,26 +385,24 @@
         return '0.75 (Poor)';
       };
 
-      const aspectA = toScale(correctA / 10);
-      const aspectB = toScale(correctB / 8);
+      const aspectA = toScale(correctA / totalA);
+      const aspectB = toScale(correctB / totalB);
       const personalityRatio = scoreC / maxScoreC;
       const aspectC = toScale(personalityRatio);
 
-      // Tentukan minat dominan
       const sortedInterest = Object.entries(interestCount).sort((a, b) => b[1] - a[1]);
       const topInterest = sortedInterest[0][0];
 
-      // Penentuan Rekomendasi: Recommended | Still Recommended | Not Recommended
       let recommendation = 'Still Recommended';
-      if (iqScore >= 95 && personalityRatio >= 0.75 && correctB >= 5) {
+      if (iqScore >= 95 && personalityRatio >= 0.75 && correctB >= 16) {
         recommendation = 'Recommended';
-      } else if (iqScore < 85 || personalityRatio < 0.55) {
+      } else if (iqScore < 85 || personalityRatio < 0.55 || correctB < 10) {
         recommendation = 'Not Recommended';
       }
 
       const summaryText =
-        `A. Intelektual: Taraf kecerdasan berada pada kategori ${iqCategory} (IQ = ${iqScore}, skala IST). ` +
-        `B. Kemampuan Khusus: Ketelitian dan kecepatan kerja berada pada level ${aspectB} (${correctB}/8 soal benar). ` +
+        `A. Intelektual: Taraf kecerdasan berada pada kategori ${iqCategory} (IQ = ${iqScore}, skala IST; ${correctA}/${totalA} benar). ` +
+        `B. Kemampuan Khusus: Ketelitian visual, pembedaan karakter Kanji/Katakana, dan kecepatan kerja pada level ${aspectB} (${correctB}/${totalB} benar). ` +
         `C. Kepribadian & Etos Kerja: Stabilitas emosi, tanggung jawab, dan kepatuhan SOP pada level ${aspectC}. ` +
         `D. Minat Kerja Dominan: Bidang ${topInterest}. Kesimpulan: ${recommendation}.`;
 
@@ -448,8 +410,8 @@
         tanggal_tes: new Date().toISOString(),
         iq_score: iqScore,
         iq_category: iqCategory,
-        correct_a: `${correctA}/10`,
-        correct_b: `${correctB}/8`,
+        correct_a: `${correctA}/${totalA}`,
+        correct_b: `${correctB}/${totalB}`,
         score_c: `${scoreC}/${maxScoreC}`,
         aspect_a: aspectA,
         aspect_b: aspectB,
@@ -463,7 +425,7 @@
 
     async function submitPsikotesResult(isAutoTimeout = false) {
       if (!isAutoTimeout) {
-        const unanswered = PSIKOTES_QUESTIONS.length - Object.keys(psiState.answers).length;
+        const unanswered = psiState.questions.length - Object.keys(psiState.answers).length;
         if (unanswered > 0) {
           const ok = confirm(`Masih ada ${unanswered} soal belum dijawab. Tetap kirim hasil tes sekarang?`);
           if (!ok) return;
@@ -513,7 +475,7 @@
       return `
         <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="bg-slate-900 text-white px-6 py-6 text-center space-y-1">
-            <p class="text-xs font-bold uppercase tracking-wider text-amber-400">Tes Seleksi Selesai</p>
+            <p class="text-xs font-bold uppercase tracking-wider text-amber-400">Tes Seleksi Selesai (80 Soal)</p>
             <h2 class="text-xl font-extrabold">${escapeHtml(a.nama_lengkap)}</h2>
             <p class="text-xs text-slate-300">Hasil telah otomatis dikirim ke sistem Admin LPK BALI COSTA</p>
           </div>
@@ -539,14 +501,14 @@
               <div class="divide-y divide-slate-200">
                 <div class="px-4 py-2.5 flex justify-between">
                   <span class="font-semibold text-slate-600">A. Intellectual (Logika &amp; Analisis)</span>
-                  <span class="font-bold text-slate-900">${escapeHtml(r.aspect_a)}</span>
+                  <span class="font-bold text-slate-900">${escapeHtml(r.aspect_a)} (${escapeHtml(r.correct_a)})</span>
                 </div>
                 <div class="px-4 py-2.5 flex justify-between">
-                  <span class="font-semibold text-slate-600">B. Special Ability (Ketelitian &amp; Daya Tangkap)</span>
-                  <span class="font-bold text-slate-900">${escapeHtml(r.aspect_b)}</span>
+                  <span class="font-semibold text-slate-600">B. Special Ability (Ketelitian &amp; Kanji)</span>
+                  <span class="font-bold text-slate-900">${escapeHtml(r.aspect_b)} (${escapeHtml(r.correct_b)})</span>
                 </div>
                 <div class="px-4 py-2.5 flex justify-between">
-                  <span class="font-semibold text-slate-600">C. Personality (Etos Kerja &amp; Stabilitas Emosi)</span>
+                  <span class="font-semibold text-slate-600">C. Personality (Etos Kerja &amp; Emosi)</span>
                   <span class="font-bold text-slate-900">${escapeHtml(r.aspect_c)}</span>
                 </div>
                 <div class="px-4 py-2.5 flex justify-between">
