@@ -35,13 +35,13 @@ const RAW_PSIKOTES_QUESTIONS = [
   // =========================================================
   // BAGIAN B: KEMAMPUAN KHUSUS, KETELITIAN & KANJI MIRIP (25 SOAL)
   // =========================================================
-  { id: 'B1', part: 'B', title: 'Ketelitian Kanji Jepang (Cari yang Berbeda)', q: 'Perhatikan 4 huruf Kanji berikut. Manakah yang BERBEDA dari yang lain?', opts: ['持 (Membawa)', '待 (Menunggu)', '待 (Menunggu)', '待 (Menunggu)'], ans: 0 },
-  { id: 'B2', part: 'B', title: 'Ketelitian Kanji Jepang (Cari yang Berbeda)', q: 'Perhatikan 4 huruf Kanji berikut. Manakah yang BERBEDA dari yang lain?', opts: ['未 (Belum)', '末 (Akhir)', '末 (Akhir)', '末 (Akhir)'], ans: 0 },
-  { id: 'B3', part: 'B', title: 'Ketelitian Kanji Jepang (Cari yang Berbeda)', q: 'Perhatikan 4 huruf Kanji berikut. Manakah yang BERBEDA dari yang lain?', opts: ['右 (Kanan)', '石 (Batu)', '石 (Batu)', '石 (Batu)'], ans: 0 },
-  { id: 'B4', part: 'B', title: 'Ketelitian Kanji Jepang (Cari yang Berbeda)', q: 'Perhatikan 4 huruf Kanji berikut. Manakah yang BERBEDA dari yang lain?', opts: ['千 (Seribu)', '干 (Kering)', '干 (Kering)', '干 (Kering)'], ans: 0 },
-  { id: 'B5', part: 'B', title: 'Ketelitian Kanji Jepang (Cari yang Berbeda)', q: 'Perhatikan 4 huruf Kanji berikut. Manakah yang BERBEDA dari yang lain?', opts: ['牛 (Sapi)', '午 (Siang)', '午 (Siang)', '午 (Siang)'], ans: 0 },
-  { id: 'B6', part: 'B', title: 'Ketelitian Katakana Jepang (Cari yang Berbeda)', q: 'Perhatikan goresan Katakana berikut. Manakah yang BERBEDA?', opts: ['ン (N)', 'ソ (So)', 'ソ (So)', 'ソ (So)'], ans: 0 },
-  { id: 'B7', part: 'B', title: 'Ketelitian Katakana Jepang (Cari yang Berbeda)', q: 'Perhatikan goresan Katakana berikut. Manakah yang BERBEDA?', opts: ['ツ (Tsu)', 'シ (Shi)', 'シ (Shi)', 'シ (Shi)'], ans: 0 },
+  { id: 'B1', part: 'B', title: 'Ketelitian Kanji Jepang (Cari yang Berbeda)', q: 'Perhatikan 4 huruf Kanji berikut. Manakah yang BERBEDA dari yang lain?', opts: ['持', '待', '待', '待'], ans: 0 },
+  { id: 'B2', part: 'B', title: 'Ketelitian Kanji Jepang (Cari yang Berbeda)', q: 'Perhatikan 4 huruf Kanji berikut. Manakah yang BERBEDA dari yang lain?', opts: ['未', '末', '末', '末'], ans: 0 },
+  { id: 'B3', part: 'B', title: 'Ketelitian Kanji Jepang (Cari yang Berbeda)', q: 'Perhatikan 4 huruf Kanji berikut. Manakah yang BERBEDA dari yang lain?', opts: ['右', '石', '石', '石'], ans: 0 },
+  { id: 'B4', part: 'B', title: 'Ketelitian Kanji Jepang (Cari yang Berbeda)', q: 'Perhatikan 4 huruf Kanji berikut. Manakah yang BERBEDA dari yang lain?', opts: ['千', '干', '干', '干'], ans: 0 },
+  { id: 'B5', part: 'B', title: 'Ketelitian Kanji Jepang (Cari yang Berbeda)', q: 'Perhatikan 4 huruf Kanji berikut. Manakah yang BERBEDA dari yang lain?', opts: ['牛', '午', '午', '午'], ans: 0 },
+  { id: 'B6', part: 'B', title: 'Ketelitian Katakana Jepang (Cari yang Berbeda)', q: 'Perhatikan goresan Katakana berikut. Manakah yang BERBEDA?', opts: ['ン', 'ソ', 'ソ', 'ソ'], ans: 0 },
+  { id: 'B7', part: 'B', title: 'Ketelitian Katakana Jepang (Cari yang Berbeda)', q: 'Perhatikan goresan Katakana berikut. Manakah yang BERBEDA?', opts: ['ツ', 'シ', 'シ', 'シ'], ans: 0 },
   { id: 'B8', part: 'B', title: 'Ketelitian Pasangan Kanji', q: 'Manakah pasangan huruf Kanji di bawah ini yang SAMA PERSIS?', opts: ['休  |  休', '体  |  休', '人  |  入', '大  |  太'], ans: 0 },
   { id: 'B9', part: 'B', title: 'Ketelitian Pasangan Kanji', q: 'Manakah pasangan huruf Kanji di bawah ini yang SAMA PERSIS?', opts: ['間  |  間', '問  |  間', '聞  |  間', '開  |  閉'], ans: 0 },
   { id: 'B10', part: 'B', title: 'Ketelitian Pasangan Kanji', q: 'Manakah pasangan huruf Kanji di bawah ini yang SAMA PERSIS?', opts: ['買  |  買', '員  |  買', '貝  |  見', '目  |  日'], ans: 0 },
