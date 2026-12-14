@@ -55,12 +55,12 @@
     const psiState = {
       step: 'login', // 'login' | 'quiz' | 'result'
       applicant: null,
-      questions: [], // Diisi hasil random per sesi tes
+      questions: [],
       currentIndex: 0,
       answers: {},
       secondsLeft: QUIZ_DURATION_SECONDS,
       timerHandle: null,
-      resultData: null
+      submittedAt: null
     };
 
     function escapeHtml(val) {
@@ -95,7 +95,7 @@
       }
 
       if (psiState.step === 'result') {
-        container.innerHTML = renderResultStep();
+        container.innerHTML = renderSubmittedConfirmationStep();
         refreshIcons();
       }
     }
@@ -122,9 +122,9 @@
             <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1.5">
               <p class="font-extrabold">Petunjuk Pengerjaan:</p>
               <ul class="list-disc pl-4 space-y-1">
-                <li>Total <strong>80 soal</strong> (25 Logika IQ, 25 Ketelitian Visual &amp; Kanji Kembar, 20 Sikap Kerja Jepang, 10 Minat Bidang).</li>
+                <li>Total <strong>80 soal</strong> (Logika IQ, Ketelitian Visual &amp; Kanji Kembar, Sikap Kerja Jepang, dan Minat Bidang).</li>
                 <li>Waktu pengerjaan <strong>60 menit</strong>. Pilihan jawaban diacak otomatis untuk setiap peserta.</li>
-                <li>Dilarang menggunakan kalkulator. Hasil tes otomatis tersimpan ke database Admin LPK Bali Costa.</li>
+                <li>Dilarang menggunakan kalkulator. Kerjakan dengan jujur dan teliti.</li>
               </ul>
             </div>
 
@@ -165,7 +165,7 @@
         }
 
         psiState.applicant = data[0];
-        psiState.questions = buildShuffledPsikotesSession(); // Random posisi A/B/C/D per siswa
+        psiState.questions = buildShuffledPsikotesSession();
         psiState.step = 'quiz';
         psiState.currentIndex = 0;
         psiState.answers = {};
@@ -295,7 +295,7 @@
                   onclick="submitPsikotesResult(false)"
                   class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md cursor-pointer"
                 >
-                  Selesai &amp; Kirim Hasil Tes
+                  Konfirmasi &amp; Selesai Tes
                 </button>
               `}
             </div>
@@ -354,19 +354,40 @@
       const totalC = 20;
       const maxScoreC = totalC * 4;
       const interestCount = { Outdoor: 0, Mechanical: 0, Practical: 0, Medical: 0, 'Social Service': 0 };
+      const answerLogs = [];
 
-      psiState.questions.forEach(q => {
+      psiState.questions.forEach((q, idx) => {
         const chosen = psiState.answers[q.id];
-        if (q.part === 'A' && chosen === q.ans) correctA++;
-        if (q.part === 'B' && chosen === q.ans) correctB++;
-        if (q.part === 'C' && chosen !== undefined) scoreC += (q.scores[chosen] || 1);
-        if (q.part === 'D' && chosen !== undefined) {
+        const chosenText = chosen !== undefined ? q.opts[chosen] : '(Tidak Dijawab)';
+        let isCorrect = null;
+        let points = 0;
+
+        if (q.part === 'A') {
+          isCorrect = chosen === q.ans;
+          if (isCorrect) correctA++;
+        } else if (q.part === 'B') {
+          isCorrect = chosen === q.ans;
+          if (isCorrect) correctB++;
+        } else if (q.part === 'C' && chosen !== undefined) {
+          points = q.scores[chosen] || 1;
+          scoreC += points;
+        } else if (q.part === 'D' && chosen !== undefined) {
           const domain = q.interestMap[chosen];
           if (domain && interestCount[domain] !== undefined) interestCount[domain]++;
         }
+
+        answerLogs.push({
+          no: idx + 1,
+          id: q.id,
+          part: q.part,
+          title: q.title,
+          question: q.q,
+          chosen_answer: chosenText,
+          correct_answer: q.ans !== undefined ? q.opts[q.ans] : (q.interestMap && chosen !== undefined ? q.interestMap[chosen] : `Skor ${points}/4`),
+          is_correct: isCorrect
+        });
       });
 
-      // Konversi Skor IQ Skala IST (75 s/d 132) berdasarkan bobot Aspek A (Intelektual) & Aspek B (Special Ability)
       const rawCognitiveRatio = (correctA * 1.25 + correctB * 0.75) / (totalA * 1.25 + totalB * 0.75);
       const iqScore = Math.round(75 + rawCognitiveRatio * 55);
 
@@ -400,14 +421,19 @@
         recommendation = 'Not Recommended';
       }
 
+      const elapsedSeconds = Math.max(0, QUIZ_DURATION_SECONDS - psiState.secondsLeft);
+      const durationMinutes = Math.max(1, Math.round(elapsedSeconds / 60));
+
       const summaryText =
         `A. Intelektual: Taraf kecerdasan berada pada kategori ${iqCategory} (IQ = ${iqScore}, skala IST; ${correctA}/${totalA} benar). ` +
         `B. Kemampuan Khusus: Ketelitian visual, pembedaan karakter Kanji/Katakana, dan kecepatan kerja pada level ${aspectB} (${correctB}/${totalB} benar). ` +
-        `C. Kepribadian & Etos Kerja: Stabilitas emosi, tanggung jawab, dan kepatuhan SOP pada level ${aspectC}. ` +
+        `C. Kepribadian & Etos Kerja: Stabilitas emosi, tanggung jawab, dan kepatuhan SOP pada level ${aspectC} (skor sikap ${scoreC}/${maxScoreC}). ` +
         `D. Minat Kerja Dominan: Bidang ${topInterest}. Kesimpulan: ${recommendation}.`;
 
       return {
         tanggal_tes: new Date().toISOString(),
+        durasi_menit: durationMinutes,
+        total_dijawab: `${Object.keys(psiState.answers).length}/${psiState.questions.length}`,
         iq_score: iqScore,
         iq_category: iqCategory,
         correct_a: `${correctA}/${totalA}`,
@@ -419,17 +445,18 @@
         top_interest: topInterest,
         interest_breakdown: interestCount,
         recommendation,
-        summary_text: summaryText
+        summary_text: summaryText,
+        answer_logs: answerLogs
       };
     }
 
     async function submitPsikotesResult(isAutoTimeout = false) {
       if (!isAutoTimeout) {
         const unanswered = psiState.questions.length - Object.keys(psiState.answers).length;
-        if (unanswered > 0) {
-          const ok = confirm(`Masih ada ${unanswered} soal belum dijawab. Tetap kirim hasil tes sekarang?`);
-          if (!ok) return;
-        }
+        const msg = unanswered > 0
+          ? `Masih ada ${unanswered} soal belum dijawab. Apakah Anda yakin ingin mengakhiri dan mengirim jawaban tes sekarang?`
+          : 'Semua soal telah dijawab. Konfirmasi selesai dan kirim jawaban tes ke Admin LPK Bali Costa?';
+        if (!confirm(msg)) return;
       }
 
       if (psiState.timerHandle) clearInterval(psiState.timerHandle);
@@ -450,84 +477,37 @@
 
         if (error) throw new Error(error.message);
 
-        psiState.resultData = evalResult;
+        psiState.submittedAt = new Date();
         psiState.step = 'result';
         const badge = document.getElementById('timer-badge');
         if (badge) badge.classList.add('hidden');
         renderPsikotes();
-        showToast('Hasil Tes IQ & Psikotes berhasil tersimpan!', 'success');
       } catch (err) {
-        showToast('Gagal menyimpan hasil tes: ' + err.message, 'error');
+        showToast('Gagal mengirim hasil tes: ' + err.message, 'error');
       } finally {
         if (btn) btn.disabled = false;
       }
     }
 
-    function renderResultStep() {
-      const r = psiState.resultData;
+    function renderSubmittedConfirmationStep() {
       const a = psiState.applicant;
-      const recBadge = r.recommendation === 'Recommended'
-        ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
-        : r.recommendation === 'Still Recommended'
-          ? 'bg-amber-100 text-amber-900 border-amber-300'
-          : 'bg-red-100 text-red-900 border-red-300';
-
       return `
-        <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="bg-slate-900 text-white px-6 py-6 text-center space-y-1">
-            <p class="text-xs font-bold uppercase tracking-wider text-amber-400">Tes Seleksi Selesai (80 Soal)</p>
+        <div class="max-w-xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-slate-900 text-white px-6 py-8 text-center space-y-2">
+            <div class="w-14 h-14 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 flex items-center justify-center mx-auto mb-2">
+              <i data-lucide="check-circle-2" class="w-8 h-8"></i>
+            </div>
+            <p class="text-xs font-bold uppercase tracking-wider text-amber-400">Jawaban Tes Terkirim</p>
             <h2 class="text-xl font-extrabold">${escapeHtml(a.nama_lengkap)}</h2>
-            <p class="text-xs text-slate-300">Hasil telah otomatis dikirim ke sistem Admin LPK BALI COSTA</p>
           </div>
 
-          <div class="p-6 space-y-5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-center">
-              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
-                <p class="text-[11px] font-bold uppercase text-slate-500">Skor IQ (Skala IST)</p>
-                <p class="text-3xl font-extrabold text-slate-900 mt-1">${r.iq_score}</p>
-                <p class="text-xs font-bold text-indigo-700 mt-0.5">${escapeHtml(r.iq_category)}</p>
-              </div>
-
-              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center">
-                <p class="text-[11px] font-bold uppercase text-slate-500 mb-1.5">Status Rekomendasi</p>
-                <span class="px-3.5 py-1.5 rounded-full border text-sm font-extrabold ${recBadge}">
-                  ${escapeHtml(r.recommendation)}
-                </span>
-              </div>
-            </div>
-
-            <div class="rounded-xl border border-slate-200 overflow-hidden text-xs">
-              <div class="bg-slate-100 px-4 py-2 font-extrabold text-slate-800 uppercase">Ringkasan Aspek Psikogram</div>
-              <div class="divide-y divide-slate-200">
-                <div class="px-4 py-2.5 flex justify-between">
-                  <span class="font-semibold text-slate-600">A. Intellectual (Logika &amp; Analisis)</span>
-                  <span class="font-bold text-slate-900">${escapeHtml(r.aspect_a)} (${escapeHtml(r.correct_a)})</span>
-                </div>
-                <div class="px-4 py-2.5 flex justify-between">
-                  <span class="font-semibold text-slate-600">B. Special Ability (Ketelitian &amp; Kanji)</span>
-                  <span class="font-bold text-slate-900">${escapeHtml(r.aspect_b)} (${escapeHtml(r.correct_b)})</span>
-                </div>
-                <div class="px-4 py-2.5 flex justify-between">
-                  <span class="font-semibold text-slate-600">C. Personality (Etos Kerja &amp; Emosi)</span>
-                  <span class="font-bold text-slate-900">${escapeHtml(r.aspect_c)}</span>
-                </div>
-                <div class="px-4 py-2.5 flex justify-between">
-                  <span class="font-semibold text-slate-600">D. Minat Kerja Dominan</span>
-                  <span class="font-bold text-emerald-700">${escapeHtml(r.top_interest)}</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
-              <p class="font-extrabold text-slate-900 mb-1">Catatan Evaluasi:</p>
-              <p>${escapeHtml(r.summary_text)}</p>
-            </div>
-
-            <div class="text-center pt-2">
-              <a href="index.html" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
-                Kembali ke Beranda Portal
-              </a>
-            </div>
+          <div class="p-6 sm:p-8 text-center space-y-4">
+            <p class="text-sm sm:text-base font-bold text-slate-900 leading-relaxed">
+              Terima kasih telah mengerjakan tes dengan baik. Hasil akan diinfokan oleh admin 1 - 3 hari kedepan melalui WhatsApp.
+            </p>
+            <p class="text-xs text-slate-500">
+              Pastikan nomor WhatsApp <strong class="text-slate-800">${escapeHtml(a.no_hp_wa || '-')}</strong> dalam keadaan aktif. Anda sudah dapat menutup halaman browser ini.
+            </p>
           </div>
         </div>
       `;
