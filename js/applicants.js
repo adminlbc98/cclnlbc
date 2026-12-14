@@ -2,15 +2,88 @@
 // MODUL PENDAFTAR SISWA BARU (EXCEL LIST, FILTER, CSV & PRINT A4)
 // =========================================================
 
-function formatWaLink(rawPhone, namaLengkap = '') {
+function buildWaMessageByTemplate(a, templateKey = 'followup') {
+  const nama = a.nama_lengkap || 'Calon Siswa';
+  const program = a.bidang_tg ? `${a.program_diminati} (${a.bidang_tg})` : (a.program_diminati || 'Program LPK Bali Costa');
+  const shift = a.shift_kelas || '-';
+
+  const templates = {
+    followup:
+`Halo *${nama}*,
+Kami dari *Admin LPK BALI COSTA* telah menerima formulir pendaftaran online Anda untuk program *${program}* (Shift ${shift}).
+
+Apakah Anda ada waktu untuk kami konfirmasi jadwal tahapan seleksi selanjutnya? Terima kasih.`,
+
+    tes_iq:
+`Halo *${nama}*,
+Selamat! Berkas pendaftaran Anda di *LPK BALI COSTA* (${program}) telah kami verifikasi.
+
+Kami mengundang Anda untuk mengikuti *TES IQ & WAWANCARA AWAL* pada:
+- Hari / Tanggal : [Isi Hari & Tanggal]
+- Pukul : [Isi Jam, misal: 09.00 WITA]
+- Lokasi : Kantor LPK BALI COSTA
+- Pakaian : Kemeja rapi, celana kain/rok hitam, bersepatu.
+
+Mohon membawa KTP asli dan alat tulis. Konfirmasi kehadiran dengan membalas pesan ini ya. Terima kasih!`,
+
+    mcu:
+`Halo *${nama}*,
+Menindaklanjuti hasil seleksi Anda di *LPK BALI COSTA* (${program}), tahap selanjutnya adalah pelaksanaan *MEDICAL CHECK-UP (MCU)*.
+
+Jadwal MCU:
+- Hari / Tanggal : [Isi Hari & Tanggal]
+- Pukul : [Isi Jam, misal: 08.00 WITA]
+- Klinik / RS : [Isi Nama Klinik]
+
+*Persiapan Wajib:*
+1. Puasa makan 8–10 jam sebelum tes (hanya boleh minum air putih).
+2. Istirahat cukup malam sebelumnya & hindari begadang.
+3. Membawa KTP asli.
+
+Mohon konfirmasi jika sudah siap sesuai jadwal tersebut. Terima kasih!`,
+
+    lolos_kelas:
+`Halo *${nama}*,
+Selamat! Anda dinyatakan *LOLOS SELEKSI* di *LPK BALI COSTA* untuk program *${program}*.
+
+Informasi Masuk Kelas Pertama:
+- Shift Kelas : *${shift}*
+- Tanggal Mulai : [Isi Tanggal Masuk]
+- Perlengkapan : Buku catatan, alat tulis, dan pakaian rapi sopan.
+
+Sampai jumpa di kelas dan semangat menuju Jepang! 🇯🇵`
+  };
+
+  return templates[templateKey] || templates.followup;
+}
+
+function formatWaLink(rawPhone, applicantOrName = '', templateKey = 'followup') {
   let digits = String(rawPhone || '').replace(/\D/g, '');
   if (digits.startsWith('0')) {
     digits = '62' + digits.slice(1);
   } else if (digits.startsWith('8')) {
     digits = '62' + digits;
   }
-  const text = encodeURIComponent(`Halo ${namaLengkap}, kami dari Admin LPK Bali Costa menindaklanjuti formulir pendaftaran online Anda.`);
-  return digits ? `https://wa.me/${digits}?text=${text}` : '#';
+  if (!digits) return '#';
+
+  const message = typeof applicantOrName === 'object' && applicantOrName !== null
+    ? buildWaMessageByTemplate(applicantOrName, templateKey)
+    : `Halo ${applicantOrName}, kami dari Admin LPK Bali Costa menindaklanjuti formulir pendaftaran online Anda.`;
+
+  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+}
+
+function sendApplicantWaTemplate(applicantId, templateKey) {
+  if (!templateKey) return;
+  const a = adminPortalState.applicants.find(x => x.id === applicantId);
+  if (!a) return;
+
+  const url = formatWaLink(a.no_hp_wa, a, templateKey);
+  if (url === '#') {
+    showToast('Nomor WhatsApp pendaftar tidak valid.', 'error');
+    return;
+  }
+  window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 // Hitung usia dari string tempat_tgl_lahir (mendukung DD/MM/YYYY, DD-MM-YYYY, YYYY-MM-DD, atau nama bulan ID)
@@ -617,7 +690,7 @@ function renderApplicantDetail(a) {
     ? `<span class="px-2 py-0.5 rounded-md bg-red-100 text-red-800 font-bold">${escapeHtml(a.punya_tato)}</span>`
     : `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold">${escapeHtml(a.punya_tato || 'Tidak')}</span>`;
 
-  const waUrl = formatWaLink(a.no_hp_wa, a.nama_lengkap);
+  const waUrl = formatWaLink(a.no_hp_wa, a, 'followup');
 
   const keluargaExtraHtml = `
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
@@ -698,6 +771,13 @@ function renderApplicantDetail(a) {
                 <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
                 Chat WA
               </a>
+              <select onchange="sendApplicantWaTemplate('${a.id}', this.value); this.value='';" class="px-3 py-2 bg-green-50 hover:bg-green-100 border border-green-300 text-green-900 rounded-xl text-xs font-bold cursor-pointer">
+                    <option value="">+ Kirim Undangan WA...</option>
+                    <option value="followup">1. Follow-Up Formulir Masuk</option>
+                    <option value="tes_iq">2. Undangan Tes IQ &amp; Wawancara</option>
+                    <option value="mcu">3. Pengantar Medical Check-Up (MCU)</option>
+                    <option value="lolos_kelas">4. Info Lolos &amp; Jadwal Masuk Kelas</option>
+                  </select>
 
               <button type="button" onclick="openEditApplicantModal('${a.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer">
                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
