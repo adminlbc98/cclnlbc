@@ -144,9 +144,13 @@
       applicants: [],
       applicantSearch: '',
       applicantStatusFilter: 'Semua',
+      applicantBidangFilter: 'Semua',
+      applicantShiftFilter: 'Semua',
+      applicantProgramFilter: 'Semua',
+      applicantGenderFilter: 'Semua',
       selectedApplicantId: null
     };
-
+    
     function escapeHtml(val) {
       return String(val ?? '')
         .replace(/&/g, '&amp;')
@@ -434,20 +438,390 @@
       `;
     }
     
-    function renderApplicantsPage() {
+ // Hitung usia dari string tempat_tgl_lahir (mendukung DD/MM/YYYY, DD-MM-YYYY, YYYY-MM-DD, atau nama bulan ID)
+    function extractApplicantAge(ttlStr) {
+      if (!ttlStr) return '-';
+      const str = String(ttlStr).trim();
+      const bulanMap = {
+        januari: 0, jan: 0, februari: 1, feb: 1, maret: 2, mar: 2,
+        april: 3, apr: 3, mei: 4, juni: 5, jun: 5, juli: 6, jul: 6,
+        agustus: 7, agu: 7, agt: 7, september: 8, sep: 8, oktober: 9, okt: 9,
+        november: 10, nov: 10, desember: 11, des: 11
+      };
+
+      let dob = null;
+      const isoMatch = /(\d{4})[-/](\d{1,2})[-/](\d{1,2})/.exec(str);
+      const dmyMatch = /(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/.exec(str);
+      const textMonthMatch = /(\d{1,2})\s+([a-zA-Z]+)\s+(\d{4})/.exec(str);
+
+      if (isoMatch) {
+        dob = new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+      } else if (dmyMatch) {
+        dob = new Date(Number(dmyMatch[3]), Number(dmyMatch[2]) - 1, Number(dmyMatch[1]));
+      } else if (textMonthMatch) {
+        const mIdx = bulanMap[textMonthMatch[2].toLowerCase()];
+        if (mIdx !== undefined) {
+          dob = new Date(Number(textMonthMatch[3]), mIdx, Number(textMonthMatch[1]));
+        }
+      }
+
+      if (!dob || Number.isNaN(dob.getTime())) return '-';
+      const today = new Date();
+      let age = today.getFullYear() - dob.getFullYear();
+      const m = today.getMonth() - dob.getMonth();
+      if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
+      return age >= 0 && age < 100 ? `${age} Th` : '-';
+    }
+
+    function getFilteredApplicants() {
       const q = adminPortalState.applicantSearch.toLowerCase();
-      const filtered = adminPortalState.applicants.filter(a => {
+      return adminPortalState.applicants.filter(a => {
         const matchStatus = adminPortalState.applicantStatusFilter === 'Semua' || a.status_pendaftaran === adminPortalState.applicantStatusFilter;
+        const matchBidang = adminPortalState.applicantBidangFilter === 'Semua' || (a.bidang_tg || '') === adminPortalState.applicantBidangFilter;
+        const matchShift = adminPortalState.applicantShiftFilter === 'Semua' || (a.shift_kelas || '') === adminPortalState.applicantShiftFilter;
+        const matchProgram = adminPortalState.applicantProgramFilter === 'Semua' || (a.program_diminati || '') === adminPortalState.applicantProgramFilter;
+        const matchGender = adminPortalState.applicantGenderFilter === 'Semua' || (a.jenis_kelamin || '') === adminPortalState.applicantGenderFilter;
+
         const matchQuery = !q ||
           (a.nama_lengkap || '').toLowerCase().includes(q) ||
           (a.no_hp_wa || '').toLowerCase().includes(q) ||
           (a.bidang_tg || '').toLowerCase().includes(q) ||
+          (a.pendidikan_terakhir || '').toLowerCase().includes(q) ||
           (a.alamat_saat_ini || '').toLowerCase().includes(q);
-        return matchStatus && matchQuery;
+
+        return matchStatus && matchBidang && matchShift && matchProgram && matchGender && matchQuery;
+      });
+    }
+
+    function exportApplicantsToCsv() {
+      const rows = getFilteredApplicants();
+      if (!rows.length) {
+        showToast('Tidak ada data pendaftar untuk di-export.', 'error');
+        return;
+      }
+
+      const headers = [
+        'No',
+        'Nama',
+        'Usia',
+        'Pendidikan Terakhir',
+        'Shift Kelas',
+        'Bidang Diminati',
+        'Status TES IQ',
+        'MCU'
+      ];
+
+      const csvLines = [headers.join(',')];
+      rows.forEach((a, idx) => {
+        const pendidikan = [a.pendidikan_terakhir, a.jurusan].filter(Boolean).join(' - ') || '-';
+        const bidang = a.bidang_tg || a.program_diminati || '-';
+        const cols = [
+          idx + 1,
+          a.nama_lengkap || '-',
+          extractApplicantAge(a.tempat_tgl_lahir),
+          pendidikan,
+          a.shift_kelas || '-',
+          bidang,
+          '', // Status TES IQ dikosongkan
+          ''  // MCU dikosongkan
+        ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`);
+        csvLines.push(cols.join(','));
       });
 
-      const selected = filtered.find(a => a.id === adminPortalState.selectedApplicantId) || filtered[0] || null;
-      adminPortalState.selectedApplicantId = selected ? selected.id : null;
+      const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `Data_Pendaftar_LPK_Bali_Costa_${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast('File Excel (.CSV) pendaftar berhasil diunduh.', 'success');
+    }
+
+    function printApplicantFormA4(applicantId) {
+      const a = adminPortalState.applicants.find(x => x.id === applicantId);
+      if (!a) return;
+
+      const usia = extractApplicantAge(a.tempat_tgl_lahir);
+      const tbBb = (a.tinggi_badan || a.berat_badan)
+        ? `${a.tinggi_badan || '-'} cm / ${a.berat_badan || '-'} kg`
+        : '-';
+      const kegiatan = a.detail_kegiatan
+        ? `${a.status_kegiatan || '-'} (${a.detail_kegiatan})`
+        : (a.status_kegiatan || '-');
+      const pengalaman = a.detail_pengalaman_jepang
+        ? `${a.pengalaman_jepang || '-'} (${a.detail_pengalaman_jepang})`
+        : (a.pengalaman_jepang || '-');
+
+      const printWin = window.open('', '_blank', 'width=900,height=1150');
+      if (!printWin) {
+        showToast('Pop-up diblokir browser. Izinkan pop-up untuk mencetak form A4.', 'error');
+        return;
+      }
+
+      printWin.document.write(`
+        <!DOCTYPE html>
+        <html lang="id">
+        <head>
+          <meta charset="UTF-8" />
+          <title>Form Pendaftaran - ${escapeHtml(a.nama_lengkap)}</title>
+          <style>
+            @page { size: A4 portrait; margin: 10mm 12mm; }
+            * { box-sizing: border-box; margin: 0; padding: 0; }
+            body {
+              font-family: Arial, Helvetica, sans-serif;
+              font-size: 9.5pt;
+              line-height: 1.3;
+              color: #111;
+              background: #fff;
+            }
+            .header {
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              border-bottom: 1.8px solid #111;
+              padding-bottom: 6px;
+              margin-bottom: 8px;
+            }
+            .header-left { display: flex; align-items: center; gap: 10px; }
+            .header-left img { width: 42px; height: 42px; object-fit: contain; }
+            .title { font-size: 13pt; font-weight: bold; letter-spacing: 0.3px; }
+            .subtitle { font-size: 8.5pt; color: #333; }
+            .meta-box {
+              text-align: right;
+              font-size: 8pt;
+              border: 1px solid #444;
+              padding: 4px 7px;
+            }
+            .top-grid {
+              display: flex;
+              gap: 10px;
+              margin-bottom: 7px;
+            }
+            .photo-box {
+              width: 82px;
+              height: 104px;
+              border: 1px solid #333;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 7.5pt;
+              color: #555;
+              flex-shrink: 0;
+              overflow: hidden;
+            }
+            .photo-box img { width: 100%; height: 100%; object-fit: cover; }
+            .section-title {
+              font-size: 9pt;
+              font-weight: bold;
+              text-transform: uppercase;
+              border-top: 1.2px solid #111;
+              border-bottom: 1px solid #111;
+              padding: 2.5px 4px;
+              margin-top: 6px;
+              margin-bottom: 4px;
+              background: #f5f5f5;
+            }
+            table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
+            td, th {
+              border: 1px solid #666;
+              padding: 3.5px 6px;
+              vertical-align: top;
+              text-align: left;
+            }
+            .lbl { width: 22%; font-weight: bold; color: #222; }
+            .val { width: 28%; }
+            .admin-notes td { height: 22px; }
+            .sign-grid {
+              display: flex;
+              justify-content: space-between;
+              margin-top: 10px;
+              font-size: 8.5pt;
+              text-align: center;
+            }
+            .sign-box { width: 30%; }
+            .sign-space { height: 42px; }
+            @media print {
+              .no-print { display: none !important; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="no-print" style="padding:8px; background:#f3f4f6; border-bottom:1px solid #ccc; text-align:right; margin-bottom:8px;">
+            <button onclick="window.print()" style="padding:6px 14px; font-weight:bold; cursor:pointer;">Cetak Sekarang (A4)</button>
+          </div>
+
+          <div class="header">
+            <div class="header-left">
+              <img src="${LOGO_URL}" alt="Logo" />
+              <div>
+                <div class="title">FORMULIR PENDAFTARAN SISWA</div>
+                <div class="subtitle">LPK BALI COSTA &bull; Arsip Administrasi (1 Lembar A4)</div>
+              </div>
+            </div>
+            <div class="meta-box">
+              <div><strong>Tgl Masuk:</strong> ${escapeHtml(formatTanggalIndonesia(a.created_at))}</div>
+              <div><strong>Status:</strong> ${escapeHtml(a.status_pendaftaran || 'Baru')}</div>
+            </div>
+          </div>
+
+          <div class="section-title">1. Biodata Diri &amp; Fisik Dasar</div>
+          <div class="top-grid">
+            <div class="photo-box">
+              ${a.foto_wajah_url ? `<img src="${escapeHtml(a.foto_wajah_url)}" alt="Foto" />` : '<span>Foto 3x4</span>'}
+            </div>
+            <table style="margin-bottom:0;">
+              <tr>
+                <td class="lbl">Nama Lengkap</td>
+                <td class="val"><strong>${escapeHtml(a.nama_lengkap)}</strong></td>
+                <td class="lbl">Jenis Kelamin</td>
+                <td class="val">${escapeHtml(a.jenis_kelamin || '-')}</td>
+              </tr>
+              <tr>
+                <td class="lbl">Tempat, Tgl Lahir</td>
+                <td class="val">${escapeHtml(a.tempat_tgl_lahir || '-')} (${usia})</td>
+                <td class="lbl">Status Nikah</td>
+                <td class="val">${escapeHtml(a.status_pernikahan || '-')}</td>
+              </tr>
+              <tr>
+                <td class="lbl">No. HP / WA</td>
+                <td class="val">${escapeHtml(a.no_hp_wa || '-')}</td>
+                <td class="lbl">TB / BB</td>
+                <td class="val">${escapeHtml(tbBb)}</td>
+              </tr>
+              <tr>
+                <td class="lbl">Email</td>
+                <td class="val">${escapeHtml(a.email || '-')}</td>
+                <td class="lbl">Tato / Tindik</td>
+                <td class="val">${escapeHtml(a.punya_tato || 'Tidak')}</td>
+              </tr>
+              <tr>
+                <td class="lbl">Kegiatan Saat Ini</td>
+                <td colspan="3">${escapeHtml(kegiatan)}</td>
+              </tr>
+              <tr>
+                <td class="lbl">Alamat Lengkap</td>
+                <td colspan="3">${escapeHtml(a.alamat_saat_ini || '-')}</td>
+              </tr>
+            </table>
+          </div>
+
+          <div class="section-title">2. Riwayat Pendidikan</div>
+          <table>
+            <tr>
+              <td class="lbl">Pendidikan Terakhir</td>
+              <td class="val">${escapeHtml(a.pendidikan_terakhir || '-')}</td>
+              <td class="lbl">Nama Sekolah</td>
+              <td class="val">${escapeHtml(a.nama_sekolah || '-')}</td>
+            </tr>
+            <tr>
+              <td class="lbl">Jurusan</td>
+              <td class="val">${escapeHtml(a.jurusan || '-')}</td>
+              <td class="lbl">Tahun Kelulusan</td>
+              <td class="val">${escapeHtml(a.tahun_kelulusan || '-')}</td>
+            </tr>
+          </table>
+
+          <div class="section-title">3. Kontak Keluarga / Wali</div>
+          <table>
+            <tr>
+              <th style="width:14%;">Kontak</th>
+              <th style="width:24%;">Nama Lengkap</th>
+              <th style="width:12%;">Hubungan</th>
+              <th style="width:16%;">Pekerjaan</th>
+              <th style="width:14%;">No. HP</th>
+              <th style="width:20%;">Alamat</th>
+            </tr>
+            <tr>
+              <td><strong>Keluarga 1</strong></td>
+              <td>${escapeHtml(a.keluarga1_nama || '-')}</td>
+              <td>${escapeHtml(a.keluarga1_hubungan || '-')}</td>
+              <td>${escapeHtml(a.keluarga1_pekerjaan || '-')}</td>
+              <td>${escapeHtml(a.keluarga1_no_hp || '-')}</td>
+              <td>${escapeHtml(a.keluarga1_alamat || '-')}</td>
+            </tr>
+            <tr>
+              <td><strong>Keluarga 2</strong></td>
+              <td>${escapeHtml(a.keluarga2_nama || '-')}</td>
+              <td>${escapeHtml(a.keluarga2_hubungan || '-')}</td>
+              <td>${escapeHtml(a.keluarga2_pekerjaan || '-')}</td>
+              <td>${escapeHtml(a.keluarga2_no_hp || '-')}</td>
+              <td>${escapeHtml(a.keluarga2_alamat || '-')}</td>
+            </tr>
+          </table>
+
+          <div class="section-title">4. Rencana Program Yang Diminati</div>
+          <table>
+            <tr>
+              <td class="lbl">Program Diminati</td>
+              <td class="val"><strong>${escapeHtml(a.program_diminati || '-')}</strong></td>
+              <td class="lbl">Shift Kelas</td>
+              <td class="val"><strong>${escapeHtml(a.shift_kelas || '-')}</strong></td>
+            </tr>
+            <tr>
+              <td class="lbl">Bidang TG / SSW</td>
+              <td class="val">${escapeHtml(a.bidang_tg || '-')}</td>
+              <td class="lbl">Bulan Bergabung</td>
+              <td class="val">${escapeHtml(a.bulan_bergabung || '-')}</td>
+            </tr>
+            <tr>
+              <td class="lbl">Pengalaman Jepang</td>
+              <td colspan="3">${escapeHtml(pengalaman)}</td>
+            </tr>
+            <tr>
+              <td class="lbl">Alasan Bergabung</td>
+              <td colspan="3">${escapeHtml(a.alasan_bergabung || '-')}</td>
+            </tr>
+          </table>
+
+          <div class="section-title">5. Verifikasi &amp; Seleksi Internal Admin</div>
+          <table class="admin-notes">
+            <tr>
+              <td class="lbl">Hasil TES IQ</td>
+              <td class="val"></td>
+              <td class="lbl">Hasil MCU</td>
+              <td class="val"></td>
+            </tr>
+            <tr>
+              <td class="lbl">Catatan Wawancara</td>
+              <td colspan="3"></td>
+            </tr>
+          </table>
+
+          <div class="sign-grid">
+            <div class="sign-box">
+              <div>Calon Siswa,</div>
+              <div class="sign-space"></div>
+              <div>( ${escapeHtml(a.nama_lengkap)} )</div>
+            </div>
+            <div class="sign-box">
+              <div>Orang Tua / Wali,</div>
+              <div class="sign-space"></div>
+              <div>( ........................................ )</div>
+            </div>
+            <div class="sign-box">
+              <div>Admin / Verifikator LPK,</div>
+              <div class="sign-space"></div>
+              <div>( ........................................ )</div>
+            </div>
+          </div>
+
+          <script>
+            window.onload = function() {
+              setTimeout(function() { window.print(); }, 250);
+            };
+          </script>
+        </body>
+        </html>
+      `);
+      printWin.document.close();
+    }
+
+    function renderApplicantsPage() {
+      const filtered = getFilteredApplicants();
+      const selected = adminPortalState.selectedApplicantId
+        ? adminPortalState.applicants.find(a => a.id === adminPortalState.selectedApplicantId)
+        : null;
 
       return `
         <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
@@ -458,7 +832,7 @@
               </div>
               <div>
                 <h1 class="text-base sm:text-lg font-bold tracking-tight">PENDAFTAR SISWA BARU - LPK BALI COSTA</h1>
-                <p class="text-xs text-slate-300">Kelola Data &amp; Foto Wajah Calon Siswa</p>
+                <p class="text-xs text-slate-300">Kelola Data Pendaftar, Export Excel &amp; Print Form A4</p>
               </div>
             </div>
             <div class="flex items-center gap-2">
@@ -479,68 +853,155 @@
         </header>
 
         <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
-              <div class="flex items-center justify-between">
-                <h2 class="text-sm font-bold text-slate-900">Daftar Pendaftar (${filtered.length})</h2>
-                <button type="button" onclick="refreshApplicantsView()" class="text-xs font-semibold text-amber-700 hover:underline cursor-pointer">Refresh</button>
+          ${selected ? renderApplicantDetail(selected) : renderApplicantExcelTableView(filtered)}
+        </main>
+      `;
+    }
+
+    function renderApplicantExcelTableView(filtered) {
+      const baruCount = adminPortalState.applicants.filter(a => a.status_pendaftaran === 'Baru').length;
+
+      return `
+        <div class="space-y-4">
+          <!-- TOOLBAR & FILTER -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-sm sm:text-base font-extrabold text-slate-900">
+                  Daftar Pendaftar Siswa Baru (${filtered.length} dari ${adminPortalState.applicants.length} Data)
+                </h2>
+                <p class="text-xs text-slate-500">
+                  Status Baru: <strong class="text-sky-700">${baruCount} Pendaftar</strong> &bull; Klik baris pendaftar mana saja untuk membuka detail lengkap, print A4, atau konversi jadi siswa.
+                </p>
               </div>
 
-              <input type="text" id="app-search-input" value="${escapeHtml(adminPortalState.applicantSearch)}" oninput="handleApplicantSearch(this.value)" placeholder="Cari nama, WA, alamat, bidang..." class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" onclick="refreshApplicantsView()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                  Refresh
+                </button>
+                <button type="button" onclick="exportApplicantsToCsv()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-xs cursor-pointer">
+                  <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                  Export Excel (.CSV)
+                </button>
+              </div>
+            </div>
 
-              <select onchange="handleApplicantStatusFilter(this.value)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700">
+            <!-- BARIS PENCARIAN & 5 FILTER -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 pt-1">
+              <input type="text" id="app-search-input" value="${escapeHtml(adminPortalState.applicantSearch)}" oninput="handleApplicantSearch(this.value)" placeholder="Cari nama, WA, sekolah..." class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+
+              <select onchange="handleApplicantFilter('bidang', this.value)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700">
+                <option value="Semua" ${adminPortalState.applicantBidangFilter === 'Semua' ? 'selected' : ''}>Semua Bidang</option>
+                <option value="Perawat Lansia / Caregiver" ${adminPortalState.applicantBidangFilter === 'Perawat Lansia / Caregiver' ? 'selected' : ''}>Perawat Lansia / Caregiver</option>
+                <option value="Pertanian / Agriculture" ${adminPortalState.applicantBidangFilter === 'Pertanian / Agriculture' ? 'selected' : ''}>Pertanian / Agriculture</option>
+                <option value="" ${adminPortalState.applicantBidangFilter === '' ? 'selected' : ''}>Tanpa Bidang / Kursus</option>
+              </select>
+
+              <select onchange="handleApplicantFilter('shift', this.value)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700">
+                <option value="Semua" ${adminPortalState.applicantShiftFilter === 'Semua' ? 'selected' : ''}>Semua Shift Kelas</option>
+                <option value="Pagi" ${adminPortalState.applicantShiftFilter === 'Pagi' ? 'selected' : ''}>Shift Pagi</option>
+                <option value="Siang" ${adminPortalState.applicantShiftFilter === 'Siang' ? 'selected' : ''}>Shift Siang</option>
+                <option value="Malam" ${adminPortalState.applicantShiftFilter === 'Malam' ? 'selected' : ''}>Shift Malam</option>
+              </select>
+
+              <select onchange="handleApplicantFilter('program', this.value)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700">
+                <option value="Semua" ${adminPortalState.applicantProgramFilter === 'Semua' ? 'selected' : ''}>Semua Program</option>
+                <option value="Bekerja Ke Jepang (TG/SSW)" ${adminPortalState.applicantProgramFilter === 'Bekerja Ke Jepang (TG/SSW)' ? 'selected' : ''}>Bekerja Ke Jepang (TG/SSW)</option>
+                <option value="Kursus" ${adminPortalState.applicantProgramFilter === 'Kursus' ? 'selected' : ''}>Kursus</option>
+              </select>
+
+              <select onchange="handleApplicantFilter('gender', this.value)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700">
+                <option value="Semua" ${adminPortalState.applicantGenderFilter === 'Semua' ? 'selected' : ''}>Semua Gender</option>
+                <option value="Pria" ${adminPortalState.applicantGenderFilter === 'Pria' ? 'selected' : ''}>Pria</option>
+                <option value="Wanita" ${adminPortalState.applicantGenderFilter === 'Wanita' ? 'selected' : ''}>Wanita</option>
+              </select>
+
+              <select onchange="handleApplicantFilter('status', this.value)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700">
                 <option value="Semua" ${adminPortalState.applicantStatusFilter === 'Semua' ? 'selected' : ''}>Semua Status (${adminPortalState.applicants.length})</option>
                 <option value="Baru" ${adminPortalState.applicantStatusFilter === 'Baru' ? 'selected' : ''}>Baru</option>
                 <option value="Dihubungi" ${adminPortalState.applicantStatusFilter === 'Dihubungi' ? 'selected' : ''}>Dihubungi</option>
                 <option value="Lolos" ${adminPortalState.applicantStatusFilter === 'Lolos' ? 'selected' : ''}>Lolos</option>
                 <option value="Batal" ${adminPortalState.applicantStatusFilter === 'Batal' ? 'selected' : ''}>Batal</option>
               </select>
-
-              <div class="divide-y divide-slate-100 max-h-[580px] overflow-y-auto pr-1">
-                ${filtered.length === 0 ? `
-                  <p class="text-xs text-slate-500 text-center py-8">Belum ada data pendaftar sesuai filter.</p>
-                ` : filtered.map(a => {
-                  const isSel = selected && selected.id === a.id;
-                  const badgeStyle = a.status_pendaftaran === 'Lolos'
-                    ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                    : a.status_pendaftaran === 'Dihubungi'
-                      ? 'bg-amber-100 text-amber-800 border-amber-200'
-                      : a.status_pendaftaran === 'Batal'
-                        ? 'bg-red-100 text-red-800 border-red-200'
-                        : 'bg-sky-100 text-sky-800 border-sky-200';
-
-                  return `
-                    <button type="button" onclick="selectApplicant('${a.id}')" class="w-full text-left p-2.5 rounded-xl my-1 transition-colors border cursor-pointer flex items-center gap-3 ${isSel ? 'bg-slate-900 text-white border-slate-900' : 'hover:bg-slate-50 text-slate-800 border-transparent'}">
-                      ${a.foto_wajah_url ? `
-                        <img src="${escapeHtml(a.foto_wajah_url)}" alt="" class="w-10 h-11 rounded-lg object-cover border ${isSel ? 'border-slate-700' : 'border-slate-200'} shrink-0" />
-                      ` : `
-                        <div class="w-10 h-11 rounded-lg ${isSel ? 'bg-slate-800 text-slate-400' : 'bg-slate-100 text-slate-400'} flex items-center justify-center shrink-0">
-                          <i data-lucide="user" class="w-4 h-4"></i>
-                        </div>
-                      `}
-                      <div class="min-w-0 flex-1">
-                        <div class="flex items-center justify-between gap-1.5">
-                          <p class="text-xs font-bold truncate">${escapeHtml(a.nama_lengkap)}</p>
-                          <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${badgeStyle}">${escapeHtml(a.status_pendaftaran)}</span>
-                        </div>
-                        <p class="text-[11px] ${isSel ? 'text-amber-300' : 'text-slate-500'} mt-1 truncate">${escapeHtml(a.no_hp_wa)} &bull; ${escapeHtml(a.bidang_tg || a.program_diminati)}</p>
-                      </div>
-                    </button>
-                  `;
-                }).join('')}
-              </div>
-            </div>
-
-            <div class="lg:col-span-8">
-              ${selected ? renderApplicantDetail(selected) : `
-                <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm">
-                  Belum ada data pendaftar untuk ditampilkan.
-                </div>
-              `}
             </div>
           </div>
-        </main>
+
+          <!-- TABEL EXCEL GRID PENDAFTAR -->
+          <div class="bg-white rounded-2xl border border-slate-300 shadow-sm overflow-hidden">
+            <div class="overflow-x-auto max-h-[68vh]">
+              <table class="w-full border-collapse text-left text-xs whitespace-nowrap">
+                <thead class="bg-slate-800 text-white sticky top-0 z-10 select-none">
+                  <tr>
+                    <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold w-10">No</th>
+                    <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold w-12">Foto</th>
+                    <th class="border border-slate-700 px-3 py-2.5 font-bold">Nama Lengkap</th>
+                    <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold">L/P</th>
+                    <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold">Usia</th>
+                    <th class="border border-slate-700 px-3 py-2.5 font-bold">Pendidikan Terakhir</th>
+                    <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold">Shift Kelas</th>
+                    <th class="border border-slate-700 px-3 py-2.5 font-bold">Program Diminati</th>
+                    <th class="border border-slate-700 px-3 py-2.5 font-bold">Bidang Diminati</th>
+                    <th class="border border-slate-700 px-3 py-2.5 font-bold">No HP / WA</th>
+                    <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold">Status</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${filtered.length === 0 ? `
+                    <tr>
+                      <td colspan="11" class="px-4 py-12 text-center text-slate-500">
+                        Belum ada data pendaftar yang sesuai dengan filter.
+                      </td>
+                    </tr>
+                  ` : filtered.map((a, idx) => {
+                    const usia = extractApplicantAge(a.tempat_tgl_lahir);
+                    const badgeStyle = a.status_pendaftaran === 'Lolos'
+                      ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+                      : a.status_pendaftaran === 'Dihubungi'
+                        ? 'bg-amber-100 text-amber-800 border-amber-200'
+                        : a.status_pendaftaran === 'Batal'
+                          ? 'bg-red-100 text-red-800 border-red-200'
+                          : 'bg-sky-100 text-sky-800 border-sky-200';
+
+                    return `
+                      <tr onclick="selectApplicant('${a.id}')" class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} hover:bg-amber-50/80 transition-colors cursor-pointer">
+                        <td class="border border-slate-200 px-2.5 py-2 text-center font-semibold text-slate-500">${idx + 1}</td>
+                        <td class="border border-slate-200 px-2 py-1.5 text-center">
+                          ${a.foto_wajah_url ? `
+                            <img src="${escapeHtml(a.foto_wajah_url)}" alt="" class="w-8 h-9 rounded-md object-cover mx-auto border border-slate-300" />
+                          ` : `
+                            <div class="w-8 h-9 rounded-md bg-slate-100 border border-slate-200 flex items-center justify-center mx-auto text-slate-400">
+                              <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                            </div>
+                          `}
+                        </td>
+                        <td class="border border-slate-200 px-3 py-2 font-bold text-slate-900">${escapeHtml(a.nama_lengkap)}</td>
+                        <td class="border border-slate-200 px-2.5 py-2 text-center font-semibold">${a.jenis_kelamin === 'Wanita' ? 'P' : 'L'}</td>
+                        <td class="border border-slate-200 px-2.5 py-2 text-center font-bold text-slate-800">${usia}</td>
+                        <td class="border border-slate-200 px-3 py-2 text-slate-700">${escapeHtml(a.pendidikan_terakhir || '-')}${a.jurusan ? ` (${escapeHtml(a.jurusan)})` : ''}</td>
+                        <td class="border border-slate-200 px-2.5 py-2 text-center font-bold text-indigo-800">${escapeHtml(a.shift_kelas || '-')}</td>
+                        <td class="border border-slate-200 px-3 py-2 text-slate-700">${escapeHtml(a.program_diminati || '-')}</td>
+                        <td class="border border-slate-200 px-3 py-2 font-semibold text-slate-800">${escapeHtml(a.bidang_tg || '-')}</td>
+                        <td class="border border-slate-200 px-3 py-2 text-slate-700">${escapeHtml(a.no_hp_wa || '-')}</td>
+                        <td class="border border-slate-200 px-2.5 py-2 text-center">
+                          <span class="px-2 py-0.5 rounded-full border text-[11px] font-bold ${badgeStyle}">
+                            ${escapeHtml(a.status_pendaftaran || 'Baru')}
+                          </span>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       `;
+    }
+
+    function backToApplicantsList() {
+      adminPortalState.selectedApplicantId = null;
+      renderAdminPortal();
     }
 
     function renderCategoryCard({ badgeNum, title, accentClass, badgeClass, rows, extraHtml = '' }) {
@@ -616,9 +1077,20 @@
 
       return `
         <div class="space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <button type="button" onclick="backToApplicantsList()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold shadow-xs cursor-pointer">
+              <i data-lucide="arrow-left" class="w-4 h-4"></i>
+              Kembali ke List Pendaftar
+            </button>
+
+            <button type="button" onclick="printApplicantFormA4('${a.id}')" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs cursor-pointer">
+              <i data-lucide="printer" class="w-4 h-4 text-amber-400"></i>
+              Print PDF Form (1 Lembar A4)
+            </button>
+          </div>
+
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
             <div class="flex flex-col sm:flex-row items-start gap-4">
-              <!-- FOTO WAJAH PENDAFTAR -->
               <div class="shrink-0">
                 ${a.foto_wajah_url ? `
                   <button type="button" onclick="openPhotoPreviewModal('${escapeHtml(a.foto_wajah_url)}', '${escapeHtml(a.nama_lengkap).replace(/'/g, "\\'")}')" class="group relative block w-24 h-28 rounded-2xl overflow-hidden border-2 border-slate-200 hover:border-amber-500 shadow-xs cursor-pointer" title="Klik untuk perbesar foto">
@@ -732,529 +1204,6 @@
         </div>
       `;
     }
-
-    function openEditApplicantModal(applicantId) {
-      const a = adminPortalState.applicants.find(x => x.id === applicantId);
-      if (!a) return;
-
-      const modal = document.getElementById('modal-container');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      modal.innerHTML = `
-        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden my-auto">
-          <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-            <div class="flex items-center gap-2">
-              <i data-lucide="pencil" class="w-5 h-5 text-amber-400"></i>
-              <h3 class="text-base font-bold">Edit Formulir Pendaftar (${escapeHtml(a.nama_lengkap)})</h3>
-            </div>
-            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-          </div>
-
-          <form onsubmit="handleSaveApplicantEdit(event, '${a.id}')" class="p-6 space-y-5 max-h-[82vh] overflow-y-auto text-xs">
-            <div class="space-y-2.5">
-              <p class="font-extrabold uppercase tracking-wider text-sky-800 border-b border-sky-100 pb-1">1. Biodata Diri &amp; Fisik Dasar</p>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
-                  <input type="text" id="edt-app-nama" required value="${escapeHtml(a.nama_lengkap)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Tempat, Tanggal Lahir *</label>
-                  <input type="text" id="edt-app-ttl" required value="${escapeHtml(a.tempat_tgl_lahir || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
-                </div>
-                <div class="sm:col-span-2">
-                  <label class="block font-semibold text-slate-600 mb-1">Alamat Lengkap Saat Ini *</label>
-                  <input type="text" id="edt-app-alamat" required value="${escapeHtml(a.alamat_saat_ini)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">No HP / WhatsApp *</label>
-                  <input type="text" id="edt-app-hp" required value="${escapeHtml(a.no_hp_wa)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Email *</label>
-                  <input type="email" id="edt-app-email" required value="${escapeHtml(a.email)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Jenis Kelamin *</label>
-                  <select id="edt-app-jk" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
-                    <option value="Pria" ${a.jenis_kelamin === 'Pria' ? 'selected' : ''}>Pria</option>
-                    <option value="Wanita" ${a.jenis_kelamin === 'Wanita' ? 'selected' : ''}>Wanita</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Status Pernikahan *</label>
-                  <select id="edt-app-nikah" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
-                    <option value="Lajang" ${a.status_pernikahan === 'Lajang' ? 'selected' : ''}>Lajang</option>
-                    <option value="Menikah" ${a.status_pernikahan === 'Menikah' ? 'selected' : ''}>Menikah</option>
-                  </select>
-                </div>
-                <div class="grid grid-cols-2 gap-2">
-                  <div>
-                    <label class="block font-semibold text-slate-600 mb-1">Tinggi Badan (cm)</label>
-                    <input type="number" id="edt-app-tb" value="${escapeHtml(a.tinggi_badan || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                  </div>
-                  <div>
-                    <label class="block font-semibold text-slate-600 mb-1">Berat Badan (kg)</label>
-                    <input type="number" id="edt-app-bb" value="${escapeHtml(a.berat_badan || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                  </div>
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Memiliki Tato / Tindik?</label>
-                  <select id="edt-app-tato" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
-                    <option value="Tidak" ${(a.punya_tato || 'Tidak') === 'Tidak' ? 'selected' : ''}>Tidak Ada</option>
-                    <option value="Ada (Tertutup Pakaian)" ${a.punya_tato === 'Ada (Tertutup Pakaian)' ? 'selected' : ''}>Ada (Tertutup Pakaian)</option>
-                    <option value="Ada (Terlihat)" ${a.punya_tato === 'Ada (Terlihat)' ? 'selected' : ''}>Ada (Terlihat)</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Status Kegiatan Lainnya *</label>
-                  <select id="edt-app-kegiatan" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
-                    <option value="Tidak Bekerja" ${a.status_kegiatan === 'Tidak Bekerja' ? 'selected' : ''}>Tidak Bekerja</option>
-                    <option value="Bekerja" ${a.status_kegiatan === 'Bekerja' ? 'selected' : ''}>Bekerja</option>
-                    <option value="Kuliah" ${a.status_kegiatan === 'Kuliah' ? 'selected' : ''}>Kuliah</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Detail Kegiatan</label>
-                  <input type="text" id="edt-app-kegiatan-detail" value="${escapeHtml(a.detail_kegiatan || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-              </div>
-            </div>
-
-            <div class="space-y-2.5">
-              <p class="font-extrabold uppercase tracking-wider text-indigo-800 border-b border-indigo-100 pb-1">2. Status Pendidikan</p>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Pendidikan Terakhir *</label>
-                  <input type="text" id="edt-app-pendidikan" required value="${escapeHtml(a.pendidikan_terakhir)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Jurusan</label>
-                  <input type="text" id="edt-app-jurusan" value="${escapeHtml(a.jurusan || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Nama Sekolah *</label>
-                  <input type="text" id="edt-app-sekolah" required value="${escapeHtml(a.nama_sekolah)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Tahun Kelulusan *</label>
-                  <input type="text" id="edt-app-lulus" required value="${escapeHtml(a.tahun_kelulusan)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-              </div>
-            </div>
-
-            <div class="space-y-2.5">
-              <p class="font-extrabold uppercase tracking-wider text-amber-800 border-b border-amber-100 pb-1">3. Kontak Keluarga</p>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Kontak 1 - Nama *</label>
-                  <input type="text" id="edt-app-k1-nama" required value="${escapeHtml(a.keluarga1_nama)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Kontak 1 - Hubungan *</label>
-                  <select id="edt-app-k1-hub" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
-                    <option value="Ayah" ${a.keluarga1_hubungan === 'Ayah' ? 'selected' : ''}>Ayah</option>
-                    <option value="Ibu" ${a.keluarga1_hubungan === 'Ibu' ? 'selected' : ''}>Ibu</option>
-                    <option value="Saudara" ${a.keluarga1_hubungan === 'Saudara' ? 'selected' : ''}>Saudara</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Kontak 1 - Pekerjaan *</label>
-                  <input type="text" id="edt-app-k1-kerja" required value="${escapeHtml(a.keluarga1_pekerjaan)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Kontak 1 - No HP *</label>
-                  <input type="text" id="edt-app-k1-hp" required value="${escapeHtml(a.keluarga1_no_hp)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Kontak 1 - Tgl Lahir</label>
-                  <input type="text" id="edt-app-k1-tgl" value="${escapeHtml(a.keluarga1_tgl_lahir || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Kontak 1 - Alamat *</label>
-                  <input type="text" id="edt-app-k1-alamat" required value="${escapeHtml(a.keluarga1_alamat)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Kontak 2 - Nama</label>
-                  <input type="text" id="edt-app-k2-nama" value="${escapeHtml(a.keluarga2_nama || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Kontak 2 - Hubungan</label>
-                  <select id="edt-app-k2-hub" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
-                    <option value="" ${!a.keluarga2_hubungan ? 'selected' : ''}>- Pilih -</option>
-                    <option value="Ayah" ${a.keluarga2_hubungan === 'Ayah' ? 'selected' : ''}>Ayah</option>
-                    <option value="Ibu" ${a.keluarga2_hubungan === 'Ibu' ? 'selected' : ''}>Ibu</option>
-                    <option value="Saudara" ${a.keluarga2_hubungan === 'Saudara' ? 'selected' : ''}>Saudara</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Kontak 2 - Pekerjaan</label>
-                  <input type="text" id="edt-app-k2-kerja" value="${escapeHtml(a.keluarga2_pekerjaan || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Kontak 2 - No HP</label>
-                  <input type="text" id="edt-app-k2-hp" value="${escapeHtml(a.keluarga2_no_hp || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Kontak 2 - Tgl Lahir</label>
-                  <input type="text" id="edt-app-k2-tgl" value="${escapeHtml(a.keluarga2_tgl_lahir || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Kontak 2 - Alamat</label>
-                  <input type="text" id="edt-app-k2-alamat" value="${escapeHtml(a.keluarga2_alamat || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-              </div>
-            </div>
-
-            <div class="space-y-2.5">
-              <p class="font-extrabold uppercase tracking-wider text-emerald-800 border-b border-emerald-100 pb-1">4. Rencana Program Yang Diminati</p>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Program Diminati *</label>
-                  <select id="edt-app-program" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
-                    <option value="Bekerja Ke Jepang (TG/SSW)" ${a.program_diminati === 'Bekerja Ke Jepang (TG/SSW)' ? 'selected' : ''}>Bekerja Ke Jepang (TG/SSW)</option>
-                    <option value="Kursus" ${a.program_diminati === 'Kursus' ? 'selected' : ''}>Kursus</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Bidang TG (Wajib jika TG/SSW)</label>
-                  <select id="edt-app-bidang" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
-                    <option value="" ${!a.bidang_tg ? 'selected' : ''}>- Tidak Ada / Kursus -</option>
-                    <option value="Perawat Lansia / Caregiver" ${a.bidang_tg === 'Perawat Lansia / Caregiver' ? 'selected' : ''}>Perawat Lansia / Caregiver</option>
-                    <option value="Pertanian / Agriculture" ${a.bidang_tg === 'Pertanian / Agriculture' ? 'selected' : ''}>Pertanian / Agriculture</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Shift Kelas *</label>
-                  <select id="edt-app-shift" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
-                    <option value="Pagi" ${a.shift_kelas === 'Pagi' ? 'selected' : ''}>Pagi</option>
-                    <option value="Siang" ${a.shift_kelas === 'Siang' ? 'selected' : ''}>Siang</option>
-                    <option value="Malam" ${a.shift_kelas === 'Malam' ? 'selected' : ''}>Malam</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Bulan Bergabung (dd mm yyyy) *</label>
-                  <input type="text" id="edt-app-bulan" required value="${escapeHtml(a.bulan_bergabung)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Pengalaman Jepang *</label>
-                  <select id="edt-app-pengalaman" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
-                    <option value="Tidak Pernah" ${a.pengalaman_jepang === 'Tidak Pernah' ? 'selected' : ''}>Tidak Pernah</option>
-                    <option value="Pernah" ${a.pengalaman_jepang === 'Pernah' ? 'selected' : ''}>Pernah</option>
-                  </select>
-                </div>
-                <div>
-                  <label class="block font-semibold text-slate-600 mb-1">Detail Pengalaman Jepang</label>
-                  <input type="text" id="edt-app-pengalaman-detail" value="${escapeHtml(a.detail_pengalaman_jepang || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-                </div>
-                <div class="sm:col-span-2">
-                  <label class="block font-semibold text-slate-600 mb-1">Alasan Bergabung *</label>
-                  <textarea id="edt-app-alasan" rows="2" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">${escapeHtml(a.alasan_bergabung)}</textarea>
-                </div>
-              </div>
-            </div>
-
-            <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold">Batal</button>
-              <button type="submit" id="btn-save-app-edit" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold">Simpan Perubahan</button>
-            </div>
-          </form>
-        </div>
-      `;
-      refreshIconsSafe();
-    }
-
-    async function handleSaveApplicantEdit(e, applicantId) {
-      e.preventDefault();
-      const btn = document.getElementById('btn-save-app-edit');
-      if (btn) btn.disabled = true;
-
-      try {
-        const payload = {
-          nama_lengkap: document.getElementById('edt-app-nama').value.trim().toUpperCase(),
-          tempat_tgl_lahir: document.getElementById('edt-app-ttl').value.trim().toUpperCase(),
-          alamat_saat_ini: document.getElementById('edt-app-alamat').value.trim().toUpperCase(),
-          no_hp_wa: document.getElementById('edt-app-hp').value.trim(),
-          email: document.getElementById('edt-app-email').value.trim(),
-          jenis_kelamin: document.getElementById('edt-app-jk').value,
-          status_pernikahan: document.getElementById('edt-app-nikah').value,
-          tinggi_badan: Number(document.getElementById('edt-app-tb').value) || null,
-          berat_badan: Number(document.getElementById('edt-app-bb').value) || null,
-          punya_tato: document.getElementById('edt-app-tato').value,
-          status_kegiatan: document.getElementById('edt-app-kegiatan').value,
-          detail_kegiatan: document.getElementById('edt-app-kegiatan-detail').value.trim(),
-
-          pendidikan_terakhir: document.getElementById('edt-app-pendidikan').value.trim().toUpperCase(),
-          jurusan: document.getElementById('edt-app-jurusan').value.trim().toUpperCase(),
-          nama_sekolah: document.getElementById('edt-app-sekolah').value.trim().toUpperCase(),
-          tahun_kelulusan: document.getElementById('edt-app-lulus').value.trim(),
-
-          keluarga1_nama: document.getElementById('edt-app-k1-nama').value.trim().toUpperCase(),
-          keluarga1_hubungan: document.getElementById('edt-app-k1-hub').value,
-          keluarga1_pekerjaan: document.getElementById('edt-app-k1-kerja').value.trim().toUpperCase(),
-          keluarga1_no_hp: document.getElementById('edt-app-k1-hp').value.trim(),
-          keluarga1_tgl_lahir: document.getElementById('edt-app-k1-tgl').value.trim().toUpperCase(),
-          keluarga1_alamat: document.getElementById('edt-app-k1-alamat').value.trim().toUpperCase(),
-
-          keluarga2_nama: document.getElementById('edt-app-k2-nama').value.trim().toUpperCase(),
-          keluarga2_hubungan: document.getElementById('edt-app-k2-hub').value,
-          keluarga2_pekerjaan: document.getElementById('edt-app-k2-kerja').value.trim().toUpperCase(),
-          keluarga2_no_hp: document.getElementById('edt-app-k2-hp').value.trim(),
-          keluarga2_tgl_lahir: document.getElementById('edt-app-k2-tgl').value.trim().toUpperCase(),
-          keluarga2_alamat: document.getElementById('edt-app-k2-alamat').value.trim().toUpperCase(),
-
-          shift_kelas: document.getElementById('edt-app-shift').value,
-          bidang_tg: document.getElementById('edt-app-bidang').value,
-          pengalaman_jepang: document.getElementById('edt-app-pengalaman').value,
-          detail_pengalaman_jepang: document.getElementById('edt-app-pengalaman-detail').value.trim(),
-          bulan_bergabung: document.getElementById('edt-app-bulan').value.trim().toUpperCase(),
-          program_diminati: document.getElementById('edt-app-program').value,
-          alasan_bergabung: document.getElementById('edt-app-alasan').value.trim()
-        };
-
-        const { error } = await sbClient
-          .from('pendaftar')
-          .update(payload)
-          .eq('id', applicantId);
-
-        if (error) throw new Error(error.message);
-
-        await fetchApplicants();
-        closeModal();
-        renderAdminPortal();
-        showToast('Data pendaftar berhasil diperbarui!', 'success');
-      } catch (err) {
-        showToast('Gagal menyimpan perubahan: ' + err.message, 'error');
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    }
-
-    async function handleDeleteApplicant(applicantId, namaLengkap) {
-      const yakin = confirm(`Hapus form pendaftaran atas nama "${namaLengkap}"? Data yang dihapus tidak bisa dikembalikan.`);
-      if (!yakin) return;
-
-      try {
-        const target = adminPortalState.applicants.find(x => x.id === applicantId);
-        if (target?.foto_wajah_url && target.foto_wajah_url.includes('/foto-pendaftar/')) {
-          const fileName = target.foto_wajah_url.split('/foto-pendaftar/')[1]?.split('?')[0];
-          if (fileName) {
-            await sbClient.storage.from('foto-pendaftar').remove([decodeURIComponent(fileName)]).catch(() => {});
-          }
-        }
-
-        const { error } = await sbClient
-          .from('pendaftar')
-          .delete()
-          .eq('id', applicantId);
-
-        if (error) throw new Error(error.message);
-
-        if (adminPortalState.selectedApplicantId === applicantId) {
-          adminPortalState.selectedApplicantId = null;
-        }
-        await fetchApplicants();
-        renderAdminPortal();
-        showToast(`Form pendaftaran ${namaLengkap} berhasil dihapus.`, 'success');
-      } catch (err) {
-        showToast('Gagal menghapus form: ' + err.message, 'error');
-      }
-    }
-
-    function openPromoteApplicantModal(applicantId) {
-      const a = adminPortalState.applicants.find(x => x.id === applicantId);
-      if (!a) return;
-
-      const modal = document.getElementById('modal-container');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      modal.innerHTML = `
-        <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden my-auto">
-          <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-            <h3 class="text-base font-bold">Jadikan Akun Siswa (${escapeHtml(a.nama_lengkap)})</h3>
-            <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
-          </div>
-          <form onsubmit="handlePromoteApplicant(event, '${a.id}')" class="p-6 space-y-3 text-xs">
-            <div>
-              <label class="block font-semibold text-slate-600 mb-1">ID Siswa Unik *</label>
-              <input type="text" id="prm-id" required placeholder="cth: E5-111300" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-600 mb-1">Batch *</label>
-              <input type="text" id="prm-batch" required value="${escapeHtml(a.bulan_bergabung || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-600 mb-1">Penempatan *</label>
-              <input type="text" id="prm-penempatan" required placeholder="cth: OSAKA / YOKOHAMA" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-600 mb-1">Bidang (Otomatis di Kwitansi)</label>
-              <input type="text" id="prm-bidang" value="${escapeHtml(a.bidang_tg || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block font-semibold text-slate-600 mb-1">Program *</label>
-                <input type="text" id="prm-program" required value="${escapeHtml(a.program_diminati || 'Dana Talangan TG')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-              </div>
-              <div>
-                <label class="block font-semibold text-slate-600 mb-1">Hutang LPK (Rp) *</label>
-                <input type="number" id="prm-hutang" required min="0" value="15000000" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-              </div>
-            </div>
-            <div>
-              <label class="block font-semibold text-slate-600 mb-1">Batas Mulai Pembayaran *</label>
-              <input type="text" id="prm-batas" required value="Sebelum 25 November 2025" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-            </div>
-            <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-              <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold">Batal</button>
-              <button type="submit" id="btn-prm-submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Buat Akun Siswa</button>
-            </div>
-          </form>
-        </div>
-      `;
-      refreshIconsSafe();
-    }
-
-    async function handlePromoteApplicant(e, applicantId) {
-      e.preventDefault();
-      const a = adminPortalState.applicants.find(x => x.id === applicantId);
-      if (!a) return;
-      const btn = document.getElementById('btn-prm-submit');
-      if (btn) btn.disabled = true;
-
-      try {
-        const idVal = document.getElementById('prm-id').value.trim().toUpperCase();
-        const batchVal = document.getElementById('prm-batch').value.trim().toUpperCase();
-        const penempatanVal = document.getElementById('prm-penempatan').value.trim().toUpperCase();
-        const bidangVal = document.getElementById('prm-bidang').value.trim();
-        const programVal = document.getElementById('prm-program').value.trim();
-        const hutangVal = Math.max(0, Number(document.getElementById('prm-hutang').value) || 0);
-        const batasVal = document.getElementById('prm-batas').value.trim();
-
-        const { error: errSiswa } = await sbClient.from('siswa').insert({
-          id: idVal,
-          nama: a.nama_lengkap,
-          batch: batchVal,
-          penempatan: penempatanVal,
-          bidang: bidangVal,
-          program: programVal,
-          batas_mulai: batasVal,
-          hutang_lpk: hutangVal,
-          kelas_tambahan: 0
-        });
-        if (errSiswa) throw new Error(errSiswa.message);
-
-        const defaultCicilan = [2000000, 2000000, 2500000, 2500000, 3000000, 3000000].map((nom, i) => ({
-          siswa_id: idVal,
-          urutan: i + 1,
-          label: `CICILAN ${i + 1}`,
-          tanggal_bayar: null,
-          metode_bayar: 'Cash',
-          nominal_tagihan: nom,
-          terbayar: 0
-        }));
-
-        const { error: errCicilan } = await sbClient.from('cicilan').insert(defaultCicilan);
-        if (errCicilan) throw new Error(errCicilan.message);
-
-        await sbClient.from('pendaftar').update({ status_pendaftaran: 'Lolos' }).eq('id', applicantId);
-        await Promise.all([fetchAllStudents(), fetchApplicants()]);
-        closeModal();
-        renderAdminPortal();
-        showToast(`${a.nama_lengkap} berhasil dijadikan akun siswa (${idVal})!`, 'success');
-      } catch (err) {
-        showToast('Gagal membuat akun siswa: ' + err.message, 'error');
-      } finally {
-        if (btn) btn.disabled = false;
-      }
-    }
-
-    async function fetchApplicants() {
-      const { data, error } = await sbClient
-        .from('pendaftar')
-        .select('*')
-        .order('created_at', { ascending: false });
-      if (error) throw new Error(error.message);
-      adminPortalState.applicants = data || [];
-    }
-
-    async function refreshApplicantsView() {
-      try {
-        await fetchApplicants();
-        renderAdminPortal();
-        showToast('Data pendaftar diperbarui.', 'info');
-      } catch (err) {
-        showToast('Gagal memuat ulang pendaftar: ' + err.message, 'error');
-      }
-    }
-
-    async function updateApplicantStatus(applicantId, newStatus) {
-      const { error } = await sbClient
-        .from('pendaftar')
-        .update({ status_pendaftaran: newStatus })
-        .eq('id', applicantId);
-      if (error) {
-        showToast('Gagal update status: ' + error.message, 'error');
-        return;
-      }
-      await fetchApplicants();
-      renderAdminPortal();
-      showToast(`Status diubah menjadi ${newStatus}`, 'success');
-    }
-
-   function setAdminView(view) {
-   if (adminPortalState.role === 'sensei' && view !== 'interview' && view !== 'partners') {
-     adminPortalState.view = 'interview';
-     renderAdminPortal();
-     return;
-   }
-   adminPortalState.view = view;
-   if (view === 'billing') {
-     state.role = 'admin';
-   }
-   renderAdminPortal();
- }
-    async function openApplicantsPage() {
-      try {
-        await fetchApplicants();
-      } catch (err) {
-        showToast('Gagal memuat data pendaftar: ' + err.message, 'error');
-      }
-      setAdminView('applicants');
-    }
-
-    function selectApplicant(id) {
-      adminPortalState.selectedApplicantId = id;
-      renderAdminPortal();
-    }
-
-    async function openFinancePage() {
-      try {
-        await fetchFinanceRecords();
-      } catch (err) {
-        showToast('Gagal memuat data keuangan: ' + err.message, 'error');
-      }
-      setAdminView('finance');
-    }
-
-    function handleApplicantSearch(val) {
-      adminPortalState.applicantSearch = val;
-      renderAdminPortal();
-      const el = document.getElementById('app-search-input');
-      if (el) {
-        el.focus();
-        el.setSelectionRange(el.value.length, el.value.length);
-      }
-    }
-
-    function handleApplicantStatusFilter(val) {
-      adminPortalState.applicantStatusFilter = val;
-      renderAdminPortal();
-    }
-
     async function handlePortalAdminLogin(e) {
       e.preventDefault();
       const btn = document.getElementById('btn-portal-admin-login');
