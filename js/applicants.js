@@ -14,7 +14,7 @@ Kami dari *Admin LPK BALI COSTA* telah menerima formulir pendaftaran online Anda
 
 Apakah Anda ada waktu untuk kami konfirmasi jadwal tahapan seleksi selanjutnya? Terima kasih.`,
 
- tes_iq:
+    tes_iq:
 `Halo *${nama}*,
 Selamat! Berkas pendaftaran Anda di *LPK BALI COSTA* (${program}) telah kami verifikasi.
 
@@ -88,6 +88,7 @@ function sendApplicantWaTemplate(applicantId, templateKey) {
   }
   window.open(url, '_blank', 'noopener,noreferrer');
 }
+
 function openPsikotesResultModal(applicantId) {
   const a = adminPortalState.applicants.find(x => x.id === applicantId);
   if (!a) return;
@@ -384,7 +385,6 @@ async function quickUpdateApplicantSelection(applicantId, field, rawValue, reren
   const target = adminPortalState.applicants.find(x => x.id === applicantId);
   if (!target) return;
 
-  // Hindari request berulang jika nilai tidak berubah
   if ((target[field] || '') === value) return;
 
   const prevValue = target[field] || '';
@@ -407,7 +407,7 @@ async function quickUpdateApplicantSelection(applicantId, field, rawValue, reren
   if (rerenderAfter) renderAdminPortal();
 }
 
-// Hitung usia dari string tempat_tgl_lahir (mendukung DD/MM/YYYY, DD-MM-YYYY, YYYY-MM-DD, atau nama bulan ID)
+// Hitung usia dari string tempat_tgl_lahir
 function extractApplicantAge(ttlStr) {
   if (!ttlStr) return '-';
   const str = String(ttlStr).trim();
@@ -1107,6 +1107,7 @@ function renderApplicantDetail(a) {
             Print PDF Form (1 Lembar A4)
           </button>
         </div>
+      </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
         <div class="flex flex-col sm:flex-row items-start gap-4">
