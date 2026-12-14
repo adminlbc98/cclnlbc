@@ -86,6 +86,35 @@ function sendApplicantWaTemplate(applicantId, templateKey) {
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
+// Quick-Update Nilai Tes IQ & Status MCU langsung ke Supabase
+async function quickUpdateApplicantSelection(applicantId, field, rawValue, rerenderAfter = false) {
+  const value = String(rawValue ?? '').trim();
+  const target = adminPortalState.applicants.find(x => x.id === applicantId);
+  if (!target) return;
+
+  // Hindari request berulang jika nilai tidak berubah
+  if ((target[field] || '') === value) return;
+
+  const prevValue = target[field] || '';
+  target[field] = value;
+
+  const { error } = await sbClient
+    .from('pendaftar')
+    .update({ [field]: value })
+    .eq('id', applicantId);
+
+  if (error) {
+    target[field] = prevValue;
+    showToast('Gagal menyimpan penilaian: ' + error.message, 'error');
+    if (rerenderAfter) renderAdminPortal();
+    return;
+  }
+
+  const label = field === 'hasil_tes_iq' ? 'Hasil Tes IQ' : 'Status MCU';
+  showToast(`${label} ${target.nama_lengkap} tersimpan (${value || 'Kosong'}).`, 'success');
+  if (rerenderAfter) renderAdminPortal();
+}
+
 // Hitung usia dari string tempat_tgl_lahir (mendukung DD/MM/YYYY, DD-MM-YYYY, YYYY-MM-DD, atau nama bulan ID)
 function extractApplicantAge(ttlStr) {
   if (!ttlStr) return '-';
@@ -156,7 +185,9 @@ function exportApplicantsToCsv() {
     'Shift Kelas',
     'Bidang Diminati',
     'Status TES IQ',
-    'MCU'
+    'MCU',
+    'Status Pendaftaran',
+    'No HP / WA'
   ];
 
   const csvLines = [headers.join(',')];
@@ -170,8 +201,10 @@ function exportApplicantsToCsv() {
       pendidikan,
       a.shift_kelas || '-',
       bidang,
-      '',
-      ''
+      a.hasil_tes_iq || '-',
+      a.status_mcu || '-',
+      a.status_pendaftaran || 'Baru',
+      a.no_hp_wa || '-'
     ].map(v => `"${String(v ?? '').replace(/"/g, '""')}"`);
     csvLines.push(cols.join(','));
   });
@@ -426,9 +459,9 @@ function printApplicantFormA4(applicantId) {
       <table class="admin-notes">
         <tr>
           <td class="lbl">Hasil TES IQ</td>
-          <td class="val"></td>
+          <td class="val"><strong>${escapeHtml(a.hasil_tes_iq || '')}</strong></td>
           <td class="lbl">Hasil MCU</td>
-          <td class="val"></td>
+          <td class="val"><strong>${escapeHtml(a.status_mcu || '')}</strong></td>
         </tr>
         <tr>
           <td class="lbl">Catatan Wawancara</td>
@@ -480,7 +513,7 @@ function renderApplicantsPage() {
           </div>
           <div>
             <h1 class="text-base sm:text-lg font-bold tracking-tight">PENDAFTAR SISWA BARU - LPK BALI COSTA</h1>
-            <p class="text-xs text-slate-300">Kelola Data Pendaftar, Export Excel &amp; Print Form A4</p>
+            <p class="text-xs text-slate-300">Kelola Data Pendaftar, Quick-Input Tes IQ/MCU, Export Excel &amp; Print A4</p>
           </div>
         </div>
         <div class="flex items-center gap-2">
@@ -518,7 +551,7 @@ function renderApplicantExcelTableView(filtered) {
               Daftar Pendaftar Siswa Baru (${filtered.length} dari ${adminPortalState.applicants.length} Data)
             </h2>
             <p class="text-xs text-slate-500">
-              Status Baru: <strong class="text-sky-700">${baruCount} Pendaftar</strong> &bull; Klik baris pendaftar mana saja untuk membuka detail lengkap, print A4, atau konversi jadi siswa.
+              Status Baru: <strong class="text-sky-700">${baruCount} Pendaftar</strong> &bull; Kolom <strong>Tes IQ</strong> &amp; <strong>MCU</strong> bisa langsung diisi di tabel dan otomatis tersimpan.
             </p>
           </div>
 
@@ -584,10 +617,10 @@ function renderApplicantExcelTableView(filtered) {
                 <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold">L/P</th>
                 <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold">Usia</th>
                 <th class="border border-slate-700 px-3 py-2.5 font-bold">Pendidikan Terakhir</th>
-                <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold">Shift Kelas</th>
-                <th class="border border-slate-700 px-3 py-2.5 font-bold">Program Diminati</th>
+                <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold">Shift</th>
                 <th class="border border-slate-700 px-3 py-2.5 font-bold">Bidang Diminati</th>
-                <th class="border border-slate-700 px-3 py-2.5 font-bold">No HP / WA</th>
+                <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold bg-slate-900">Tes IQ</th>
+                <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold bg-slate-900">MCU</th>
                 <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold">Status</th>
               </tr>
             </thead>
@@ -608,6 +641,15 @@ function renderApplicantExcelTableView(filtered) {
                       ? 'bg-red-100 text-red-800 border-red-200'
                       : 'bg-sky-100 text-sky-800 border-sky-200';
 
+                const mcuVal = a.status_mcu || '';
+                const mcuStyle = mcuVal === 'Fit / Lolos'
+                  ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                  : mcuVal === 'Unfit / Gugur'
+                    ? 'bg-red-50 border-red-300 text-red-800'
+                    : mcuVal === 'Pending / Ulang'
+                      ? 'bg-amber-50 border-amber-300 text-amber-800'
+                      : 'bg-white border-slate-300 text-slate-700';
+
                 return `
                   <tr onclick="selectApplicant('${a.id}')" class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} hover:bg-amber-50/80 transition-colors cursor-pointer">
                     <td class="border border-slate-200 px-2.5 py-2 text-center font-semibold text-slate-500">${idx + 1}</td>
@@ -620,14 +662,39 @@ function renderApplicantExcelTableView(filtered) {
                         </div>
                       `}
                     </td>
-                    <td class="border border-slate-200 px-3 py-2 font-bold text-slate-900">${escapeHtml(a.nama_lengkap)}</td>
+                    <td class="border border-slate-200 px-3 py-2 font-bold text-slate-900">
+                      <div>${escapeHtml(a.nama_lengkap)}</div>
+                      <div class="text-[11px] font-normal text-slate-500">${escapeHtml(a.no_hp_wa || '-')}</div>
+                    </td>
                     <td class="border border-slate-200 px-2.5 py-2 text-center font-semibold">${a.jenis_kelamin === 'Wanita' ? 'P' : 'L'}</td>
                     <td class="border border-slate-200 px-2.5 py-2 text-center font-bold text-slate-800">${usia}</td>
                     <td class="border border-slate-200 px-3 py-2 text-slate-700">${escapeHtml(a.pendidikan_terakhir || '-')}${a.jurusan ? ` (${escapeHtml(a.jurusan)})` : ''}</td>
                     <td class="border border-slate-200 px-2.5 py-2 text-center font-bold text-indigo-800">${escapeHtml(a.shift_kelas || '-')}</td>
-                    <td class="border border-slate-200 px-3 py-2 text-slate-700">${escapeHtml(a.program_diminati || '-')}</td>
-                    <td class="border border-slate-200 px-3 py-2 font-semibold text-slate-800">${escapeHtml(a.bidang_tg || '-')}</td>
-                    <td class="border border-slate-200 px-3 py-2 text-slate-700">${escapeHtml(a.no_hp_wa || '-')}</td>
+                    <td class="border border-slate-200 px-3 py-2 font-semibold text-slate-800">${escapeHtml(a.bidang_tg || a.program_diminati || '-')}</td>
+
+                    <td onclick="event.stopPropagation()" class="border border-slate-200 px-2 py-1.5 text-center bg-slate-50/50">
+                      <input
+                        type="text"
+                        value="${escapeHtml(a.hasil_tes_iq || '')}"
+                        placeholder="Skor / Ket..."
+                        onblur="quickUpdateApplicantSelection('${a.id}', 'hasil_tes_iq', this.value, false)"
+                        onkeydown="if(event.key==='Enter'){ this.blur(); }"
+                        class="w-24 px-2 py-1 text-center text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      />
+                    </td>
+
+                    <td onclick="event.stopPropagation()" class="border border-slate-200 px-2 py-1.5 text-center bg-slate-50/50">
+                      <select
+                        onchange="quickUpdateApplicantSelection('${a.id}', 'status_mcu', this.value, true)"
+                        class="px-2 py-1 text-xs font-bold border rounded-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 ${mcuStyle}"
+                      >
+                        <option value="" ${mcuVal === '' ? 'selected' : ''}>- Belum -</option>
+                        <option value="Fit / Lolos" ${mcuVal === 'Fit / Lolos' ? 'selected' : ''}>Fit / Lolos</option>
+                        <option value="Pending / Ulang" ${mcuVal === 'Pending / Ulang' ? 'selected' : ''}>Pending / Ulang</option>
+                        <option value="Unfit / Gugur" ${mcuVal === 'Unfit / Gugur' ? 'selected' : ''}>Unfit / Gugur</option>
+                      </select>
+                    </td>
+
                     <td class="border border-slate-200 px-2.5 py-2 text-center">
                       <span class="px-2 py-0.5 rounded-full border text-[11px] font-bold ${badgeStyle}">
                         ${escapeHtml(a.status_pendaftaran || 'Baru')}
@@ -691,6 +758,7 @@ function renderApplicantDetail(a) {
     : `<span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 font-bold">${escapeHtml(a.punya_tato || 'Tidak')}</span>`;
 
   const waUrl = formatWaLink(a.no_hp_wa, a, 'followup');
+  const mcuVal = a.status_mcu || '';
 
   const keluargaExtraHtml = `
     <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-1">
@@ -771,13 +839,14 @@ function renderApplicantDetail(a) {
                 <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
                 Chat WA
               </a>
+
               <select onchange="sendApplicantWaTemplate('${a.id}', this.value); this.value='';" class="px-3 py-2 bg-green-50 hover:bg-green-100 border border-green-300 text-green-900 rounded-xl text-xs font-bold cursor-pointer">
-                    <option value="">+ Kirim Undangan WA...</option>
-                    <option value="followup">1. Follow-Up Formulir Masuk</option>
-                    <option value="tes_iq">2. Undangan Tes IQ &amp; Wawancara</option>
-                    <option value="mcu">3. Pengantar Medical Check-Up (MCU)</option>
-                    <option value="lolos_kelas">4. Info Lolos &amp; Jadwal Masuk Kelas</option>
-                  </select>
+                <option value="">+ Kirim Undangan WA...</option>
+                <option value="followup">1. Follow-Up Formulir Masuk</option>
+                <option value="tes_iq">2. Undangan Tes IQ &amp; Wawancara</option>
+                <option value="mcu">3. Pengantar Medical Check-Up (MCU)</option>
+                <option value="lolos_kelas">4. Info Lolos &amp; Jadwal Masuk Kelas</option>
+              </select>
 
               <button type="button" onclick="openEditApplicantModal('${a.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer">
                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
@@ -793,6 +862,33 @@ function renderApplicantDetail(a) {
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
                 Hapus Form
               </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+              <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                <span class="text-[11px] font-extrabold uppercase text-slate-600 shrink-0">Hasil Tes IQ:</span>
+                <input
+                  type="text"
+                  value="${escapeHtml(a.hasil_tes_iq || '')}"
+                  placeholder="cth: 112 / Lolos"
+                  onblur="quickUpdateApplicantSelection('${a.id}', 'hasil_tes_iq', this.value, false)"
+                  onkeydown="if(event.key==='Enter'){ this.blur(); }"
+                  class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                />
+              </div>
+
+              <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                <span class="text-[11px] font-extrabold uppercase text-slate-600 shrink-0">Status MCU:</span>
+                <select
+                  onchange="quickUpdateApplicantSelection('${a.id}', 'status_mcu', this.value, true)"
+                  class="w-full px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-xs font-bold text-slate-900 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500"
+                >
+                  <option value="" ${mcuVal === '' ? 'selected' : ''}>- Belum MCU -</option>
+                  <option value="Fit / Lolos" ${mcuVal === 'Fit / Lolos' ? 'selected' : ''}>Fit / Lolos</option>
+                  <option value="Pending / Ulang" ${mcuVal === 'Pending / Ulang' ? 'selected' : ''}>Pending / Ulang</option>
+                  <option value="Unfit / Gugur" ${mcuVal === 'Unfit / Gugur' ? 'selected' : ''}>Unfit / Gugur</option>
+                </select>
+              </div>
             </div>
           </div>
         </div>
@@ -1033,7 +1129,7 @@ function openEditApplicantModal(applicantId) {
         </div>
 
         <div class="space-y-2.5">
-          <p class="font-extrabold uppercase tracking-wider text-emerald-800 border-b border-emerald-100 pb-1">4. Rencana Program Yang Diminati</p>
+          <p class="font-extrabold uppercase tracking-wider text-emerald-800 border-b border-emerald-100 pb-1">4. Rencana Program &amp; Hasil Seleksi</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Program Diminati *</label>
@@ -1072,6 +1168,19 @@ function openEditApplicantModal(applicantId) {
             <div>
               <label class="block font-semibold text-slate-600 mb-1">Detail Pengalaman Jepang</label>
               <input type="text" id="edt-app-pengalaman-detail" value="${escapeHtml(a.detail_pengalaman_jepang || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Hasil TES IQ</label>
+              <input type="text" id="edt-app-tes-iq" value="${escapeHtml(a.hasil_tes_iq || '')}" placeholder="cth: 112 / Lolos" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+            </div>
+            <div>
+              <label class="block font-semibold text-slate-600 mb-1">Status MCU</label>
+              <select id="edt-app-mcu" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
+                <option value="" ${!(a.status_mcu || '') ? 'selected' : ''}>- Belum MCU -</option>
+                <option value="Fit / Lolos" ${a.status_mcu === 'Fit / Lolos' ? 'selected' : ''}>Fit / Lolos</option>
+                <option value="Pending / Ulang" ${a.status_mcu === 'Pending / Ulang' ? 'selected' : ''}>Pending / Ulang</option>
+                <option value="Unfit / Gugur" ${a.status_mcu === 'Unfit / Gugur' ? 'selected' : ''}>Unfit / Gugur</option>
+              </select>
             </div>
             <div class="sm:col-span-2">
               <label class="block font-semibold text-slate-600 mb-1">Alasan Bergabung *</label>
@@ -1135,6 +1244,8 @@ async function handleSaveApplicantEdit(e, applicantId) {
       detail_pengalaman_jepang: document.getElementById('edt-app-pengalaman-detail').value.trim(),
       bulan_bergabung: document.getElementById('edt-app-bulan').value.trim().toUpperCase(),
       program_diminati: document.getElementById('edt-app-program').value,
+      hasil_tes_iq: document.getElementById('edt-app-tes-iq').value.trim(),
+      status_mcu: document.getElementById('edt-app-mcu').value,
       alasan_bergabung: document.getElementById('edt-app-alasan').value.trim()
     };
 
