@@ -1,5 +1,6 @@
 // =========================================================
 // MODUL MITRA TSK (JEPANG) & P3MI (INDONESIA) - LPK BALI COSTA
+// (TAMPILAN TABEL LIST PENUH, QUICK-STATUS, EXPORT CSV & DETAIL)
 // =========================================================
 
 const partnerState = {
@@ -30,6 +31,7 @@ async function openPartnersPage() {
   } catch (err) {
     showToast(err.message, 'error');
   }
+  partnerState.selectedId = null;
   setAdminView('partners');
 }
 
@@ -69,6 +71,12 @@ function handlePartnerStatusFilter(val) {
 function selectPartnerItem(id) {
   partnerState.selectedId = id;
   renderAdminPortal();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function backToPartnersList() {
+  partnerState.selectedId = null;
+  renderAdminPortal();
 }
 
 function formatPartnerWebsite(url) {
@@ -82,32 +90,129 @@ function formatPartnerWa(rawPhone, orgName = '') {
   let digits = String(rawPhone || '').replace(/\D/g, '');
   if (digits.startsWith('0')) {
     digits = '62' + digits.slice(1);
+  } else if (digits.startsWith('8')) {
+    digits = '62' + digits;
   }
   const text = encodeURIComponent(`Halo ${orgName}, kami dari LPK Bali Costa ingin berkoordinasi terkait kerja sama penempatan.`);
   return digits ? `https://wa.me/${digits}?text=${text}` : '';
 }
 
-function renderPartnersPage() {
+function getFilteredPartners() {
   const isTsk = partnerState.activeTab === 'tsk';
   const rawList = isTsk ? partnerState.tskList : partnerState.p3miList;
   const q = partnerState.searchQuery.toLowerCase();
 
-  const filtered = rawList.filter(item => {
+  return rawList.filter(item => {
     const matchStatus = partnerState.statusFilter === 'Semua' || item.status_kerjasama === partnerState.statusFilter;
     const name = isTsk ? item.nama_tsk : item.nama_p3mi;
     const regNo = isTsk ? item.no_registrasi : item.no_sip3mi;
-    const area = isTsk ? `${item.prefektur} ${item.alamat}` : `${item.alamat_pusat} ${item.alamat_cabang_bali}`;
+    const area = isTsk ? `${item.prefektur || ''} ${item.alamat || ''}` : `${item.alamat_pusat || ''} ${item.alamat_cabang_bali || ''}`;
+
     const matchQuery = !q ||
       (name || '').toLowerCase().includes(q) ||
       (regNo || '').toLowerCase().includes(q) ||
       (item.bidang_ssw || '').toLowerCase().includes(q) ||
       (area || '').toLowerCase().includes(q) ||
-      (item.nama_pic || '').toLowerCase().includes(q);
+      (item.nama_pic || '').toLowerCase().includes(q) ||
+      (item.no_hp_wa || '').toLowerCase().includes(q);
+
     return matchStatus && matchQuery;
   });
+}
 
-  const selected = filtered.find(x => x.id === partnerState.selectedId) || filtered[0] || null;
-  partnerState.selectedId = selected ? selected.id : null;
+async function quickUpdatePartnerStatus(tableType, id, newStatus) {
+  const isTsk = tableType === 'tsk';
+  const list = isTsk ? partnerState.tskList : partnerState.p3miList;
+  const target = list.find(x => x.id === id);
+  if (!target || target.status_kerjasama === newStatus) return;
+
+  const prevStatus = target.status_kerjasama;
+  target.status_kerjasama = newStatus;
+
+  const tableName = isTsk ? 'mitra_tsk' : 'mitra_p3mi';
+  const { error } = await sbClient
+    .from(tableName)
+    .update({ status_kerjasama: newStatus })
+    .eq('id', id);
+
+  if (error) {
+    target.status_kerjasama = prevStatus;
+    showToast('Gagal mengubah status: ' + error.message, 'error');
+    renderAdminPortal();
+    return;
+  }
+
+  const orgName = isTsk ? target.nama_tsk : target.nama_p3mi;
+  showToast(`Status ${orgName} diubah menjadi ${newStatus}.`, 'success');
+  renderAdminPortal();
+}
+
+function exportPartnersToCsv() {
+  const isTsk = partnerState.activeTab === 'tsk';
+  const rows = getFilteredPartners();
+
+  if (!rows.length) {
+    showToast(`Tidak ada data ${isTsk ? 'TSK' : 'P3MI'} untuk di-export.`, 'error');
+    return;
+  }
+
+  const headers = isTsk
+    ? ['No', 'Nama TSK', 'No Registrasi', 'Prefektur', 'Bidang SSW', 'PIC', 'Bahasa PIC', 'No HP / WA', 'Email', 'Status Kerja Sama', 'Masa Berlaku MoU']
+    : ['No', 'Nama P3MI', 'No SIP3MI', 'Status Izin', 'Cabang Bali', 'Bidang SSW', 'PIC', 'No HP / WA', 'Email', 'Status Kerja Sama', 'No PKS', 'Kuota Aktif'];
+
+  const csvLines = [headers.join(',')];
+
+  rows.forEach((item, idx) => {
+    const cols = isTsk
+      ? [
+          idx + 1,
+          item.nama_tsk || '-',
+          item.no_registrasi || '-',
+          item.prefektur || '-',
+          item.bidang_ssw || '-',
+          item.nama_pic || '-',
+          item.bahasa_pic || '-',
+          item.no_hp_wa || '-',
+          item.email || '-',
+          item.status_kerjasama || '-',
+          item.masa_berlaku_mou || '-'
+        ]
+      : [
+          idx + 1,
+          item.nama_p3mi || '-',
+          item.no_sip3mi || '-',
+          item.status_izin || '-',
+          item.alamat_cabang_bali || '-',
+          item.bidang_ssw || '-',
+          item.nama_pic || '-',
+          item.no_hp_wa || '-',
+          item.email || '-',
+          item.status_kerjasama || '-',
+          item.no_pks || '-',
+          item.kuota_aktif || '-'
+        ];
+
+    csvLines.push(cols.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(','));
+  });
+
+  const blob = new Blob(['\uFEFF' + csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `Data_Mitra_${isTsk ? 'TSK_Jepang' : 'P3MI_Indonesia'}_${new Date().toISOString().slice(0, 10)}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+  showToast(`File Excel (.CSV) ${isTsk ? 'TSK' : 'P3MI'} berhasil diunduh.`, 'success');
+}
+
+function renderPartnersPage() {
+  const isTsk = partnerState.activeTab === 'tsk';
+  const filtered = getFilteredPartners();
+  const rawList = isTsk ? partnerState.tskList : partnerState.p3miList;
+
+  const selected = partnerState.selectedId
+    ? rawList.find(x => x.id === partnerState.selectedId)
+    : null;
 
   return `
     <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
@@ -122,35 +227,50 @@ function renderPartnersPage() {
           </div>
         </div>
         <div class="flex items-center gap-2">
-       ${adminPortalState.role === 'admin' ? `
-         <button type="button" onclick="setAdminView('menu')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-semibold border border-slate-700 cursor-pointer">
-           <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
-           Menu
-         </button>
-         <button type="button" onclick="openApplicantsPage()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 cursor-pointer">
-           <i data-lucide="users" class="w-3.5 h-3.5 text-emerald-400"></i>
-           Pendaftar
-         </button>
-       ` : `
-         <span class="px-3 py-2 rounded-xl bg-slate-800 text-amber-300 text-xs font-semibold border border-slate-700">
-           Mode Sensei
-         </span>
-       `}
-       <button type="button" onclick="openInterviewPage()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 cursor-pointer">
-         <i data-lucide="user-check" class="w-3.5 h-3.5 text-amber-400"></i>
-         Kandidat Interview
-         </button>
-         <button type="button" onclick="portalLogout()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 cursor-pointer">
-         <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-         Keluar
-         </button>
-         </div>
+          ${adminPortalState.role === 'admin' ? `
+            <button type="button" onclick="setAdminView('menu')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-semibold border border-slate-700 cursor-pointer">
+              <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
+              Menu
+            </button>
+            <button type="button" onclick="openApplicantsPage()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 cursor-pointer">
+              <i data-lucide="users" class="w-3.5 h-3.5 text-emerald-400"></i>
+              Pendaftar
+            </button>
+          ` : `
+            <span class="px-3 py-2 rounded-xl bg-slate-800 text-amber-300 text-xs font-semibold border border-slate-700">
+              Mode Sensei
+            </span>
+          `}
+          <button type="button" onclick="openInterviewPage()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 cursor-pointer">
+            <i data-lucide="user-check" class="w-3.5 h-3.5 text-amber-400"></i>
+            Kandidat Interview
+          </button>
+          <button type="button" onclick="portalLogout()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 cursor-pointer">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            Keluar
+          </button>
+        </div>
       </div>
     </header>
 
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
-      <!-- TAB PEMISAH TSK vs P3MI & TOMBOL TAMBAH -->
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-3 sm:p-4 flex flex-wrap items-center justify-between gap-3">
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-4">
+      ${selected
+        ? (isTsk ? renderTskDetail(selected) : renderP3miDetail(selected))
+        : renderPartnersTableView(isTsk, filtered)
+      }
+    </main>
+  `;
+}
+
+function renderPartnersTableView(isTsk, filtered) {
+  const totalCurrent = isTsk ? partnerState.tskList.length : partnerState.p3miList.length;
+  const activeCount = (isTsk ? partnerState.tskList : partnerState.p3miList)
+    .filter(x => x.status_kerjasama === 'Aktif').length;
+
+  return `
+    <!-- TAB PEMISAH & TOMBOL TAMBAH / EXPORT -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl">
           <button type="button" onclick="switchPartnerTab('tsk')" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${isTsk ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
             <i data-lucide="building-2" class="w-4 h-4 ${isTsk ? 'text-amber-400' : ''}"></i>
@@ -162,72 +282,162 @@ function renderPartnersPage() {
           </button>
         </div>
 
-        <button type="button" onclick="${isTsk ? 'openTskModal()' : 'openP3miModal()'}" class="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer">
-          <i data-lucide="plus" class="w-4 h-4"></i>
-          ${isTsk ? 'Tambah TSK Baru' : 'Tambah P3MI Baru'}
-        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="refreshPartnersView()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            Refresh
+          </button>
+          <button type="button" onclick="exportPartnersToCsv()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-xs cursor-pointer">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+            Export Excel (.CSV)
+          </button>
+          <button type="button" onclick="${isTsk ? 'openTskModal()' : 'openP3miModal()'}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            ${isTsk ? 'Tambah TSK Baru' : 'Tambah P3MI Baru'}
+          </button>
+        </div>
       </div>
 
-      <!-- KONTEN MASTER-DETAIL -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <!-- KOLOM KIRI: LIST -->
-        <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-sm font-bold text-slate-900">${isTsk ? 'Daftar TSK' : 'Daftar P3MI'} (${filtered.length})</h2>
-            <button type="button" onclick="refreshPartnersView()" class="text-xs font-semibold text-amber-700 hover:underline cursor-pointer">Refresh</button>
-          </div>
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
+        <p class="text-xs text-slate-500">
+          Menampilkan <strong class="text-slate-800">${filtered.length}</strong> dari <strong>${totalCurrent}</strong> ${isTsk ? 'TSK Jepang' : 'P3MI Indonesia'}
+          &bull; Kerja Sama Aktif: <strong class="text-emerald-700">${activeCount} Mitra</strong>
+        </p>
 
-          <input type="text" id="partner-search-input" value="${escapeHtml(partnerState.searchQuery)}" oninput="handlePartnerSearch(this.value)" placeholder="${isTsk ? 'Cari nama TSK, prefektur, bidang...' : 'Cari nama P3MI, SIP3MI, bidang...'}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+        <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+          <input
+            type="text"
+            id="partner-search-input"
+            value="${escapeHtml(partnerState.searchQuery)}"
+            oninput="handlePartnerSearch(this.value)"
+            placeholder="${isTsk ? 'Cari nama TSK, prefektur, bidang, PIC...' : 'Cari nama P3MI, SIP3MI, bidang, PIC...'}"
+            class="w-full sm:w-72 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white"
+          />
 
-          <select onchange="handlePartnerStatusFilter(this.value)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700">
+          <select onchange="handlePartnerStatusFilter(this.value)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700">
             <option value="Semua" ${partnerState.statusFilter === 'Semua' ? 'selected' : ''}>Semua Status Kerja Sama</option>
-            <option value="Aktif" ${partnerState.statusFilter === 'Aktif' ? 'selected' : ''}>Aktif (MoU / PKS)</option>
+            <option value="Aktif" ${partnerState.statusFilter === 'Aktif' ? 'selected' : ''}>Aktif (${isTsk ? 'MoU' : 'PKS'})</option>
             <option value="Penjajakan" ${partnerState.statusFilter === 'Penjajakan' ? 'selected' : ''}>Penjajakan</option>
             <option value="Berakhir" ${partnerState.statusFilter === 'Berakhir' ? 'selected' : ''}>Berakhir</option>
           </select>
-
-          <div class="divide-y divide-slate-100 max-h-[560px] overflow-y-auto pr-1">
-            ${filtered.length === 0 ? `
-              <p class="text-xs text-slate-500 text-center py-8">Belum ada data ${isTsk ? 'TSK' : 'P3MI'} sesuai filter.</p>
-            ` : filtered.map(item => {
-              const isSel = selected && selected.id === item.id;
-              const title = isTsk ? item.nama_tsk : item.nama_p3mi;
-              const sub = isTsk
-                ? `${item.prefektur || 'Jepang'} • ${item.bidang_ssw || item.program}`
-                : `${item.no_sip3mi || 'SIP3MI -'} • ${item.bidang_ssw || item.program}`;
-              const badgeStyle = item.status_kerjasama === 'Aktif'
-                ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
-                : item.status_kerjasama === 'Berakhir'
-                  ? 'bg-red-100 text-red-800 border-red-200'
-                  : 'bg-amber-100 text-amber-800 border-amber-200';
-
-              return `
-                <button type="button" onclick="selectPartnerItem('${item.id}')" class="w-full text-left p-3 rounded-xl my-1 transition-colors border cursor-pointer ${isSel ? 'bg-slate-900 text-white border-slate-900' : 'hover:bg-slate-50 text-slate-800 border-transparent'}">
-                  <div class="flex items-center justify-between gap-2">
-                    <p class="text-xs font-bold truncate">${escapeHtml(title)}</p>
-                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${badgeStyle}">${escapeHtml(item.status_kerjasama)}</span>
-                  </div>
-                  <p class="text-[11px] ${isSel ? 'text-amber-300' : 'text-slate-500'} mt-1 truncate">${escapeHtml(sub)}</p>
-                </button>
-              `;
-            }).join('')}
-          </div>
-        </div>
-
-        <!-- KOLOM KANAN: DETAIL -->
-        <div class="lg:col-span-8">
-          ${selected ? (isTsk ? renderTskDetail(selected) : renderP3miDetail(selected)) : `
-            <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm space-y-3">
-              <p>Belum ada data ${isTsk ? 'TSK (Touroku Shien Kikan)' : 'P3MI'} yang dipilih.</p>
-              <button type="button" onclick="${isTsk ? 'openTskModal()' : 'openP3miModal()'}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">
-                <i data-lucide="plus" class="w-3.5 h-3.5 text-amber-400"></i>
-                Tambah ${isTsk ? 'TSK' : 'P3MI'} Pertama
-              </button>
-            </div>
-          `}
         </div>
       </div>
-    </main>
+    </div>
+
+    <!-- TABEL LIST FULL-WIDTH -->
+    <div class="bg-white rounded-2xl border border-slate-300 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto max-h-[68vh]">
+        <table class="w-full border-collapse text-left text-xs whitespace-nowrap">
+          <thead class="bg-slate-800 text-white sticky top-0 z-10 select-none">
+            <tr>
+              <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold w-10">No</th>
+              <th class="border border-slate-700 px-3 py-2.5 font-bold">${isTsk ? 'Nama TSK Jepang' : 'Nama Perusahaan (P3MI)'}</th>
+              <th class="border border-slate-700 px-3 py-2.5 font-bold">${isTsk ? 'No. Registrasi' : 'No. SIP3MI & Izin'}</th>
+              <th class="border border-slate-700 px-3 py-2.5 font-bold">${isTsk ? 'Prefektur / Area' : 'Cabang Bali / Pusat'}</th>
+              <th class="border border-slate-700 px-3 py-2.5 font-bold">Bidang SSW</th>
+              <th class="border border-slate-700 px-3 py-2.5 font-bold">PIC &amp; Kontak</th>
+              <th class="border border-slate-700 px-3 py-2.5 font-bold">${isTsk ? 'Masa MoU' : 'No. PKS / Kuota'}</th>
+              <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold bg-slate-900">Status</th>
+              <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold">Aksi</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            ${filtered.length === 0 ? `
+              <tr>
+                <td colspan="9" class="px-4 py-12 text-center text-slate-500">
+                  Belum ada data ${isTsk ? 'TSK (Touroku Shien Kikan)' : 'P3MI'} yang sesuai dengan filter.
+                </td>
+              </tr>
+            ` : filtered.map((item, idx) => {
+              const title = isTsk ? item.nama_tsk : item.nama_p3mi;
+              const regText = isTsk ? (item.no_registrasi || '-') : (item.no_sip3mi || '-');
+              const subReg = isTsk ? (item.program || '-') : (item.status_izin || '-');
+              const areaText = isTsk
+                ? (item.prefektur || '-')
+                : (item.alamat_cabang_bali || item.alamat_pusat || '-');
+              const legalMeta = isTsk
+                ? (item.masa_berlaku_mou || '-')
+                : ([item.no_pks, item.kuota_aktif].filter(Boolean).join(' • ') || '-');
+
+              const waUrl = formatPartnerWa(item.no_hp_wa, title);
+              const webUrl = formatPartnerWebsite(item.website);
+
+              const stVal = item.status_kerjasama || 'Penjajakan';
+              const stStyle = stVal === 'Aktif'
+                ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                : stVal === 'Berakhir'
+                  ? 'bg-red-50 border-red-300 text-red-800'
+                  : 'bg-amber-50 border-amber-300 text-amber-800';
+
+              return `
+                <tr onclick="selectPartnerItem('${item.id}')" class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} hover:bg-amber-50/80 transition-colors cursor-pointer">
+                  <td class="border border-slate-200 px-2.5 py-2 text-center font-semibold text-slate-500">${idx + 1}</td>
+
+                  <td class="border border-slate-200 px-3 py-2 font-bold text-slate-900">
+                    <div>${escapeHtml(title)}</div>
+                    <div class="text-[11px] font-normal text-slate-500">${escapeHtml(item.email || '-')}</div>
+                  </td>
+
+                  <td class="border border-slate-200 px-3 py-2">
+                    <div class="font-semibold text-slate-800">${escapeHtml(regText)}</div>
+                    <div class="text-[11px] text-slate-500">${escapeHtml(subReg)}</div>
+                  </td>
+
+                  <td class="border border-slate-200 px-3 py-2 font-semibold text-slate-700 max-w-[190px] truncate" title="${escapeHtml(areaText)}">
+                    ${escapeHtml(areaText)}
+                  </td>
+
+                  <td class="border border-slate-200 px-3 py-2 text-slate-800 max-w-[200px] truncate" title="${escapeHtml(item.bidang_ssw || '-')}">
+                    ${escapeHtml(item.bidang_ssw || '-')}
+                  </td>
+
+                  <td class="border border-slate-200 px-3 py-2">
+                    <div class="font-bold text-slate-900">${escapeHtml(item.nama_pic || '-')}</div>
+                    <div class="text-[11px] text-slate-500">${escapeHtml(item.no_hp_wa || '-')}</div>
+                  </td>
+
+                  <td class="border border-slate-200 px-3 py-2 text-slate-700 max-w-[180px] truncate" title="${escapeHtml(legalMeta)}">
+                    ${escapeHtml(legalMeta)}
+                  </td>
+
+                  <td onclick="event.stopPropagation()" class="border border-slate-200 px-2 py-1.5 text-center bg-slate-50/50">
+                    <select
+                      onchange="quickUpdatePartnerStatus('${isTsk ? 'tsk' : 'p3mi'}', '${item.id}', this.value)"
+                      class="px-2 py-1 text-xs font-bold border rounded-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 ${stStyle}"
+                    >
+                      <option value="Penjajakan" ${stVal === 'Penjajakan' ? 'selected' : ''}>Penjajakan</option>
+                      <option value="Aktif" ${stVal === 'Aktif' ? 'selected' : ''}>Aktif</option>
+                      <option value="Berakhir" ${stVal === 'Berakhir' ? 'selected' : ''}>Berakhir</option>
+                    </select>
+                  </td>
+
+                  <td onclick="event.stopPropagation()" class="border border-slate-200 px-2.5 py-1.5 text-center">
+                    <div class="inline-flex items-center gap-1">
+                      ${waUrl ? `
+                        <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="p-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white" title="Chat WA PIC">
+                          <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                        </a>
+                      ` : ''}
+                      ${webUrl ? `
+                        <a href="${escapeHtml(webUrl)}" target="_blank" rel="noopener noreferrer" class="p-1.5 rounded-lg bg-slate-700 hover:bg-slate-800 text-sky-300" title="Buka Website">
+                          <i data-lucide="globe" class="w-3.5 h-3.5"></i>
+                        </a>
+                      ` : ''}
+                      <button type="button" onclick="${isTsk ? `openTskModal('${item.id}')` : `openP3miModal('${item.id}')`}" class="p-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white cursor-pointer" title="Edit Data">
+                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                      </button>
+                      <button type="button" onclick="${isTsk ? `handleDeleteTsk('${item.id}', '${escapeHtml(title).replace(/'/g, "\\'")}')` : `handleDeleteP3mi('${item.id}', '${escapeHtml(title).replace(/'/g, "\\'")}')`}" class="p-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white cursor-pointer" title="Hapus Data">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
   `;
 }
 
@@ -240,8 +450,38 @@ function renderTskDetail(t) {
 
   return `
     <div class="space-y-4">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="backToPartnersList()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold shadow-xs cursor-pointer">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          Kembali ke List TSK Jepang
+        </button>
+
+        <div class="flex flex-wrap items-center gap-2">
+          ${waUrl ? `
+            <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold shadow-xs">
+              <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+              WA PIC
+            </a>
+          ` : ''}
+          ${webUrl ? `
+            <a href="${escapeHtml(webUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold shadow-xs">
+              <i data-lucide="globe" class="w-3.5 h-3.5 text-sky-400"></i>
+              Website
+            </a>
+          ` : ''}
+          <button type="button" onclick="openTskModal('${t.id}')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            Edit
+          </button>
+          <button type="button" onclick="handleDeleteTsk('${t.id}', '${escapeHtml(t.nama_tsk).replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            Hapus
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div class="flex items-center gap-2">
               <span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-900 text-[10px] font-extrabold uppercase">TSK JEPANG</span>
@@ -251,27 +491,13 @@ function renderTskDetail(t) {
             <p class="text-xs text-slate-600 mt-0.5">${escapeHtml(t.prefektur || 'Prefektur belum diisi')} &bull; ${escapeHtml(t.program || '-')}</p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            ${waUrl ? `
-              <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold shadow-xs">
-                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
-                WA PIC
-              </a>
-            ` : ''}
-            ${webUrl ? `
-              <a href="${escapeHtml(webUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold shadow-xs">
-                <i data-lucide="globe" class="w-3.5 h-3.5 text-sky-400"></i>
-                Website
-              </a>
-            ` : ''}
-            <button type="button" onclick="openTskModal('${t.id}')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs cursor-pointer">
-              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-              Edit
-            </button>
-            <button type="button" onclick="handleDeleteTsk('${t.id}', '${escapeHtml(t.nama_tsk).replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs cursor-pointer">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              Hapus
-            </button>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-500">Status:</span>
+            <select onchange="quickUpdatePartnerStatus('tsk', '${t.id}', this.value)" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 cursor-pointer">
+              <option value="Penjajakan" ${t.status_kerjasama === 'Penjajakan' ? 'selected' : ''}>Penjajakan</option>
+              <option value="Aktif" ${t.status_kerjasama === 'Aktif' ? 'selected' : ''}>Aktif (MoU)</option>
+              <option value="Berakhir" ${t.status_kerjasama === 'Berakhir' ? 'selected' : ''}>Berakhir</option>
+            </select>
           </div>
         </div>
       </div>
@@ -454,7 +680,6 @@ async function handleSaveTsk(e, id) {
     if (res.error) throw new Error(res.error.message);
 
     await fetchPartnersData();
-    if (!id && res.data?.id) partnerState.selectedId = res.data.id;
     closeModal();
     renderAdminPortal();
     showToast('Data TSK berhasil disimpan!', 'success');
@@ -488,8 +713,38 @@ function renderP3miDetail(p) {
 
   return `
     <div class="space-y-4">
-      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="backToPartnersList()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 text-xs font-bold shadow-xs cursor-pointer">
+          <i data-lucide="arrow-left" class="w-4 h-4"></i>
+          Kembali ke List P3MI Indonesia
+        </button>
+
+        <div class="flex flex-wrap items-center gap-2">
+          ${waUrl ? `
+            <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold shadow-xs">
+              <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+              WA PIC
+            </a>
+          ` : ''}
+          ${webUrl ? `
+            <a href="${escapeHtml(webUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold shadow-xs">
+              <i data-lucide="globe" class="w-3.5 h-3.5 text-sky-400"></i>
+              Website
+            </a>
+          ` : ''}
+          <button type="button" onclick="openP3miModal('${p.id}')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            Edit
+          </button>
+          <button type="button" onclick="handleDeleteP3mi('${p.id}', '${escapeHtml(p.nama_p3mi).replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            Hapus
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div class="flex items-center gap-2">
               <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-900 text-[10px] font-extrabold uppercase">P3MI INDONESIA</span>
@@ -499,27 +754,13 @@ function renderP3miDetail(p) {
             <p class="text-xs text-slate-600 mt-0.5">Izin: <strong>${escapeHtml(p.status_izin || '-')}</strong> &bull; ${escapeHtml(p.program || '-')}</p>
           </div>
 
-          <div class="flex flex-wrap items-center gap-2">
-            ${waUrl ? `
-              <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-xs font-bold shadow-xs">
-                <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
-                WA PIC
-              </a>
-            ` : ''}
-            ${webUrl ? `
-              <a href="${escapeHtml(webUrl)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold shadow-xs">
-                <i data-lucide="globe" class="w-3.5 h-3.5 text-sky-400"></i>
-                Website
-              </a>
-            ` : ''}
-            <button type="button" onclick="openP3miModal('${p.id}')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs cursor-pointer">
-              <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-              Edit
-            </button>
-            <button type="button" onclick="handleDeleteP3mi('${p.id}', '${escapeHtml(p.nama_p3mi).replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-xs font-bold shadow-xs cursor-pointer">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-              Hapus
-            </button>
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-bold text-slate-500">Status:</span>
+            <select onchange="quickUpdatePartnerStatus('p3mi', '${p.id}', this.value)" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 cursor-pointer">
+              <option value="Penjajakan" ${p.status_kerjasama === 'Penjajakan' ? 'selected' : ''}>Penjajakan</option>
+              <option value="Aktif" ${p.status_kerjasama === 'Aktif' ? 'selected' : ''}>Aktif (PKS Resmi)</option>
+              <option value="Berakhir" ${p.status_kerjasama === 'Berakhir' ? 'selected' : ''}>Berakhir</option>
+            </select>
           </div>
         </div>
       </div>
@@ -700,7 +941,6 @@ async function handleSaveP3mi(e, id) {
     if (res.error) throw new Error(res.error.message);
 
     await fetchPartnersData();
-    if (!id && res.data?.id) partnerState.selectedId = res.data.id;
     closeModal();
     renderAdminPortal();
     showToast('Data P3MI berhasil disimpan!', 'success');
