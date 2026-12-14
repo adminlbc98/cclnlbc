@@ -88,6 +88,295 @@ function sendApplicantWaTemplate(applicantId, templateKey) {
   }
   window.open(url, '_blank', 'noopener,noreferrer');
 }
+function openPsikotesResultModal(applicantId) {
+  const a = adminPortalState.applicants.find(x => x.id === applicantId);
+  if (!a) return;
+
+  const detail = a.psikotes_detail;
+  if (!detail) {
+    showToast('Pendaftar ini belum mengerjakan tes psikotes online.', 'info');
+    return;
+  }
+
+  const recBadge = detail.recommendation === 'Recommended'
+    ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+    : detail.recommendation === 'Still Recommended'
+      ? 'bg-amber-100 text-amber-900 border-amber-300'
+      : 'bg-red-100 text-red-900 border-red-300';
+
+  const interest = detail.interest_breakdown || {};
+  const logs = Array.isArray(detail.answer_logs) ? detail.answer_logs : [];
+
+  const modal = document.getElementById('modal-container');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+
+  modal.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl overflow-hidden my-auto">
+      <div class="bg-slate-900 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Laporan Hasil Psikotes &amp; IQ (Rahasia Admin)</span>
+          <h3 class="text-base font-extrabold">${escapeHtml(a.nama_lengkap)} &bull; ${escapeHtml(a.bidang_tg || a.program_diminati || '-')}</h3>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="printPsikotesReportA4('${a.id}')" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-extrabold cursor-pointer">
+            <i data-lucide="printer" class="w-3.5 h-3.5"></i>
+            Print Laporan A4
+          </button>
+          <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white p-1 cursor-pointer">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="p-6 space-y-5 max-h-[82vh] overflow-y-auto text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Skor IQ (Skala IST)</p>
+            <p class="text-3xl font-extrabold text-slate-900 mt-1">${escapeHtml(detail.iq_score)}</p>
+            <p class="text-xs font-bold text-indigo-700 mt-0.5">${escapeHtml(detail.iq_category || '-')}</p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center flex flex-col items-center justify-center">
+            <p class="text-[11px] font-bold uppercase text-slate-500 mb-1.5">Rekomendasi Akhir</p>
+            <span class="px-3.5 py-1.5 rounded-full border text-sm font-extrabold ${recBadge}">
+              ${escapeHtml(detail.recommendation || '-')}
+            </span>
+          </div>
+
+          <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+            <p class="text-[11px] font-bold uppercase text-slate-500">Info Pengerjaan</p>
+            <p><span class="text-slate-500">Tanggal:</span> <strong>${escapeHtml(formatTanggalIndonesia(detail.tanggal_tes))}</strong></p>
+            <p><span class="text-slate-500">Durasi:</span> <strong>${escapeHtml(detail.durasi_menit || '-')} Menit</strong></p>
+            <p><span class="text-slate-500">Terjawab:</span> <strong>${escapeHtml(detail.total_dijawab || '-')} Soal</strong></p>
+          </div>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 overflow-hidden">
+          <div class="bg-slate-800 text-white px-4 py-2.5 font-extrabold uppercase tracking-wider">
+            Psikogram 4 Aspek Penilaian
+          </div>
+          <div class="divide-y divide-slate-200">
+            <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="font-extrabold text-slate-900">A. INTELLECTUAL (Logika, Analogi &amp; Pemecahan Masalah)</p>
+                <p class="text-slate-500">Jawaban benar: ${escapeHtml(detail.correct_a || '-')}</p>
+              </div>
+              <span class="px-3 py-1 rounded-lg bg-sky-100 text-sky-900 font-extrabold">${escapeHtml(detail.aspect_a || '-')}</span>
+            </div>
+
+            <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="font-extrabold text-slate-900">B. SPECIAL ABILITY (Ketelitian Visual, Kanji Kembar &amp; Daya Tangkap)</p>
+                <p class="text-slate-500">Jawaban benar: ${escapeHtml(detail.correct_b || '-')}</p>
+              </div>
+              <span class="px-3 py-1 rounded-lg bg-indigo-100 text-indigo-900 font-extrabold">${escapeHtml(detail.aspect_b || '-')}</span>
+            </div>
+
+            <div class="px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="font-extrabold text-slate-900">C. PERSONALITY (Stabilitas Emosi, Ketekunan &amp; Etos Kerja Jepang)</p>
+                <p class="text-slate-500">Skor sikap kerja: ${escapeHtml(detail.score_c || '-')}</p>
+              </div>
+              <span class="px-3 py-1 rounded-lg bg-amber-100 text-amber-900 font-extrabold">${escapeHtml(detail.aspect_c || '-')}</span>
+            </div>
+
+            <div class="px-4 py-3 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <p class="font-extrabold text-slate-900">D. JOB INTEREST (Pemetaan Minat Bidang Kerja Jepang)</p>
+                <span class="px-3 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-extrabold">Dominan: ${escapeHtml(detail.top_interest || '-')}</span>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1">
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 text-center">
+                  <div class="text-[10px] text-slate-500 font-bold">Outdoor (Pertanian)</div>
+                  <div class="font-extrabold text-slate-900">${interest.Outdoor || 0} / 10</div>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 text-center">
+                  <div class="text-[10px] text-slate-500 font-bold">Medical (Caregiver)</div>
+                  <div class="font-extrabold text-slate-900">${interest.Medical || 0} / 10</div>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 text-center">
+                  <div class="text-[10px] text-slate-500 font-bold">Mechanical</div>
+                  <div class="font-extrabold text-slate-900">${interest.Mechanical || 0} / 10</div>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 text-center">
+                  <div class="text-[10px] text-slate-500 font-bold">Practical</div>
+                  <div class="font-extrabold text-slate-900">${interest.Practical || 0} / 10</div>
+                </div>
+                <div class="p-2 rounded-lg bg-slate-50 border border-slate-200 text-center">
+                  <div class="text-[10px] text-slate-500 font-bold">Social Service</div>
+                  <div class="font-extrabold text-slate-900">${interest['Social Service'] || 0} / 10</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-amber-50/60 border border-amber-200 space-y-1">
+          <p class="font-extrabold text-slate-900 uppercase">Deskripsi Evaluasi Psikologis:</p>
+          <p class="text-slate-800 leading-relaxed">${escapeHtml(detail.summary_text || '-')}</p>
+        </div>
+
+        ${logs.length > 0 ? `
+          <details class="rounded-xl border border-slate-200 overflow-hidden">
+            <summary class="px-4 py-3 bg-slate-100 font-extrabold text-slate-800 cursor-pointer select-none">
+              Lihat Rincian Jawaban Per Nomor Soal (${logs.length} Soal)
+            </summary>
+            <div class="max-h-72 overflow-y-auto">
+              <table class="w-full text-left border-collapse text-[11px]">
+                <thead class="bg-slate-800 text-white sticky top-0">
+                  <tr>
+                    <th class="px-2.5 py-2">No</th>
+                    <th class="px-2.5 py-2">Aspek</th>
+                    <th class="px-2.5 py-2">Pertanyaan</th>
+                    <th class="px-2.5 py-2">Jawaban Peserta</th>
+                    <th class="px-2.5 py-2">Kunci / Skor</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200">
+                  ${logs.map(item => `
+                    <tr class="${item.is_correct === false ? 'bg-red-50/70' : ''}">
+                      <td class="px-2.5 py-1.5 font-bold">${item.no}</td>
+                      <td class="px-2.5 py-1.5 font-bold">${escapeHtml(item.part)}</td>
+                      <td class="px-2.5 py-1.5 max-w-xs truncate" title="${escapeHtml(item.question)}">${escapeHtml(item.question)}</td>
+                      <td class="px-2.5 py-1.5 font-semibold">${escapeHtml(item.chosen_answer)}</td>
+                      <td class="px-2.5 py-1.5 font-bold ${item.is_correct === true ? 'text-emerald-700' : item.is_correct === false ? 'text-red-700' : 'text-slate-700'}">
+                        ${escapeHtml(item.correct_answer)}
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        ` : ''}
+      </div>
+    </div>
+  `;
+  refreshIconsSafe();
+}
+
+function printPsikotesReportA4(applicantId) {
+  const a = adminPortalState.applicants.find(x => x.id === applicantId);
+  const d = a?.psikotes_detail;
+  if (!a || !d) return;
+
+  const usia = extractApplicantAge(a.tempat_tgl_lahir);
+  const interest = d.interest_breakdown || {};
+  const win = window.open('', '_blank', 'width=900,height=1150');
+  if (!win) {
+    showToast('Pop-up diblokir browser. Izinkan pop-up untuk mencetak laporan.', 'error');
+    return;
+  }
+
+  win.document.write(`
+    <!DOCTYPE html>
+    <html lang="id">
+    <head>
+      <meta charset="UTF-8" />
+      <title>Hasil Psikotes - ${escapeHtml(a.nama_lengkap)}</title>
+      <style>
+        @page { size: A4 portrait; margin: 12mm 14mm; }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { font-family: Arial, Helvetica, sans-serif; font-size: 9.5pt; line-height: 1.35; color: #111; }
+        .header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 10px; }
+        .header-left { display: flex; align-items: center; gap: 10px; }
+        .header-left img { width: 44px; height: 44px; object-fit: contain; }
+        .title { font-size: 13pt; font-weight: bold; }
+        .confidential { border: 1.5px solid #b91c1c; color: #b91c1c; font-weight: bold; padding: 3px 8px; font-size: 8.5pt; }
+        table { width: 100%; border-collapse: collapse; margin-bottom: 10px; }
+        td, th { border: 1px solid #555; padding: 5px 7px; text-align: left; vertical-align: top; }
+        th { background: #f1f5f9; font-weight: bold; }
+        .sec { font-weight: bold; text-transform: uppercase; background: #e2e8f0; padding: 4px 7px; border: 1px solid #555; border-bottom: none; font-size: 9pt; }
+        .rec-box { border: 2px solid #111; padding: 8px 12px; font-size: 10.5pt; font-weight: bold; margin-top: 8px; display: flex; justify-content: space-between; }
+        @media print { .no-print { display: none !important; } }
+      </style>
+    </head>
+    <body>
+      <div class="no-print" style="padding:8px; background:#f3f4f6; text-align:right; margin-bottom:10px;">
+        <button onclick="window.print()" style="padding:6px 14px; font-weight:bold; cursor:pointer;">Cetak Laporan A4</button>
+      </div>
+      <div class="header">
+        <div class="header-left">
+          <img src="${LOGO_URL}" alt="Logo" />
+          <div>
+            <div class="title">LAPORAN HASIL TES IQ &amp; PSIKOTES SELEKSI</div>
+            <div style="font-size:8.5pt; color:#444;">LPK BALI COSTA &bull; Screening Kandidat Tokutei Ginou / CPMI</div>
+          </div>
+        </div>
+        <div class="confidential">RAHASIA / CONFIDENTIAL</div>
+      </div>
+
+      <table>
+        <tr>
+          <td style="width:20%;"><strong>Nama Peserta</strong></td>
+          <td style="width:30%;">${escapeHtml(a.nama_lengkap)}</td>
+          <td style="width:20%;"><strong>Tanggal Tes</strong></td>
+          <td style="width:30%;">${escapeHtml(formatTanggalIndonesia(d.tanggal_tes))}</td>
+        </tr>
+        <tr>
+          <td><strong>Usia / Gender</strong></td>
+          <td>${escapeHtml(usia)} / ${escapeHtml(a.jenis_kelamin || '-')}</td>
+          <td><strong>Pendidikan</strong></td>
+          <td>${escapeHtml(a.pendidikan_terakhir || '-')}</td>
+        </tr>
+        <tr>
+          <td><strong>Program / Bidang</strong></td>
+          <td>${escapeHtml(a.bidang_tg || a.program_diminati || '-')}</td>
+          <td><strong>Durasi / Terjawab</strong></td>
+          <td>${escapeHtml(d.durasi_menit || '-')} Menit (${escapeHtml(d.total_dijawab || '-')})</td>
+        </tr>
+      </table>
+
+      <div class="sec">Psikogram 4 Aspek Penilaian</div>
+      <table>
+        <tr>
+          <th style="width:35%;">Aspek Psikologis</th>
+          <th style="width:40%;">Keterangan</th>
+          <th style="width:25%;">Skor / Tingkat</th>
+        </tr>
+        <tr>
+          <td><strong>A. Intellectual</strong></td>
+          <td>Daya pikir logis, analogi verbal, dan pemecahan masalah (${escapeHtml(d.correct_a || '-')})</td>
+          <td><strong>${escapeHtml(d.aspect_a || '-')}</strong></td>
+        </tr>
+        <tr>
+          <td><strong>B. Special Ability</strong></td>
+          <td>Ketelitian visual, pembedaan huruf Kanji/Katakana, dan kecepatan kerja (${escapeHtml(d.correct_b || '-')})</td>
+          <td><strong>${escapeHtml(d.aspect_b || '-')}</strong></td>
+        </tr>
+        <tr>
+          <td><strong>C. Personality</strong></td>
+          <td>Stabilitas emosi, ketekunan, tanggung jawab, dan etos kerja Jepang (${escapeHtml(d.score_c || '-')})</td>
+          <td><strong>${escapeHtml(d.aspect_c || '-')}</strong></td>
+        </tr>
+        <tr>
+          <td><strong>D. Job Interest</strong></td>
+          <td>Outdoor: ${interest.Outdoor || 0}/10, Medical: ${interest.Medical || 0}/10, Mechanical: ${interest.Mechanical || 0}/10, Practical: ${interest.Practical || 0}/10, Social: ${interest['Social Service'] || 0}/10</td>
+          <td><strong>Dominan: ${escapeHtml(d.top_interest || '-')}</strong></td>
+        </tr>
+      </table>
+
+      <div class="sec">Deskripsi Evaluasi</div>
+      <div style="border:1px solid #555; padding:8px; margin-bottom:10px; text-align:justify;">
+        ${escapeHtml(d.summary_text || '-')}
+      </div>
+
+      <div class="rec-box">
+        <span>SKOR IQ (SKALA IST): ${escapeHtml(d.iq_score)} &mdash; ${escapeHtml(d.iq_category || '')}</span>
+        <span>REKOMENDASI: ${escapeHtml(d.recommendation || '-').toUpperCase()}</span>
+      </div>
+
+      <div style="margin-top:24px; text-align:right; font-size:9pt;">
+        <div>Denpasar, ${escapeHtml(formatTanggalIndonesia(d.tanggal_tes))}</div>
+        <div style="margin-bottom:44px;">Tim Seleksi &amp; Administrasi LPK BALI COSTA</div>
+        <div>( .................................................... )</div>
+      </div>
+    </body>
+    </html>
+  `);
+  win.document.close();
+}
 
 // Quick-Update Nilai Tes IQ & Status MCU langsung ke Supabase
 async function quickUpdateApplicantSelection(applicantId, field, rawValue, rerenderAfter = false) {
@@ -676,14 +965,21 @@ function renderApplicantExcelTableView(filtered) {
                     <td class="border border-slate-200 px-3 py-2 font-semibold text-slate-800">${escapeHtml(a.bidang_tg || a.program_diminati || '-')}</td>
 
                     <td onclick="event.stopPropagation()" class="border border-slate-200 px-2 py-1.5 text-center bg-slate-50/50">
-                      <input
-                        type="text"
-                        value="${escapeHtml(a.hasil_tes_iq || '')}"
-                        placeholder="Skor / Ket..."
-                        onblur="quickUpdateApplicantSelection('${a.id}', 'hasil_tes_iq', this.value, false)"
-                        onkeydown="if(event.key==='Enter'){ this.blur(); }"
-                        class="w-24 px-2 py-1 text-center text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
-                      />
+                      <div class="inline-flex items-center gap-1.5">
+                        <input
+                          type="text"
+                          value="${escapeHtml(a.hasil_tes_iq || '')}"
+                          placeholder="Skor / Ket..."
+                          onblur="quickUpdateApplicantSelection('${a.id}', 'hasil_tes_iq', this.value, false)"
+                          onkeydown="if(event.key==='Enter'){ this.blur(); }"
+                          class="w-28 px-2 py-1 text-center text-xs font-bold bg-white border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                        />
+                        ${a.psikotes_detail ? `
+                          <button type="button" onclick="openPsikotesResultModal('${a.id}')" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-bold shadow-xs cursor-pointer" title="Lihat Laporan Lengkap Psikotes">
+                            Lihat Hasil
+                          </button>
+                        ` : ''}
+                      </div>
                     </td>
 
                     <td onclick="event.stopPropagation()" class="border border-slate-200 px-2 py-1.5 text-center bg-slate-50/50">
@@ -799,11 +1095,18 @@ function renderApplicantDetail(a) {
           Kembali ke List Pendaftar
         </button>
 
-        <button type="button" onclick="printApplicantFormA4('${a.id}')" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs cursor-pointer">
-          <i data-lucide="printer" class="w-4 h-4 text-amber-400"></i>
-          Print PDF Form (1 Lembar A4)
-        </button>
-      </div>
+        <div class="flex flex-wrap items-center gap-2">
+          ${a.psikotes_detail ? `
+            <button type="button" onclick="openPsikotesResultModal('${a.id}')" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs cursor-pointer">
+              <i data-lucide="file-check-2" class="w-4 h-4"></i>
+              Lihat Hasil Psikotes Lengkap
+            </button>
+          ` : ''}
+          <button type="button" onclick="printApplicantFormA4('${a.id}')" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-xs cursor-pointer">
+            <i data-lucide="printer" class="w-4 h-4 text-amber-400"></i>
+            Print PDF Form (1 Lembar A4)
+          </button>
+        </div>
 
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
         <div class="flex flex-col sm:flex-row items-start gap-4">
