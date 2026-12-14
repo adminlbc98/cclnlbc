@@ -15,7 +15,8 @@ const BULAN_ID = [
 
 function formatTanggalIndonesia(dateStr) {
   if (!dateStr) return '-';
-  const clean = String(dateStr).trim();
+  // Ambil bagian YYYY-MM-DD sebelum 'T' jika formatnya ISO timestamp
+  const clean = String(dateStr).split('T')[0].trim();
   const parts = clean.split('-');
   if (parts.length === 3) {
     const year = parts[0];
@@ -25,7 +26,7 @@ function formatTanggalIndonesia(dateStr) {
       return `${day}/${BULAN_ID[monthIdx]}/${year}`;
     }
   }
-  const dt = new Date(clean);
+  const dt = new Date(dateStr);
   if (!Number.isNaN(dt.getTime())) {
     const day = String(dt.getDate()).padStart(2, '0');
     const monthName = BULAN_ID[dt.getMonth()];
