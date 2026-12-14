@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tes IQ & Psikotes Online - LPK BALI COSTA</title>
+  <link id="favicon-psikotes" rel="icon" type="image/png" href="" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2"></div>
+
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-4xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
+          <img id="logo-psikotes" src="" alt="Logo LPK Bali Costa" class="w-full h-full object-contain" />
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold tracking-tight">TES IQ &amp; PSIKOTES SELEKSI</h1>
+          <p class="text-[11px] text-slate-300">LPK BALI COSTA &bull; Screening Calon Peserta Jepang</p>
+        </div>
+      </div>
+
+      <div id="timer-badge" class="hidden items-center gap-2 px-3.5 py-1.5 rounded-xl bg-amber-500 text-slate-950 font-extrabold text-xs sm:text-sm shadow-sm">
+        <i data-lucide="clock" class="w-4 h-4"></i>
+        <span id="timer-text">20:00</span>
+      </div>
+    </div>
+  </header>
+
+  <main id="psikotes-app" class="flex-1 max-w-4xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8"></main>
+
+  <script src="js/config.js"></script>
+  <script src="js/utils.js"></script>
+  <script>
+    const logoEl = document.getElementById('logo-psikotes');
+    const favEl = document.getElementById('favicon-psikotes');
+    if (typeof LOGO_URL !== 'undefined') {
+      if (logoEl) logoEl.src = LOGO_URL;
+      if (favEl) favEl.href = LOGO_URL;
+    }
+
+    // BANK SOAL 4 MODUL (30 SOAL)
+    // A: Intellectual (10 soal) -> Skor IQ IST
+    // B: Special Ability (8 soal) -> Ketelitian, Konsentrasi & Daya Tangkap
+    // C: Personality & Work Ethic (7 soal) -> Stabilitas Emosi, Ketekunan, Tanggung Jawab
+    // D: Job Interest (5 soal) -> Pemetaan Minat Bidang Kerja Jepang
+    const PSIKOTES_QUESTIONS = [
+      // --- BAGIAN A: INTELEKTUAL (10 SOAL) ---
+      { id: 'A1', part: 'A', title: 'Logika Deret Angka', q: 'Lanjutkan pola deret angka berikut:  2, 4, 8, 16, 32, ...', opts: ['48', '64', '54', '60'], ans: 1 },
+      { id: 'A2', part: 'A', title: 'Logika Deret Angka', q: 'Lanjutkan pola deret angka berikut:  5, 10, 8, 13, 11, 16, ...', opts: ['14', '19', '21', '15'], ans: 0 },
+      { id: 'A3', part: 'A', title: 'Analogi Verbal', q: 'DOKTER : RUMAH SAKIT  =  GURU : ...', opts: ['Buku', 'Murid', 'Sekolah', 'Papan Tulis'], ans: 2 },
+      { id: 'A4', part: 'A', title: 'Analogi Verbal', q: 'LAPAR : MAKAN  =  LELAH : ...', opts: ['Bekerja', 'Istirahat', 'Berlari', 'Minum'], ans: 1 },
+      { id: 'A5', part: 'A', title: 'Penalaran Logis (Silogisme)', q: 'Semua peserta magang Jepang wajib mengikuti pelatihan bahasa. Budi adalah peserta magang Jepang. Kesimpulannya:', opts: ['Budi sudah fasih berbahasa Jepang', 'Budi wajib mengikuti pelatihan bahasa', 'Budi tidak perlu ikut pelatihan', 'Sebagian peserta bukan Budi'], ans: 1 },
+      { id: 'A6', part: 'A', title: 'Analisis Pemecahan Masalah', q: 'Sebuah tim terdiri dari 4 pekerja menyelesaikan panen 1 kebun dalam 6 hari. Jika pekerja ditambah menjadi 8 orang dengan kecepatan sama, berapa hari selesai?', opts: ['12 hari', '4 hari', '3 hari', '2 hari'], ans: 2 },
+      { id: 'A7', part: 'A', title: 'Hitungan Praktis', q: 'Jika 1 kotak obat berisi 24 tablet dan setiap lansia meminum 3 tablet per hari, cukup untuk berapa hari 1 kotak obat tersebut?', opts: ['6 hari', '7 hari', '8 hari', '9 hari'], ans: 2 },
+      { id: 'A8', part: 'A', title: 'Logika Perbandingan', q: 'Sinta lebih tinggi dari Ayu. Dewi lebih tinggi dari Sinta. Siapakah yang paling pendek?', opts: ['Sinta', 'Dewi', 'Ayu', 'Sama tinggi'], ans: 2 },
+      { id: 'A9', part: 'A', title: 'Deret Huruf', q: 'Lanjutkan pola huruf berikut:  A, C, F, J, O, ...', opts: ['S', 'T', 'U', 'V'], ans: 2 },
+      { id: 'A10', part: 'A', title: 'Analisis Waktu Kerja', q: 'Shift kerja dimulai pukul 08:30 dan berakhir pukul 17:30 dengan istirahat 1 jam. Berapa jam waktu kerja efektifnya?', opts: ['9 jam', '8 jam', '7,5 jam', '8,5 jam'], ans: 1 },
+
+      // --- BAGIAN B: KEMAMPUAN KHUSUS / KETELITIAN & DAYA TANGKAP (8 SOAL) ---
+      { id: 'B1', part: 'B', title: 'Ketelitian Visual (Kode Produk)', q: 'Manakah pasangan kode di bawah ini yang SAMA PERSIS?', opts: ['JP-88492-TG  |  JP-88429-TG', 'BC-2026X-09  |  BC-2026X-09', 'KS-77104-B1  |  KS-77104-81', 'AG-55091-LN  |  AG-55097-LN'], ans: 1 },
+      { id: 'B2', part: 'B', title: 'Ketelitian Visual (Nama & Nomor)', q: 'Bandingkan:  "TANAKA HIROSHI - 09044812"  dengan  "TANAKA HIROSI - 09044812". Status keduanya:', opts: ['Sama persis', 'Berbeda pada penulisan nama', 'Berbeda pada nomor', 'Berbeda keduanya'], ans: 1 },
+      { id: 'B3', part: 'B', title: 'Konsentrasi & Hitung Cepat', q: 'Hitung cepat tanpa kalkulator:  (15 × 4) + (36 ÷ 6) - 11 = ...', opts: ['55', '65', '53', '57'], ans: 0 },
+      { id: 'B4', part: 'B', title: 'Pemahaman Instruksi (SOP)', q: 'Aturan SOP: "Jika suhu ruangan di atas 28°C, nyalakan AC ke 24°C dan tutup jendela. Jika di bawah 28°C, buka ventilasi." Saat ini suhu 30°C. Tindakan yang benar:', opts: ['Buka ventilasi saja', 'Nyalakan AC 24°C dan tutup jendela', 'Nyalakan AC 28°C dan buka jendela', 'Tutup jendela tanpa menyalakan AC'], ans: 1 },
+      { id: 'B5', part: 'B', title: 'Sistematika Kerja', q: 'Anda mendapat 3 tugas bersamaan: (1) Laporan harian sebelum jam 17:00, (2) Menyiapkan makan siang lansia jam 12:00, (3) Merapikan gudang. Urutan prioritas paling tepat:', opts: ['3 - 1 - 2', '1 - 2 - 3', '2 - 1 - 3', '3 - 2 - 1'], ans: 2 },
+      { id: 'B6', part: 'B', title: 'Ketelitian Angka', q: 'Berapa kali angka "7" muncul dalam deretan berikut:  71827497037718297 ?', opts: ['5 kali', '6 kali', '7 kali', '4 kali'], ans: 1 },
+      { id: 'B7', part: 'B', title: 'Daya Tangkap Informasi', q: 'Sebuah paket pupuk 20 kg harus dicampur air dengan perbandingan 1 kg pupuk : 10 liter air. Jika memakai 2,5 kg pupuk, berapa liter air dibutuhkan?', opts: ['20 liter', '25 liter', '15 liter', '30 liter'], ans: 1 },
+      { id: 'B8', part: 'B', title: 'Ketelitian Simbol', q: 'Manakah kelompok simbol yang BERBEDA dari yang lain?', opts: ['# @ $ % &', '# @ $ % &', '# @ % $ &', '# @ $ % &'], ans: 2 },
+
+      // --- BAGIAN C: KEPRIBADIAN & ETOS KERJA JEPANG (7 SOAL - SKOR BERJENJANG 1-4) ---
+      { id: 'C1', part: 'C', title: 'Tanggung Jawab & Kejujuran (Hou-Ren-So)', q: 'Saat bekerja, Anda tidak sengaja menjatuhkan peralatan kerja hingga retak, dan tidak ada atasan yang melihat. Apa yang Anda lakukan?', opts: ['Segera melapor ke atasan dan meminta maaf secara jujur', 'Menyimpannya kembali agar tidak dimarahi', 'Menunggu sampai ada rekan lain yang menemukannya', 'Menyalahkan kondisi alat yang memang sudah tua'], scores: [4, 1, 2, 1] },
+      { id: 'C2', part: 'C', title: 'Stabilitas Emosi & Tekanan Kerja', q: 'Atasan Jepang menegur Anda dengan nada keras karena pekerjaan kurang rapi. Bagaimana respons Anda?', opts: ['Tetap tenang, mendengarkan dengan baik, lalu segera memperbaikinya', 'Merasa tersinggung dan bekerja dengan malas setelahnya', 'Membalas dengan alasan bahwa pekerjaan memang sulit', 'Menangis dan meminta pindah bagian hari itu juga'], scores: [4, 1, 2, 1] },
+      { id: 'C3', part: 'C', title: 'Ketekunan & Daya Tahan (Endurance)', q: 'Pekerjaan di Jepang sering kali menuntut aktivitas fisik berulang dengan standar tinggi setiap hari. Sikap Anda:', opts: ['Menjaga ritme kerja konsisten dan fokus hingga target selesai', 'Bekerja cepat di awal saja lalu melambat di akhir', 'Sering mengeluh kepada teman sesama pekerja', 'Hanya bekerja rajin jika diawasi atasan'], scores: [4, 2, 1, 1] },
+      { id: 'C4', part: 'C', title: 'Kerja Sama Tim (Affiliation)', q: 'Rekan kerja Anda tampak kewalahan menyelesaikan tugasnya padahal tugas Anda sudah selesai lebih awal. Sikap Anda:', opts: ['Menawarkan bantuan agar target tim tercapai bersama', 'Langsung duduk santai karena bukan tanggung jawab saya', 'Membiarkannya agar terlihat saya lebih hebat', 'Pulang lebih dulu tanpa bertanya'], scores: [4, 2, 1, 1] },
+      { id: 'C5', part: 'C', title: 'Kepatuhan Aturan & Waktu', q: 'Jika jam masuk kerja dimulai pukul 08:00 pagi, kapan waktu ideal Anda tiba di lokasi kerja?', opts: ['10–15 menit sebelum jam 08:00 untuk persiapan', 'Tepat jam 08:00 pas saat bel berbunyi', 'Terlambat 5 menit karena jalan macet', 'Tergantung suasana hati'], scores: [4, 3, 1, 1] },
+      { id: 'C6', part: 'C', title: 'Inisiatif & Adaptasi', q: 'Anda belum memahami istilah bahasa Jepang pada instruksi kerja baru. Langkah terbaik Anda:', opts: ['Mencatat dan langsung bertanya kepada senpai/atasan sebelum mengerjakan', 'Menebak-nebak sendiri supaya tidak dianggap bodoh', 'Menunda pekerjaan sampai besok', 'Diam saja dan menunggu ditegur'], scores: [4, 1, 2, 1] },
+      { id: 'C7', part: 'C', title: 'Motivasi & Pencapaian', q: 'Tujuan utama Anda mengikuti program kerja ke Jepang di LPK Bali Costa adalah:', opts: ['Meningkatkan skill, disiplin kerja, dan membangun masa depan keluarga', 'Sekadar ikut-ikutan teman supaya terlihat keren', 'Ingin jalan-jalan gratis ke luar negeri', 'Belum punya tujuan jelas'], scores: [4, 2, 1, 1] },
+
+      // --- BAGIAN D: MINAT BIDANG KERJA / JOB INTEREST (5 SOAL PEMETAAN) ---
+      { id: 'D1', part: 'D', title: 'Minat Aktivitas Harian', q: 'Aktivitas kerja mana yang paling membuat Anda merasa nyaman dan bersemangat?', opts: ['Merawat, membantu, dan berinteraksi dengan orang lain/lansia (Medical/Caregiver)', 'Bekerja di alam terbuka, merawat tanaman, dan panen hasil bumi (Outdoor/Pertanian)', 'Merakit, memperbaiki mesin, atau mengoperasikan peralatan teknis (Mechanical/Practical)', 'Melayani tamu, menyiapkan hidangan, dan hospitality (Social Service)'], interestMap: ['Medical', 'Outdoor', 'Mechanical', 'Social Service'] },
+      { id: 'D2', part: 'D', title: 'Lingkungan Kerja Favorit', q: 'Lingkungan kerja seperti apa yang paling Anda sukai?', opts: ['Panti lansia / fasilitas kesehatan yang bersih dan teratur', 'Lahan pertanian, greenhouse, atau perkebunan', 'Pabrik manufaktur, bengkel, atau proyek konstruksi', 'Restoran, hotel, atau dapur profesional'], interestMap: ['Medical', 'Outdoor', 'Practical', 'Social Service'] },
+      { id: 'D3', part: 'D', title: 'Kelebihan Diri Utama', q: 'Orang terdekat biasanya memuji Anda karena sifat apa?', opts: ['Sabar, empati tinggi, dan telaten mengurus orang lain', 'Kuat fisik, tahan cuaca, dan senang bercocok tanam', 'Teliti dengan alat teknik dan hitungan ukuran', 'Ramah, cekatan melayani, dan komunikatif'], interestMap: ['Medical', 'Outdoor', 'Mechanical', 'Social Service'] },
+      { id: 'D4', part: 'D', title: 'Tantangan Kerja yang Siap Dihadapi', q: 'Tantangan kerja mana yang paling siap Anda jalani di Jepang?', opts: ['Mendampingi lansia makan, mandi, dan menjaga kesehatannya dengan penuh kesabaran', 'Bekerja di ladang/greenhouse mengikuti musim tanam dan panen', 'Mengoperasikan mesin produksi atau pekerjaan konstruksi fisik', 'Bekerja cepat di jam sibuk restoran/perhotelan'], interestMap: ['Medical', 'Outdoor', 'Practical', 'Social Service'] },
+      { id: 'D5', part: 'D', title: 'Kepuasan Kerja', q: 'Anda merasa paling puas setelah bekerja apabila:', opts: ['Melihat orang yang Anda rawat tersenyum sehat dan nyaman', 'Melihat tanaman tumbuh subur dan hasil panen melimpah', 'Berhasil menyelesaikan rakitan/perbaikan teknis dengan presisi', 'Melihat pelanggan puas dengan pelayanan dan hidangan'], interestMap: ['Medical', 'Outdoor', 'Mechanical', 'Social Service'] }
+    ];
+
+    const psiState = {
+      step: 'login', // 'login' | 'quiz' | 'result'
+      applicant: null,
+      currentIndex: 0,
+      answers: {}, // { [questionId]: optionIndex }
+      secondsLeft: 20 * 60,
+      timerHandle: null,
+      resultData: null
+    };
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    function renderPsikotes() {
+      const container = document.getElementById('psikotes-app');
+      if (!container) return;
+
+      if (psiState.step === 'login') {
+        container.innerHTML = renderLoginStep();
+        refreshIcons();
+        return;
+      }
+
+      if (psiState.step === 'quiz') {
+        container.innerHTML = renderQuizStep();
+        refreshIcons();
+        return;
+      }
+
+      if (psiState.step === 'result') {
+        container.innerHTML = renderResultStep();
+        refreshIcons();
+      }
+    }
+
+    function renderLoginStep() {
+      return `
+        <div class="max-w-xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-slate-900 text-white px-6 py-6">
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 text-[11px] font-bold uppercase tracking-wider mb-2">
+              Tahap Seleksi Awal CPMI / TG
+            </span>
+            <h2 class="text-xl font-extrabold">Tes IQ, Ketelitian &amp; Pemetaan Minat Kerja</h2>
+            <p class="text-xs text-slate-300 mt-1">
+              Masukkan Nomor HP / WhatsApp yang Anda gunakan saat mengisi formulir pendaftaran online.
+            </p>
+          </div>
+
+          <form onsubmit="handleVerifyApplicant(event)" class="p-6 space-y-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nomor HP / WhatsApp Terdaftar *</label>
+              <input type="tel" id="psi-phone-input" required placeholder="cth: 081234567890" class="w-full px-4 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            </div>
+
+            <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 space-y-1.5">
+              <p class="font-extrabold">Petunjuk Pengerjaan:</p>
+              <ul class="list-disc pl-4 space-y-1">
+                <li>Total <strong>30 soal</strong> (Logika IQ, Ketelitian, Sikap Kerja Jepang, dan Minat Bidang).</li>
+                <li>Waktu pengerjaan <strong>20 menit</strong>. Pastikan koneksi internet stabil dan tanpa kalkulator.</li>
+                <li>Hasil tes akan langsung tersimpan otomatis ke data administrasi LPK Bali Costa.</li>
+              </ul>
+            </div>
+
+            <button type="submit" id="btn-psi-start" class="w-full py-3 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold text-sm shadow-md transition-colors flex items-center justify-center gap-2 cursor-pointer">
+              <span>Verifikasi Data &amp; Mulai Tes</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+
+            <div class="text-center pt-1">
+              <a href="daftar.html" class="text-xs text-slate-500 hover:text-slate-800 underline">Belum isi formulir pendaftaran? Daftar di sini</a>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    async function handleVerifyApplicant(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-psi-start');
+      if (btn) btn.disabled = true;
+
+      try {
+        const rawInput = document.getElementById('psi-phone-input').value.trim();
+        const digits = rawInput.replace(/\D/g, '');
+        if (digits.length < 8) throw new Error('Masukkan nomor WhatsApp yang valid.');
+
+        const tail = digits.slice(-8);
+        const { data, error } = await sbClient
+          .from('pendaftar')
+          .select('*')
+          .ilike('no_hp_wa', `%${tail}%`)
+          .order('created_at', { ascending: false })
+          .limit(1);
+
+        if (error) throw new Error(error.message);
+        if (!data || data.length === 0) {
+          throw new Error('Nomor WA tidak ditemukan di daftar pendaftar. Pastikan nomor sama dengan saat mengisi formulir pendaftaran.');
+        }
+
+        psiState.applicant = data[0];
+        psiState.step = 'quiz';
+        psiState.currentIndex = 0;
+        psiState.answers = {};
+        psiState.secondsLeft = 20 * 60;
+
+        startQuizTimer();
+        renderPsikotes();
+        showToast(`Selamat mengerjakan, ${psiState.applicant.nama_lengkap}!`, 'success');
+      } catch (err) {
+        showToast(err.message, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function startQuizTimer() {
+      const badge = document.getElementById('timer-badge');
+      if (badge) {
+        badge.classList.remove('hidden');
+        badge.classList.add('inline-flex');
+      }
+      if (psiState.timerHandle) clearInterval(psiState.timerHandle);
+
+      psiState.timerHandle = setInterval(() => {
+        psiState.secondsLeft--;
+        const mins = Math.floor(Math.max(0, psiState.secondsLeft) / 60);
+        const secs = Math.max(0, psiState.secondsLeft) % 60;
+        const textEl = document.getElementById('timer-text');
+        if (textEl) {
+          textEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+        if (psiState.secondsLeft <= 0) {
+          clearInterval(psiState.timerHandle);
+          submitPsikotesResult(true);
+        }
+      }, 1000);
+    }
+
+    function renderQuizStep() {
+      const qObj = PSIKOTES_QUESTIONS[psiState.currentIndex];
+      const total = PSIKOTES_QUESTIONS.length;
+      const answeredCount = Object.keys(psiState.answers).length;
+      const selectedOpt = psiState.answers[qObj.id];
+
+      const partLabelMap = {
+        A: 'Bagian A: Intelektual & Logika (IQ)',
+        B: 'Bagian B: Kemampuan Khusus & Ketelitian',
+        C: 'Bagian C: Kepribadian & Sikap Kerja Jepang',
+        D: 'Bagian D: Pemetaan Minat Bidang Kerja'
+      };
+
+      return `
+        <div class="space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-wrap items-center justify-between gap-2 shadow-xs">
+            <div>
+              <p class="text-[11px] font-bold uppercase text-slate-400">Peserta Seleksi</p>
+              <p class="text-sm font-extrabold text-slate-900">${escapeHtml(psiState.applicant.nama_lengkap)}</p>
+            </div>
+            <div class="text-right">
+              <p class="text-[11px] font-bold uppercase text-slate-400">Progres Jawaban</p>
+              <p class="text-sm font-extrabold text-emerald-700">${answeredCount} / ${total} Soal Terjawab</p>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 sm:p-7 shadow-sm space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <span class="px-3 py-1 rounded-lg bg-slate-900 text-amber-400 text-xs font-bold">
+                ${partLabelMap[qObj.part]}
+              </span>
+              <span class="text-xs font-extrabold text-slate-500">
+                Soal ${psiState.currentIndex + 1} dari ${total}
+              </span>
+            </div>
+
+            <div class="space-y-2">
+              <p class="text-xs font-bold uppercase tracking-wider text-amber-700">${escapeHtml(qObj.title)}</p>
+              <h3 class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed">${escapeHtml(qObj.q)}</h3>
+            </div>
+
+            <div class="space-y-2.5">
+              ${qObj.opts.map((optText, idx) => {
+                const isSelected = selectedOpt === idx;
+                const letter = ['A', 'B', 'C', 'D'][idx];
+                return `
+                  <button
+                    type="button"
+                    onclick="selectQuizOption('${qObj.id}', ${idx})"
+                    class="w-full text-left p-3.5 rounded-xl border-2 transition-all flex items-center gap-3 cursor-pointer ${
+                      isSelected
+                        ? 'border-amber-500 bg-amber-50 text-slate-950 font-bold shadow-xs'
+                        : 'border-slate-200 hover:border-slate-300 bg-slate-50/60 text-slate-800 font-medium'
+                    }"
+                  >
+                    <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 ${
+                      isSelected ? 'bg-amber-500 text-slate-950' : 'bg-white border border-slate-300 text-slate-600'
+                    }">${letter}</span>
+                    <span class="text-xs sm:text-sm">${escapeHtml(optText)}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onclick="navigateQuiz(-1)"
+                ${psiState.currentIndex === 0 ? 'disabled' : ''}
+                class="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 disabled:opacity-40 text-xs font-bold cursor-pointer"
+              >
+                &larr; Sebelumnya
+              </button>
+
+              ${psiState.currentIndex < total - 1 ? `
+                <button
+                  type="button"
+                  onclick="navigateQuiz(1)"
+                  class="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold cursor-pointer"
+                >
+                  Selanjutnya &rarr;
+                </button>
+              ` : `
+                <button
+                  type="button"
+                  id="btn-submit-quiz"
+                  onclick="submitPsikotesResult(false)"
+                  class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-extrabold shadow-md cursor-pointer"
+                >
+                  Selesai &amp; Kirim Hasil Tes
+                </button>
+              `}
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 p-4">
+            <p class="text-[11px] font-bold uppercase text-slate-400 mb-2.5">Navigasi Nomor Soal</p>
+            <div class="grid grid-cols-10 gap-1.5">
+              ${PSIKOTES_QUESTIONS.map((item, i) => {
+                const answered = psiState.answers[item.id] !== undefined;
+                const active = i === psiState.currentIndex;
+                return `
+                  <button
+                    type="button"
+                    onclick="jumpToQuestion(${i})"
+                    class="py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
+                      active
+                        ? 'bg-slate-900 text-amber-400 border-slate-900'
+                        : answered
+                          ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                          : 'bg-slate-50 text-slate-500 border-slate-200'
+                    }"
+                  >${i + 1}</button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectQuizOption(qId, optIdx) {
+      psiState.answers[qId] = optIdx;
+      renderPsikotes();
+    }
+
+    function navigateQuiz(delta) {
+      const next = psiState.currentIndex + delta;
+      if (next >= 0 && next < PSIKOTES_QUESTIONS.length) {
+        psiState.currentIndex = next;
+        renderPsikotes();
+      }
+    }
+
+    function jumpToQuestion(idx) {
+      psiState.currentIndex = idx;
+      renderPsikotes();
+    }
+
+    function computePsikotesEvaluation() {
+      let correctA = 0;
+      let correctB = 0;
+      let scoreC = 0;
+      const maxScoreC = 7 * 4;
+      const interestCount = { Outdoor: 0, Mechanical: 0, Practical: 0, Medical: 0, 'Social Service': 0 };
+
+      PSIKOTES_QUESTIONS.forEach(q => {
+        const chosen = psiState.answers[q.id];
+        if (q.part === 'A' && chosen === q.ans) correctA++;
+        if (q.part === 'B' && chosen === q.ans) correctB++;
+        if (q.part === 'C' && chosen !== undefined) scoreC += (q.scores[chosen] || 1);
+        if (q.part === 'D' && chosen !== undefined) {
+          const domain = q.interestMap[chosen];
+          if (domain && interestCount[domain] !== undefined) interestCount[domain]++;
+        }
+      });
+
+      // Konversi Skor IQ Skala IST (75 s/d 130)
+      const rawCognitiveRatio = (correctA * 1.2 + correctB * 0.8) / (10 * 1.2 + 8 * 0.8);
+      const iqScore = Math.round(76 + rawCognitiveRatio * 52);
+
+      let iqCategory = 'Average (平均)';
+      if (iqScore >= 120) iqCategory = 'Superior (上長)';
+      else if (iqScore >= 110) iqCategory = 'High Average (高平均)';
+      else if (iqScore >= 90) iqCategory = 'Average (平均)';
+      else if (iqScore >= 80) iqCategory = 'Low Average (低い平均)';
+      else iqCategory = 'Borderline Defective (境界不良)';
+
+      // Konversi skala rating 0.75 - 2.25 seperti psikogram resmi
+      const toScale = (ratio) => {
+        if (ratio >= 0.85) return '2.25 (Excellent)';
+        if (ratio >= 0.70) return '2.00 (Good)';
+        if (ratio >= 0.50) return '1.75 (Average)';
+        if (ratio >= 0.35) return '1.25 (Marginal)';
+        return '0.75 (Poor)';
+      };
+
+      const aspectA = toScale(correctA / 10);
+      const aspectB = toScale(correctB / 8);
+      const personalityRatio = scoreC / maxScoreC;
+      const aspectC = toScale(personalityRatio);
+
+      // Tentukan minat dominan
+      const sortedInterest = Object.entries(interestCount).sort((a, b) => b[1] - a[1]);
+      const topInterest = sortedInterest[0][0];
+
+      // Penentuan Rekomendasi: Recommended | Still Recommended | Not Recommended
+      let recommendation = 'Still Recommended';
+      if (iqScore >= 95 && personalityRatio >= 0.75 && correctB >= 5) {
+        recommendation = 'Recommended';
+      } else if (iqScore < 85 || personalityRatio < 0.55) {
+        recommendation = 'Not Recommended';
+      }
+
+      const summaryText =
+        `A. Intelektual: Taraf kecerdasan berada pada kategori ${iqCategory} (IQ = ${iqScore}, skala IST). ` +
+        `B. Kemampuan Khusus: Ketelitian dan kecepatan kerja berada pada level ${aspectB} (${correctB}/8 soal benar). ` +
+        `C. Kepribadian & Etos Kerja: Stabilitas emosi, tanggung jawab, dan kepatuhan SOP pada level ${aspectC}. ` +
+        `D. Minat Kerja Dominan: Bidang ${topInterest}. Kesimpulan: ${recommendation}.`;
+
+      return {
+        tanggal_tes: new Date().toISOString(),
+        iq_score: iqScore,
+        iq_category: iqCategory,
+        correct_a: `${correctA}/10`,
+        correct_b: `${correctB}/8`,
+        score_c: `${scoreC}/${maxScoreC}`,
+        aspect_a: aspectA,
+        aspect_b: aspectB,
+        aspect_c: aspectC,
+        top_interest: topInterest,
+        interest_breakdown: interestCount,
+        recommendation,
+        summary_text: summaryText
+      };
+    }
+
+    async function submitPsikotesResult(isAutoTimeout = false) {
+      if (!isAutoTimeout) {
+        const unanswered = PSIKOTES_QUESTIONS.length - Object.keys(psiState.answers).length;
+        if (unanswered > 0) {
+          const ok = confirm(`Masih ada ${unanswered} soal belum dijawab. Tetap kirim hasil tes sekarang?`);
+          if (!ok) return;
+        }
+      }
+
+      if (psiState.timerHandle) clearInterval(psiState.timerHandle);
+      const btn = document.getElementById('btn-submit-quiz');
+      if (btn) btn.disabled = true;
+
+      try {
+        const evalResult = computePsikotesEvaluation();
+        const compactIqLabel = `IQ ${evalResult.iq_score} (${evalResult.recommendation})`;
+
+        const { error } = await sbClient
+          .from('pendaftar')
+          .update({
+            hasil_tes_iq: compactIqLabel,
+            psikotes_detail: evalResult
+          })
+          .eq('id', psiState.applicant.id);
+
+        if (error) throw new Error(error.message);
+
+        psiState.resultData = evalResult;
+        psiState.step = 'result';
+        const badge = document.getElementById('timer-badge');
+        if (badge) badge.classList.add('hidden');
+        renderPsikotes();
+        showToast('Hasil Tes IQ & Psikotes berhasil tersimpan!', 'success');
+      } catch (err) {
+        showToast('Gagal menyimpan hasil tes: ' + err.message, 'error');
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
+    function renderResultStep() {
+      const r = psiState.resultData;
+      const a = psiState.applicant;
+      const recBadge = r.recommendation === 'Recommended'
+        ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+        : r.recommendation === 'Still Recommended'
+          ? 'bg-amber-100 text-amber-900 border-amber-300'
+          : 'bg-red-100 text-red-900 border-red-300';
+
+      return `
+        <div class="max-w-2xl mx-auto bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="bg-slate-900 text-white px-6 py-6 text-center space-y-1">
+            <p class="text-xs font-bold uppercase tracking-wider text-amber-400">Tes Seleksi Selesai</p>
+            <h2 class="text-xl font-extrabold">${escapeHtml(a.nama_lengkap)}</h2>
+            <p class="text-xs text-slate-300">Hasil telah otomatis dikirim ke sistem Admin LPK BALI COSTA</p>
+          </div>
+
+          <div class="p-6 space-y-5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-center">
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200">
+                <p class="text-[11px] font-bold uppercase text-slate-500">Skor IQ (Skala IST)</p>
+                <p class="text-3xl font-extrabold text-slate-900 mt-1">${r.iq_score}</p>
+                <p class="text-xs font-bold text-indigo-700 mt-0.5">${escapeHtml(r.iq_category)}</p>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col items-center justify-center">
+                <p class="text-[11px] font-bold uppercase text-slate-500 mb-1.5">Status Rekomendasi</p>
+                <span class="px-3.5 py-1.5 rounded-full border text-sm font-extrabold ${recBadge}">
+                  ${escapeHtml(r.recommendation)}
+                </span>
+              </div>
+            </div>
+
+            <div class="rounded-xl border border-slate-200 overflow-hidden text-xs">
+              <div class="bg-slate-100 px-4 py-2 font-extrabold text-slate-800 uppercase">Ringkasan Aspek Psikogram</div>
+              <div class="divide-y divide-slate-200">
+                <div class="px-4 py-2.5 flex justify-between">
+                  <span class="font-semibold text-slate-600">A. Intellectual (Logika &amp; Analisis)</span>
+                  <span class="font-bold text-slate-900">${escapeHtml(r.aspect_a)}</span>
+                </div>
+                <div class="px-4 py-2.5 flex justify-between">
+                  <span class="font-semibold text-slate-600">B. Special Ability (Ketelitian &amp; Daya Tangkap)</span>
+                  <span class="font-bold text-slate-900">${escapeHtml(r.aspect_b)}</span>
+                </div>
+                <div class="px-4 py-2.5 flex justify-between">
+                  <span class="font-semibold text-slate-600">C. Personality (Etos Kerja &amp; Stabilitas Emosi)</span>
+                  <span class="font-bold text-slate-900">${escapeHtml(r.aspect_c)}</span>
+                </div>
+                <div class="px-4 py-2.5 flex justify-between">
+                  <span class="font-semibold text-slate-600">D. Minat Kerja Dominan</span>
+                  <span class="font-bold text-emerald-700">${escapeHtml(r.top_interest)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-700 leading-relaxed">
+              <p class="font-extrabold text-slate-900 mb-1">Catatan Evaluasi:</p>
+              <p>${escapeHtml(r.summary_text)}</p>
+            </div>
+
+            <div class="text-center pt-2">
+              <a href="index.html" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold">
+                Kembali ke Beranda Portal
+              </a>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    renderPsikotes();
+  </script>
+</body>
+</html>
