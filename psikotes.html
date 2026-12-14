@@ -151,20 +151,22 @@
         const digits = rawInput.replace(/\D/g, '');
         if (digits.length < 8) throw new Error('Masukkan nomor WhatsApp yang valid.');
 
-        const tail = digits.slice(-8);
-        const { data, error } = await sbClient
-          .from('pendaftar')
-          .select('*')
-          .ilike('no_hp_wa', `%${tail}%`)
-          .order('created_at', { ascending: false })
-          .limit(1);
+        const { data, error } = await sbClient.rpc('verify_psikotes_applicant', {
+          p_phone: rawInput
+        });
 
         if (error) throw new Error(error.message);
-        if (!data || data.length === 0) {
+
+        const applicant = Array.isArray(data) ? data[0] : data;
+        if (!applicant) {
           throw new Error('Nomor WA tidak ditemukan di daftar pendaftar. Pastikan nomor sama dengan saat mengisi formulir pendaftaran.');
         }
 
-        psiState.applicant = data[0];
+        if (applicant.psikotes_detail) {
+          throw new Error('Nomor ini sudah pernah menyelesaikan Tes Psikotes. Hubungi Admin LPK jika butuh bantuan.');
+        }
+
+        psiState.applicant = applicant;
         psiState.questions = buildShuffledPsikotesSession();
         psiState.step = 'quiz';
         psiState.currentIndex = 0;
@@ -467,15 +469,16 @@
         const evalResult = computePsikotesEvaluation();
         const compactIqLabel = `IQ ${evalResult.iq_score} (${evalResult.recommendation})`;
 
-        const { error } = await sbClient
-          .from('pendaftar')
-          .update({
-            hasil_tes_iq: compactIqLabel,
-            psikotes_detail: evalResult
-          })
-          .eq('id', psiState.applicant.id);
+        const { data: savedOk, error } = await sbClient.rpc('submit_psikotes_result', {
+          p_id: psiState.applicant.id,
+          p_phone: psiState.applicant.no_hp_wa,
+          p_hasil_tes_iq: compactIqLabel,
+          p_psikotes_detail: evalResult
+        });
 
-        if (error) throw new Error(error.message);
+        if (error || !savedOk) {
+          throw new Error(error?.message || 'Hasil tes gagal disimpan atau sudah pernah dikirim.');
+        }
 
         psiState.submittedAt = new Date();
         psiState.step = 'result';
