@@ -1256,6 +1256,30 @@
       renderAdminPortal();
       showToast('Anda telah keluar.', 'info');
     }
+async function openApplicantsPage() {
+      try {
+        await fetchApplicants();
+      } catch (err) {
+        showToast('Gagal memuat data pendaftar: ' + err.message, 'error');
+      }
+      adminPortalState.selectedApplicantId = null;
+      setAdminView('applicants');
+    }
+
+    function selectApplicant(id) {
+      adminPortalState.selectedApplicantId = id;
+      renderAdminPortal();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function handleApplicantFilter(type, val) {
+      if (type === 'status') adminPortalState.applicantStatusFilter = val;
+      if (type === 'bidang') adminPortalState.applicantBidangFilter = val;
+      if (type === 'shift') adminPortalState.applicantShiftFilter = val;
+      if (type === 'program') adminPortalState.applicantProgramFilter = val;
+      if (type === 'gender') adminPortalState.applicantGenderFilter = val;
+      renderAdminPortal();
+    }
 
     const favAdmin = document.getElementById('favicon-admin');
     if (favAdmin && typeof LOGO_URL !== 'undefined') {
