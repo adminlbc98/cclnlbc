@@ -1,3 +1,15 @@
+// =========================================================
+// MASTER DATABASE SISWA (BELAJAR, INTERVIEW, JEPANG) & CICILAN
+// =========================================================
+
+const STUDENT_STAGE_OPTIONS = [
+  'Masih Belajar',
+  'Nunggu Interview',
+  'Proses COE / Visa',
+  'Kerja di Jepang',
+  'Selesai / Lunas'
+];
+
 function triggerAdminRender() {
   if (typeof adminPortalState !== 'undefined' && adminPortalState.loggedIn && adminPortalState.view === 'billing' && typeof renderAdminPortal === 'function') {
     renderAdminPortal();
@@ -13,6 +25,11 @@ function selectAdminStudent(studentId) {
   triggerAdminRender();
 }
 
+function setAdminStageFilter(stage) {
+  state.adminStageFilter = stage || 'Semua';
+  triggerAdminRender();
+}
+
 function handleAdminSearch(query) {
   state.adminSearchQuery = query || '';
   triggerAdminRender();
@@ -22,6 +39,55 @@ function handleAdminSearch(query) {
     const len = input.value.length;
     input.setSelectionRange(len, len);
   }
+}
+
+function getStageBadgeClass(stage) {
+  switch (stage) {
+    case 'Masih Belajar':
+      return 'bg-sky-100 text-sky-800 border-sky-200';
+    case 'Nunggu Interview':
+      return 'bg-amber-100 text-amber-800 border-amber-200';
+    case 'Proses COE / Visa':
+      return 'bg-indigo-100 text-indigo-800 border-indigo-200';
+    case 'Kerja di Jepang':
+      return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+    case 'Selesai / Lunas':
+      return 'bg-slate-200 text-slate-800 border-slate-300';
+    default:
+      return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+  }
+}
+
+function formatStudentWaLink(rawPhone, studentName = '') {
+  let digits = String(rawPhone || '').replace(/\D/g, '');
+  if (digits.startsWith('0')) digits = '62' + digits.slice(1);
+  else if (digits.startsWith('8')) digits = '62' + digits;
+  if (!digits) return '';
+  const text = encodeURIComponent(`Halo ${studentName}, admin LPK Bali Costa ingin menginformasikan terkait administrasi siswa.`);
+  return `https://wa.me/${digits}?text=${text}`;
+}
+
+async function quickUpdateStudentStage(studentId, newStage) {
+  const student = state.students.find(s => s.id === studentId);
+  if (!student || student.statusSiswa === newStage) return;
+
+  const prevStage = student.statusSiswa;
+  student.statusSiswa = newStage;
+
+  const { error } = await sbClient
+    .from('siswa')
+    .update({ status_siswa: newStage })
+    .eq('id', studentId);
+
+  if (error) {
+    student.statusSiswa = prevStage;
+    showToast('Gagal mengubah tahap siswa: ' + error.message, 'error');
+    triggerAdminRender();
+    return;
+  }
+
+  showToast(`Status ${student.nama} diubah ke "${newStage}".`, 'success');
+  triggerAdminRender();
 }
 
 function getPaymentRowKey(studentId, idx) {
@@ -53,9 +119,7 @@ function syncPaymentDraftFromForm(student) {
 
 function startEditPaymentRow(studentId, idx) {
   const student = state.students.find(s => s.id === studentId);
-  if (student) {
-    syncPaymentDraftFromForm(student);
-  }
+  if (student) syncPaymentDraftFromForm(student);
   if (!state.editingPaymentRows || typeof state.editingPaymentRows !== 'object') {
     state.editingPaymentRows = {};
   }
@@ -117,18 +181,43 @@ function removeUnsavedCicilanRow(studentId, idx) {
 function renderAdminDashboard() {
   const allSummary = calculateAllStudentsSummary(state.students);
   const q = (state.adminSearchQuery || '').toLowerCase();
+  const stageFilter = state.adminStageFilter || 'Semua';
 
-  const filteredStudents = state.students.filter(s =>
-    String(s.nama || '').toLowerCase().includes(q) ||
-    String(s.id || '').toLowerCase().includes(q)
-  );
+  const countByStage = {
+    Semua: state.students.length,
+    'Masih Belajar': state.students.filter(s => (s.statusSiswa || 'Kerja di Jepang') === 'Masih Belajar').length,
+    'Nunggu Interview': state.students.filter(s => (s.statusSiswa || 'Kerja di Jepang') === 'Nunggu Interview').length,
+    'Proses COE / Visa': state.students.filter(s => (s.statusSiswa || 'Kerja di Jepang') === 'Proses COE / Visa').length,
+    'Kerja di Jepang': state.students.filter(s => (s.statusSiswa || 'Kerja di Jepang') === 'Kerja di Jepang').length,
+    'Selesai / Lunas': state.students.filter(s => (s.statusSiswa || 'Kerja di Jepang') === 'Selesai / Lunas').length
+  };
+
+  const filteredStudents = state.students.filter(s => {
+    const stage = s.statusSiswa || 'Kerja di Jepang';
+    const matchStage = stageFilter === 'Semua' || stage === stageFilter;
+    const matchQuery = !q ||
+      String(s.nama || '').toLowerCase().includes(q) ||
+      String(s.id || '').toLowerCase().includes(q) ||
+      String(s.penempatan || '').toLowerCase().includes(q) ||
+      String(s.bidang || '').toLowerCase().includes(q);
+    return matchStage && matchQuery;
+  });
 
   const selectedStudent =
-    state.students.find(s => s.id === state.adminSelectedStudentId) ||
+    filteredStudents.find(s => s.id === state.adminSelectedStudentId) ||
     filteredStudents[0] ||
     null;
 
   const summary = selectedStudent ? calculateStudentSummary(selectedStudent) : null;
+  const waUrl = selectedStudent ? formatStudentWaLink(selectedStudent.noHpWa, selectedStudent.nama) : '';
+
+  const filterTabs = [
+    { key: 'Semua', label: `Semua (${countByStage.Semua})` },
+    { key: 'Masih Belajar', label: `Belajar (${countByStage['Masih Belajar']})` },
+    { key: 'Nunggu Interview', label: `Interview (${countByStage['Nunggu Interview']})` },
+    { key: 'Kerja di Jepang', label: `Di Jepang (${countByStage['Kerja di Jepang']})` },
+    { key: 'Selesai / Lunas', label: `Lunas (${countByStage['Selesai / Lunas']})` }
+  ];
 
   return `
     <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
@@ -138,8 +227,8 @@ function renderAdminDashboard() {
             <img src="${LOGO_URL}" alt="Logo LPK Bali Costa" class="w-full h-full object-contain" />
           </div>
           <div>
-            <h1 class="text-base sm:text-lg font-bold tracking-tight">ADMIN PANEL - LPK BALI COSTA</h1>
-            <p class="text-xs text-slate-300">Manajemen Akun Siswa &amp; Mutasi Pembayaran</p>
+            <h1 class="text-base sm:text-lg font-bold tracking-tight">MASTER DATA SISWA &amp; CICILAN - LPK BALI COSTA</h1>
+            <p class="text-xs text-slate-300">Database Siswa (Belajar, Interview, Kerja di Jepang) &amp; Mutasi Pembayaran</p>
           </div>
         </div>
         <button type="button" onclick="logout()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors cursor-pointer">
@@ -150,77 +239,102 @@ function renderAdminDashboard() {
     </header>
 
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
-      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-emerald-50/80 rounded-2xl border border-emerald-200 p-4 sm:p-5 shadow-sm">
-          <div class="flex items-center justify-between text-emerald-700 mb-2">
-            <span class="text-xs font-bold uppercase tracking-wider">Total Cicilan Dibayar</span>
+      <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-sky-50/80 rounded-2xl border border-sky-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-sky-800 mb-1.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider">Belajar &amp; Interview</span>
+            <i data-lucide="graduation-cap" class="w-4 h-4 text-sky-600"></i>
+          </div>
+          <p class="text-lg sm:text-xl font-extrabold text-sky-900">${countByStage['Masih Belajar'] + countByStage['Nunggu Interview'] + countByStage['Proses COE / Visa']} Siswa</p>
+          <p class="text-[11px] text-sky-700 mt-1">Belajar: ${countByStage['Masih Belajar']} &bull; Interview: ${countByStage['Nunggu Interview']}</p>
+        </div>
+
+        <div class="bg-emerald-50/80 rounded-2xl border border-emerald-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-emerald-700 mb-1.5">
+            <span class="text-[11px] font-bold uppercase tracking-wider">Kerja di Jepang</span>
+            <i data-lucide="plane-takeoff" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <p class="text-lg sm:text-xl font-extrabold text-emerald-800">${countByStage['Kerja di Jepang']} Siswa</p>
+          <p class="text-[11px] text-emerald-700/80 mt-1">Lunas: ${countByStage['Selesai / Lunas']} &bull; Total: ${state.students.length} Siswa</p>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider">Cicilan Terbayar</span>
             <i data-lucide="badge-check" class="w-4 h-4 text-emerald-600"></i>
           </div>
-          <p class="text-lg sm:text-xl font-extrabold text-emerald-700">${formatRupiah(allSummary.totalSudahDibayar)}</p>
-          <p class="text-[11px] text-emerald-700/80 mt-1">${allSummary.jumlahCicilanTerbayar} transaksi cicilan tercatat</p>
+          <p class="text-lg sm:text-xl font-bold text-slate-900">${formatRupiah(allSummary.totalSudahDibayar)}</p>
+          <p class="text-[11px] text-slate-400 mt-1">Dari total ${formatRupiah(allSummary.totalTagihanSemua)}</p>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
-          <div class="flex items-center justify-between text-slate-500 mb-2">
-            <span class="text-xs font-semibold uppercase tracking-wider">Total Tagihan Siswa</span>
-            <i data-lucide="wallet" class="w-4 h-4 text-slate-400"></i>
-          </div>
-          <p class="text-lg sm:text-xl font-bold text-slate-900">${formatRupiah(allSummary.totalTagihanSemua)}</p>
-          <p class="text-[11px] text-slate-400 mt-1">Akumulasi ${state.students.length} siswa terdaftar</p>
-        </div>
-
-        <div class="bg-amber-50/70 rounded-2xl border border-amber-200 p-4 sm:p-5 shadow-sm">
-          <div class="flex items-center justify-between text-amber-800 mb-2">
-            <span class="text-xs font-semibold uppercase tracking-wider">Total Sisa Cicilan</span>
+        <div class="bg-amber-50/70 rounded-2xl border border-amber-200 p-4 shadow-sm">
+          <div class="flex items-center justify-between text-amber-800 mb-1.5">
+            <span class="text-[11px] font-semibold uppercase tracking-wider">Total Sisa Cicilan</span>
             <i data-lucide="clock" class="w-4 h-4 text-amber-600"></i>
           </div>
           <p class="text-lg sm:text-xl font-bold text-amber-700">${formatRupiah(allSummary.totalSisaSemua)}</p>
-          <p class="text-[11px] text-amber-700/80 mt-1">Sisa piutang seluruh siswa</p>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
-          <div class="flex items-center justify-between text-slate-500 mb-2">
-            <span class="text-xs font-semibold uppercase tracking-wider">Cicilan Terbayar</span>
-            <i data-lucide="receipt" class="w-4 h-4 text-amber-600"></i>
-          </div>
-          <p class="text-lg sm:text-xl font-bold text-slate-900">${allSummary.jumlahCicilanTerbayar} Item</p>
-          <p class="text-[11px] text-slate-400 mt-1">Dari total ${allSummary.totalSlotCicilan} slot angsuran</p>
+          <p class="text-[11px] text-amber-700/80 mt-1">${allSummary.jumlahCicilanTerbayar} dari ${allSummary.totalSlotCicilan} slot lunas</p>
         </div>
       </section>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- KOLOM KIRI: LIST KESELURUHAN SISWA DENGAN FILTER TAHAPAN -->
         <div class="lg:col-span-4 space-y-4">
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
             <div class="flex items-center justify-between">
-              <h2 class="text-sm font-bold text-slate-900">Daftar Siswa (${state.students.length})</h2>
+              <h2 class="text-sm font-bold text-slate-900">List Siswa (${filteredStudents.length})</h2>
               <button type="button" onclick="openAddStudentModal()" class="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors cursor-pointer">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                 Tambah Siswa
               </button>
             </div>
 
+            <!-- FILTER TAHAP SISWA -->
+            <div class="flex flex-wrap gap-1.5">
+              ${filterTabs.map(tab => {
+                const active = stageFilter === tab.key;
+                return `
+                  <button
+                    type="button"
+                    onclick="setAdminStageFilter('${tab.key}')"
+                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-slate-900 text-amber-400 border-slate-900'
+                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                    }"
+                  >${tab.label}</button>
+                `;
+              }).join('')}
+            </div>
+
             <div class="relative">
               <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
                 <i data-lucide="search" class="w-4 h-4"></i>
               </div>
-              <input type="text" id="admin-search-input" value="${state.adminSearchQuery || ''}" oninput="handleAdminSearch(this.value)" placeholder="Cari Nama atau ID Siswa..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+              <input type="text" id="admin-search-input" value="${state.adminSearchQuery || ''}" oninput="handleAdminSearch(this.value)" placeholder="Cari Nama, ID, Penempatan, Bidang..." class="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
             </div>
 
-            <div class="divide-y divide-slate-100 max-h-[480px] overflow-y-auto pr-1">
+            <div class="divide-y divide-slate-100 max-h-[540px] overflow-y-auto pr-1">
               ${filteredStudents.length === 0 ? `
-                <p class="text-xs text-slate-500 text-center py-6">Tidak ada siswa ditemukan.</p>
+                <p class="text-xs text-slate-500 text-center py-8">Tidak ada siswa pada kategori ini.</p>
               ` : filteredStudents.map(s => {
                 const isSelected = selectedStudent && s.id === selectedStudent.id;
                 const sSum = calculateStudentSummary(s);
+                const stage = s.statusSiswa || 'Kerja di Jepang';
                 return `
                   <button type="button" onclick="selectAdminStudent('${s.id}')" class="w-full text-left p-3 rounded-xl transition-colors flex items-center justify-between gap-2 my-1 cursor-pointer ${isSelected ? 'bg-slate-900 text-white' : 'hover:bg-slate-50 text-slate-800'}">
-                    <div class="min-w-0">
+                    <div class="min-w-0 space-y-1">
                       <p class="text-xs font-bold truncate">${s.nama}</p>
-                      <p class="text-[11px] ${isSelected ? 'text-amber-400' : 'text-slate-500'}">${s.id} &bull; ${s.penempatan}</p>
+                      <p class="text-[11px] truncate ${isSelected ? 'text-amber-400' : 'text-slate-500'}">${s.id} &bull; ${s.penempatan || '-'} ${s.bidang ? `(${s.bidang})` : ''}</p>
+                      <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold border ${isSelected ? 'bg-slate-800 text-slate-200 border-slate-700' : getStageBadgeClass(stage)}">
+                        ${stage}
+                      </span>
                     </div>
-                    <span class="text-[11px] font-semibold px-2 py-0.5 rounded-md shrink-0 ${isSelected ? 'bg-slate-800 text-emerald-400' : 'bg-emerald-50 text-emerald-700'}">
-                      ${sSum.persentase}%
-                    </span>
+                    <div class="text-right shrink-0">
+                      <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md block ${isSelected ? 'bg-slate-800 text-emerald-400' : 'bg-emerald-50 text-emerald-700'}">
+                        ${sSum.persentase}%
+                      </span>
+                    </div>
                   </button>
                 `;
               }).join('')}
@@ -228,39 +342,97 @@ function renderAdminDashboard() {
           </div>
         </div>
 
+        <!-- KOLOM KANAN: BIODATA LENGKAP SISWA + RIWAYAT PEMBAYARAN CICILAN -->
         <div class="lg:col-span-8">
           ${selectedStudent ? `
             <div class="space-y-5">
-              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+              <!-- KARTU BIODATA & STATUS TAHAPAN SISWA -->
+              <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
                 <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-slate-100">
-                  <div>
-                    <div class="flex flex-wrap items-center gap-2 mb-1">
-                      <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
-                        ${selectedStudent.id}
-                      </span>
-                      <button type="button" onclick="openEditStudentModal('${selectedStudent.id}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 text-xs font-semibold transition-colors cursor-pointer">
-                        <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
-                        Edit Profil &amp; Bidang
-                      </button>
-                      <button type="button" onclick="handleResetStudentPin('${selectedStudent.id}', '${String(selectedStudent.nama || '').replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold transition-colors cursor-pointer">
-                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                        Reset PIN Siswa
-                      </button>
+                  <div class="flex items-start gap-3.5">
+                    ${selectedStudent.fotoUrl ? `
+                      <img src="${escapeHtml(selectedStudent.fotoUrl)}" alt="${escapeHtml(selectedStudent.nama)}" onclick="openPhotoPreviewModal('${escapeHtml(selectedStudent.fotoUrl)}', '${escapeHtml(selectedStudent.nama)}')" class="w-16 h-16 rounded-2xl object-cover border border-slate-200 shrink-0 cursor-pointer" />
+                    ` : `
+                      <div class="w-16 h-16 rounded-2xl bg-slate-900 text-amber-400 font-extrabold text-xl flex items-center justify-center shrink-0">
+                        ${escapeHtml((selectedStudent.nama || 'S').charAt(0))}
+                      </div>
+                    `}
+
+                    <div>
+                      <div class="flex flex-wrap items-center gap-2 mb-1">
+                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                          ${selectedStudent.id}
+                        </span>
+                        <select
+                          onchange="quickUpdateStudentStage('${selectedStudent.id}', this.value)"
+                          class="px-2.5 py-1 rounded-lg text-xs font-bold border cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 ${getStageBadgeClass(selectedStudent.statusSiswa || 'Kerja di Jepang')}"
+                          title="Ubah Tahapan Siswa"
+                        >
+                          ${STUDENT_STAGE_OPTIONS.map(opt => `
+                            <option value="${opt}" ${(selectedStudent.statusSiswa || 'Kerja di Jepang') === opt ? 'selected' : ''}>${opt}</option>
+                          `).join('')}
+                        </select>
+                      </div>
+                      <h2 class="text-lg font-extrabold text-slate-900">${selectedStudent.nama}</h2>
+                      <p class="text-xs text-slate-500">
+                        ${selectedStudent.batch} &bull; Penempatan: <strong class="text-slate-700">${selectedStudent.penempatan || '-'}</strong>
+                        ${selectedStudent.bidang ? ` &bull; Bidang: <strong class="text-slate-700">${selectedStudent.bidang}</strong>` : ''}
+                      </p>
                     </div>
-                    <h2 class="text-lg font-bold text-slate-900">${selectedStudent.nama}</h2>
-                    <p class="text-xs text-slate-500">
-                      ${selectedStudent.batch} &bull; ${selectedStudent.penempatan}
-                      ${selectedStudent.bidang ? ` &bull; <span class="font-semibold text-slate-700">${selectedStudent.bidang}</span>` : ''}
-                      &bull; ${selectedStudent.program}
-                    </p>
                   </div>
-                  <div class="text-left sm:text-right shrink-0">
-                    <p class="text-xs text-slate-500">Sisa Cicilan</p>
-                    <p class="text-lg font-bold text-amber-600">${formatRupiah(summary.sisaCicilan)}</p>
+
+                  <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                    ${waUrl ? `
+                      <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-semibold">
+                        <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                        WA Siswa
+                      </a>
+                    ` : ''}
+                    <button type="button" onclick="openEditStudentModal('${selectedStudent.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">
+                      <i data-lucide="user-cog" class="w-3.5 h-3.5 text-amber-400"></i>
+                      Edit Biodata &amp; Profil
+                    </button>
+                    <button type="button" onclick="handleResetStudentPin('${selectedStudent.id}', '${String(selectedStudent.nama || '').replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold cursor-pointer">
+                      <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                      Reset PIN
+                    </button>
                   </div>
                 </div>
 
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4 text-xs">
+                <!-- GRID BIODATA LENGKAP SISWA -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs bg-slate-50/80 p-3.5 rounded-xl border border-slate-200/80">
+                  <div>
+                    <span class="text-slate-400 block text-[11px]">No. HP / WhatsApp</span>
+                    <span class="font-bold text-slate-800">${escapeHtml(selectedStudent.noHpWa || '-')}</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400 block text-[11px]">Tempat, Tanggal Lahir</span>
+                    <span class="font-bold text-slate-800">${escapeHtml(selectedStudent.tempatTglLahir || '-')}</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400 block text-[11px]">Jenis Kelamin &amp; Pendidikan</span>
+                    <span class="font-bold text-slate-800">${escapeHtml([selectedStudent.jenisKelamin, selectedStudent.pendidikanTerakhir].filter(Boolean).join(' • ') || '-')}</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400 block text-[11px]">Sertifikat Bahasa / SSW</span>
+                    <span class="font-bold text-slate-800">${escapeHtml(selectedStudent.sertifikatBahasa || '-')}</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400 block text-[11px]">Orang Tua / Wali &amp; Kontak</span>
+                    <span class="font-bold text-slate-800">${escapeHtml([selectedStudent.namaOrtu, selectedStudent.noHpOrtu].filter(Boolean).join(' - ') || '-')}</span>
+                  </div>
+                  <div>
+                    <span class="text-slate-400 block text-[11px]">Program Pembiayaan</span>
+                    <span class="font-bold text-slate-800">${escapeHtml(selectedStudent.program || '-')}</span>
+                  </div>
+                  <div class="sm:col-span-3 pt-1.5 border-t border-slate-200/70">
+                    <span class="text-slate-400 block text-[11px]">Alamat Domisili &amp; Catatan</span>
+                    <span class="font-semibold text-slate-800">${escapeHtml(selectedStudent.alamat || '-')} ${selectedStudent.catatanSiswa ? `(${escapeHtml(selectedStudent.catatanSiswa)})` : ''}</span>
+                  </div>
+                </div>
+
+                <!-- RINGKASAN TAGIHAN & SISA CICILAN -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                   <div class="bg-slate-50 p-3 rounded-xl border border-slate-100">
                     <span class="text-slate-500 block">Hutang LPK</span>
                     <span class="font-bold text-slate-800 text-sm">${formatRupiah(selectedStudent.hutangLPK)}</span>
@@ -274,17 +446,18 @@ function renderAdminDashboard() {
                     <span class="font-bold text-emerald-700 text-sm">${formatRupiah(summary.totalTerbayar)}</span>
                   </div>
                   <div class="bg-amber-50/70 p-3 rounded-xl border border-amber-100">
-                    <span class="text-amber-700 block">Progres</span>
-                    <span class="font-bold text-amber-700 text-sm">${summary.persentase}%</span>
+                    <span class="text-amber-700 block">Sisa Cicilan (${summary.persentase}%)</span>
+                    <span class="font-bold text-amber-700 text-sm">${formatRupiah(summary.sisaCicilan)}</span>
                   </div>
                 </div>
               </div>
 
+              <!-- TABEL RIWAYAT & UPDATE PEMBAYARAN CICILAN -->
               <form onsubmit="handleSavePayments(event, '${selectedStudent.id}')" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                 <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
                   <h3 class="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <i data-lucide="edit-3" class="w-4 h-4 text-amber-600"></i>
-                    Update Pembayaran Cicilan (1 - ${selectedStudent.cicilan.length})
+                    <i data-lucide="receipt" class="w-4 h-4 text-amber-600"></i>
+                    Riwayat &amp; Update Pembayaran Cicilan di Jepang (1 - ${selectedStudent.cicilan.length})
                   </h3>
                   <span class="text-xs text-slate-500">Batas Mulai: ${selectedStudent.batasMulai}</span>
                 </div>
@@ -390,7 +563,7 @@ function renderAdminDashboard() {
             </div>
           ` : `
             <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm">
-              Belum ada data siswa. Klik <strong>Tambah Siswa</strong> untuk membuat akun siswa baru.
+              Belum ada data siswa pada filter ini. Klik <strong>Tambah Siswa</strong> untuk membuat akun siswa baru.
             </div>
           `}
         </div>
@@ -452,7 +625,6 @@ async function handleSavePayments(e, studentId) {
         savedCicilanId = insertedRow?.id;
       }
 
-      // Sinkronkan otomatis ke modul Keuangan & Google Sheets
       if (savedCicilanId) {
         if (terbayarVal > 0 && typeof syncStudentPaymentToFinance === 'function') {
           await syncStudentPaymentToFinance({
@@ -487,41 +659,84 @@ function openAddStudentModal() {
   modal.classList.add('flex');
 
   modal.innerHTML = `
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden my-auto">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl overflow-hidden my-auto">
       <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-        <h3 class="text-base font-bold">Tambah Akun Siswa Baru</h3>
-        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <h3 class="text-base font-bold">Tambah Siswa Baru (Biodata &amp; Cicilan)</h3>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <form onsubmit="handleAddStudent(event)" class="p-6 space-y-3 text-xs">
-        <div>
-          <label class="block font-semibold text-slate-600 mb-1">ID Siswa Unik *</label>
-          <input type="text" id="add-id" required placeholder="cth: E5-111300" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
-          <input type="text" id="add-nama" required placeholder="NAMA LENGKAP SISWA" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
+      <form onsubmit="handleAddStudent(event)" class="p-6 space-y-3 max-h-[82vh] overflow-y-auto text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Batch *</label>
+            <label class="block font-semibold text-slate-600 mb-1">ID Siswa Unik *</label>
+            <input type="text" id="add-id" required placeholder="cth: E5-111300" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Status Tahapan *</label>
+            <select id="add-status-siswa" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold">
+              ${STUDENT_STAGE_OPTIONS.map(opt => `
+                <option value="${opt}" ${opt === 'Masih Belajar' ? 'selected' : ''}>${opt}</option>
+              `).join('')}
+            </select>
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
+            <input type="text" id="add-nama" required placeholder="NAMA LENGKAP SISWA" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">No. HP / WhatsApp Siswa</label>
+            <input type="text" id="add-hp" placeholder="08xxxxxxxxxx" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Tempat, Tanggal Lahir</label>
+            <input type="text" id="add-ttl" placeholder="Denpasar, 15 Agustus 2002" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Jenis Kelamin</label>
+            <select id="add-gender" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
+              <option value="Laki-laki">Laki-laki</option>
+              <option value="Perempuan">Perempuan</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Pendidikan Terakhir</label>
+            <input type="text" id="add-pendidikan" placeholder="SMA / SMK / D3 / S1" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Nama Orang Tua / Wali</label>
+            <input type="text" id="add-ortu" placeholder="Nama Ayah / Ibu" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">No. HP Orang Tua / Wali</label>
+            <input type="text" id="add-hp-ortu" placeholder="08xxxxxxxxxx" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block font-semibold text-slate-600 mb-1">Alamat Domisili</label>
+            <input type="text" id="add-alamat" placeholder="Alamat lengkap siswa" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Batch / Kelas *</label>
             <input type="text" id="add-batch" required placeholder="cth: BATCH 12" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
           </div>
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Penempatan *</label>
-            <input type="text" id="add-penempatan" required placeholder="cth: OSAKA" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
+            <label class="block font-semibold text-slate-600 mb-1">Penempatan Jepang *</label>
+            <input type="text" id="add-penempatan" required value="BELUM PENEMPATAN" placeholder="cth: OSAKA / BELUM PENEMPATAN" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
           </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block font-semibold text-slate-600 mb-1">Bidang</label>
-            <input type="text" id="add-bidang" placeholder="cth: Perawat Lansia" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+            <label class="block font-semibold text-slate-600 mb-1">Bidang SSW</label>
+            <input type="text" id="add-bidang" placeholder="cth: Caregiver / Pertanian" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Sertifikat Bahasa / SSW</label>
+            <input type="text" id="add-sertifikat" placeholder="cth: JFT-A2 + SSW Kaigo" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
           </div>
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Program *</label>
             <input type="text" id="add-program" required value="Dana Talangan TG" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
           </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Batas Mulai Pembayaran *</label>
+            <input type="text" id="add-batas" required value="Setelah Gaji Pertama di Jepang" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Hutang LPK (Rp) *</label>
             <input type="number" id="add-hutang" required min="0" value="15000000" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
@@ -531,13 +746,9 @@ function openAddStudentModal() {
             <input type="number" id="add-kelas" min="0" value="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
           </div>
         </div>
-        <div>
-          <label class="block font-semibold text-slate-600 mb-1">Batas Mulai Pembayaran *</label>
-          <input type="text" id="add-batas" required value="Sebelum 25 November 2025" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-        </div>
         <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold">Batal</button>
-          <button type="submit" id="btn-add-student" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold">Simpan Siswa</button>
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold cursor-pointer">Batal</button>
+          <button type="submit" id="btn-add-student" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer">Simpan Siswa</button>
         </div>
       </form>
     </div>
@@ -553,6 +764,7 @@ async function handleAddStudent(e) {
   try {
     const idVal = document.getElementById('add-id').value.trim().toUpperCase();
     const namaVal = document.getElementById('add-nama').value.trim().toUpperCase();
+    const statusVal = document.getElementById('add-status-siswa').value;
     const batchVal = document.getElementById('add-batch').value.trim().toUpperCase();
     const penempatanVal = document.getElementById('add-penempatan').value.trim().toUpperCase();
     const bidangVal = document.getElementById('add-bidang').value.trim();
@@ -564,6 +776,15 @@ async function handleAddStudent(e) {
     const { error: errSiswa } = await sbClient.from('siswa').insert({
       id: idVal,
       nama: namaVal,
+      status_siswa: statusVal,
+      no_hp_wa: document.getElementById('add-hp').value.trim(),
+      tempat_tgl_lahir: document.getElementById('add-ttl').value.trim(),
+      jenis_kelamin: document.getElementById('add-gender').value,
+      pendidikan_terakhir: document.getElementById('add-pendidikan').value.trim(),
+      nama_ortu: document.getElementById('add-ortu').value.trim(),
+      no_hp_ortu: document.getElementById('add-hp-ortu').value.trim(),
+      alamat: document.getElementById('add-alamat').value.trim(),
+      sertifikat_bahasa: document.getElementById('add-sertifikat').value.trim(),
       batch: batchVal,
       penempatan: penempatanVal,
       bidang: bidangVal,
@@ -588,10 +809,11 @@ async function handleAddStudent(e) {
     if (errCicilan) throw new Error(errCicilan.message);
 
     await fetchAllStudents();
+    state.adminStageFilter = 'Semua';
     state.adminSelectedStudentId = idVal;
     closeModal();
     triggerAdminRender();
-    showToast(`Akun siswa ${namaVal} (${idVal}) berhasil dibuat!`, 'success');
+    showToast(`Data siswa ${namaVal} (${idVal}) berhasil dibuat!`, 'success');
   } catch (err) {
     showToast('Gagal menambah siswa: ' + err.message, 'error');
   } finally {
@@ -612,52 +834,99 @@ function openEditStudentModal(studentId) {
       <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <i data-lucide="user-cog" class="w-5 h-5 text-amber-400"></i>
-          <h3 class="text-base font-bold">Edit Profil &amp; Bidang Siswa (${student.id})</h3>
+          <h3 class="text-base font-bold">Edit Biodata &amp; Profil Siswa (${student.id})</h3>
         </div>
-        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white transition-colors">
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white transition-colors cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
-      <form onsubmit="handleUpdateStudent(event, '${student.id}')" class="p-6 space-y-4 max-h-[80vh] overflow-y-auto text-sm">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <form onsubmit="handleUpdateStudent(event, '${student.id}')" class="p-6 space-y-4 max-h-[82vh] overflow-y-auto text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
-            <input type="text" id="edit-nama" required value="${student.nama}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            <label class="block font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
+            <input type="text" id="edit-nama" required value="${escapeHtml(student.nama)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Bidang (Otomatis di Kwitansi)</label>
-            <input type="text" id="edit-bidang" value="${student.bidang || ''}" placeholder="cth: Perawat Lansia" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            <label class="block font-semibold text-slate-600 mb-1">Status Tahapan Siswa *</label>
+            <select id="edit-status-siswa" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold">
+              ${STUDENT_STAGE_OPTIONS.map(opt => `
+                <option value="${opt}" ${(student.statusSiswa || 'Kerja di Jepang') === opt ? 'selected' : ''}>${opt}</option>
+              `).join('')}
+            </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Batch / Keberangkatan *</label>
-            <input type="text" id="edit-batch" required value="${student.batch}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            <label class="block font-semibold text-slate-600 mb-1">No. HP / WhatsApp Siswa</label>
+            <input type="text" id="edit-hp" value="${escapeHtml(student.noHpWa || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Penempatan *</label>
-            <input type="text" id="edit-penempatan" required value="${student.penempatan}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs uppercase focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            <label class="block font-semibold text-slate-600 mb-1">Tempat, Tanggal Lahir</label>
+            <input type="text" id="edit-ttl" value="${escapeHtml(student.tempatTglLahir || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Program *</label>
-            <input type="text" id="edit-program" required value="${student.program}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            <label class="block font-semibold text-slate-600 mb-1">Jenis Kelamin</label>
+            <select id="edit-gender" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
+              <option value="Laki-laki" ${student.jenisKelamin === 'Laki-laki' ? 'selected' : ''}>Laki-laki</option>
+              <option value="Perempuan" ${student.jenisKelamin === 'Perempuan' ? 'selected' : ''}>Perempuan</option>
+            </select>
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Batas Mulai Pembayaran *</label>
-            <input type="text" id="edit-batas" required value="${student.batasMulai}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            <label class="block font-semibold text-slate-600 mb-1">Pendidikan Terakhir</label>
+            <input type="text" id="edit-pendidikan" value="${escapeHtml(student.pendidikanTerakhir || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Hutang LPK (Rp) *</label>
-            <input type="number" id="edit-hutang" required min="0" value="${Number(student.hutangLPK || 0)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            <label class="block font-semibold text-slate-600 mb-1">Nama Orang Tua / Wali</label>
+            <input type="text" id="edit-ortu" value="${escapeHtml(student.namaOrtu || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas Tambahan (Rp)</label>
-            <input type="number" id="edit-kelas" min="0" value="${Number(student.kelasTambahan || 0)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
+            <label class="block font-semibold text-slate-600 mb-1">No. HP Orang Tua / Wali</label>
+            <input type="text" id="edit-hp-ortu" value="${escapeHtml(student.noHpOrtu || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block font-semibold text-slate-600 mb-1">Alamat Domisili</label>
+            <input type="text" id="edit-alamat" value="${escapeHtml(student.alamat || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Batch / Keberangkatan *</label>
+            <input type="text" id="edit-batch" required value="${escapeHtml(student.batch)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Penempatan Jepang *</label>
+            <input type="text" id="edit-penempatan" required value="${escapeHtml(student.penempatan)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Bidang (Otomatis di Kwitansi)</label>
+            <input type="text" id="edit-bidang" value="${escapeHtml(student.bidang || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Sertifikat Bahasa / SSW</label>
+            <input type="text" id="edit-sertifikat" value="${escapeHtml(student.sertifikatBahasa || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Program *</label>
+            <input type="text" id="edit-program" required value="${escapeHtml(student.program)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Batas Mulai Pembayaran *</label>
+            <input type="text" id="edit-batas" required value="${escapeHtml(student.batasMulai)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Hutang LPK (Rp) *</label>
+            <input type="number" id="edit-hutang" required min="0" value="${Number(student.hutangLPK || 0)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Kelas Tambahan (Rp)</label>
+            <input type="number" id="edit-kelas" min="0" value="${Number(student.kelasTambahan || 0)}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
+          <div class="sm:col-span-2">
+            <label class="block font-semibold text-slate-600 mb-1">Catatan Tambahan Siswa</label>
+            <input type="text" id="edit-catatan" value="${escapeHtml(student.catatanSiswa || '')}" placeholder="Catatan kelas, interview, atau perusahaan penerima" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
           </div>
         </div>
 
         <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 text-xs font-semibold">Batal</button>
-          <button type="submit" id="btn-update-student" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">Simpan Profil</button>
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold cursor-pointer">Batal</button>
+          <button type="submit" id="btn-update-student" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer">Simpan Biodata &amp; Profil</button>
         </div>
       </form>
     </div>
@@ -675,13 +944,23 @@ async function handleUpdateStudent(e, studentId) {
       .from('siswa')
       .update({
         nama: document.getElementById('edit-nama').value.trim().toUpperCase(),
+        status_siswa: document.getElementById('edit-status-siswa').value,
+        no_hp_wa: document.getElementById('edit-hp').value.trim(),
+        tempat_tgl_lahir: document.getElementById('edit-ttl').value.trim(),
+        jenis_kelamin: document.getElementById('edit-gender').value,
+        pendidikan_terakhir: document.getElementById('edit-pendidikan').value.trim(),
+        nama_ortu: document.getElementById('edit-ortu').value.trim(),
+        no_hp_ortu: document.getElementById('edit-hp-ortu').value.trim(),
+        alamat: document.getElementById('edit-alamat').value.trim(),
+        sertifikat_bahasa: document.getElementById('edit-sertifikat').value.trim(),
         bidang: document.getElementById('edit-bidang').value.trim(),
         batch: document.getElementById('edit-batch').value.trim().toUpperCase(),
         penempatan: document.getElementById('edit-penempatan').value.trim().toUpperCase(),
         program: document.getElementById('edit-program').value.trim(),
         batas_mulai: document.getElementById('edit-batas').value.trim(),
         hutang_lpk: Math.max(0, Number(document.getElementById('edit-hutang').value) || 0),
-        kelas_tambahan: Math.max(0, Number(document.getElementById('edit-kelas').value) || 0)
+        kelas_tambahan: Math.max(0, Number(document.getElementById('edit-kelas').value) || 0),
+        catatan_siswa: document.getElementById('edit-catatan').value.trim()
       })
       .eq('id', studentId);
 
@@ -691,7 +970,7 @@ async function handleUpdateStudent(e, studentId) {
     state.adminSelectedStudentId = studentId;
     closeModal();
     triggerAdminRender();
-    showToast('Profil siswa berhasil diperbarui!', 'success');
+    showToast('Biodata & profil siswa berhasil diperbarui!', 'success');
   } catch (err) {
     showToast('Gagal memperbarui profil: ' + err.message, 'error');
   } finally {
@@ -906,26 +1185,4 @@ function refreshAdminReceiptPreview(studentId, idx) {
     metode: metodeDipilih,
     keterangan: document.getElementById('rcp-ket')?.value || ''
   });
-
-  window.closeModal = function (e) {
-  if (e && e.preventDefault) e.preventDefault();
-  if (e && e.stopPropagation) e.stopPropagation();
-  const modal = document.getElementById('modal-container');
-  if (modal) {
-    modal.classList.add('hidden');
-    modal.classList.remove('flex');
-    modal.innerHTML = '';
-  }
-  if (window.lucide && typeof window.lucide.createIcons === 'function') {
-    window.lucide.createIcons();
-  }
-};
-
-document.addEventListener('click', function (e) {
-  const modal = document.getElementById('modal-container');
-  if (!modal || modal.classList.contains('hidden')) return;
-  if (e.target.closest('[data-close-modal="true"], button[onclick*="closeModal"]')) {
-    window.closeModal(e);
-  }
-});
 }
