@@ -116,10 +116,20 @@ function mapStudentFromDB(row) {
     batasMulai: row.batas_mulai,
     hutangLPK: Number(row.hutang_lpk) || 0,
     kelasTambahan: Number(row.kelas_tambahan) || 0,
+    statusSiswa: row.status_siswa || 'Kerja di Jepang',
+    noHpWa: row.no_hp_wa || '',
+    tempatTglLahir: row.tempat_tgl_lahir || '',
+    jenisKelamin: row.jenis_kelamin || '',
+    alamat: row.alamat || '',
+    pendidikanTerakhir: row.pendidikan_terakhir || '',
+    namaOrtu: row.nama_ortu || '',
+    noHpOrtu: row.no_hp_ortu || '',
+    sertifikatBahasa: row.sertifikat_bahasa || '',
+    fotoUrl: row.foto_url || '',
+    catatanSiswa: row.catatan_siswa || '',
     cicilan
   };
 }
-
 function terbilang(angka) {
   const n = Math.floor(Math.abs(Number(angka) || 0));
   if (n === 0) return 'Nol Rupiah';
