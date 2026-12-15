@@ -7,11 +7,48 @@ const STUDENT_STAGE_OPTIONS = [
   'Nunggu Interview',
   'Proses COE / Visa',
   'Kerja di Jepang',
-  'Selesai / Lunas',
   'Resign',
   'Back to Bali'
 ];
 
+const CICILAN_STATUS_OPTIONS = [
+  'Belum Lunas',
+  'Lunas'
+];
+
+function getCicilanStatusBadgeClass(statusCicilan) {
+  return statusCicilan === 'Lunas'
+    ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+    : 'bg-amber-50 text-amber-800 border-amber-200';
+}
+
+function setAdminCicilanFilter(filterVal) {
+  state.adminCicilanFilter = filterVal || 'Semua';
+  triggerAdminRender();
+}
+
+async function quickUpdateCicilanStatus(studentId, newStatus) {
+  const student = state.students.find(s => s.id === studentId);
+  if (!student || student.statusCicilan === newStatus) return;
+
+  const prevStatus = student.statusCicilan;
+  student.statusCicilan = newStatus;
+
+  const { error } = await sbClient
+    .from('siswa')
+    .update({ status_cicilan: newStatus })
+    .eq('id', studentId);
+
+  if (error) {
+    student.statusCicilan = prevStatus;
+    showToast('Gagal mengubah status cicilan: ' + error.message, 'error');
+    triggerAdminRender();
+    return;
+  }
+
+  showToast(`Status cicilan ${student.nama} diubah ke "${newStatus}".`, 'success');
+  triggerAdminRender();
+}
 function triggerAdminRender() {
   if (typeof adminPortalState !== 'undefined' && adminPortalState.loggedIn && adminPortalState.view === 'billing' && typeof renderAdminPortal === 'function') {
     renderAdminPortal();
@@ -188,6 +225,7 @@ function renderAdminDashboard() {
   const allSummary = calculateAllStudentsSummary(state.students);
   const q = (state.adminSearchQuery || '').toLowerCase();
   const stageFilter = state.adminStageFilter || 'Semua';
+  const cicilanFilter = state.adminCicilanFilter || 'Semua';
 
   const countByStage = {
     Semua: state.students.length,
@@ -195,20 +233,24 @@ function renderAdminDashboard() {
     'Nunggu Interview': state.students.filter(s => (s.statusSiswa || 'Kerja di Jepang') === 'Nunggu Interview').length,
     'Proses COE / Visa': state.students.filter(s => (s.statusSiswa || 'Kerja di Jepang') === 'Proses COE / Visa').length,
     'Kerja di Jepang': state.students.filter(s => (s.statusSiswa || 'Kerja di Jepang') === 'Kerja di Jepang').length,
-    'Selesai / Lunas': state.students.filter(s => (s.statusSiswa || 'Kerja di Jepang') === 'Selesai / Lunas').length,
     Resign: state.students.filter(s => (s.statusSiswa || 'Kerja di Jepang') === 'Resign').length,
     'Back to Bali': state.students.filter(s => (s.statusSiswa || 'Kerja di Jepang') === 'Back to Bali').length
   };
 
+  const lunasCount = state.students.filter(s => (s.statusCicilan || 'Belum Lunas') === 'Lunas').length;
+  const belumLunasCount = state.students.filter(s => (s.statusCicilan || 'Belum Lunas') !== 'Lunas').length;
+
   const filteredStudents = state.students.filter(s => {
     const stage = s.statusSiswa || 'Kerja di Jepang';
+    const cicilanSt = s.statusCicilan || 'Belum Lunas';
     const matchStage = stageFilter === 'Semua' || stage === stageFilter;
+    const matchCicilan = cicilanFilter === 'Semua' || cicilanSt === cicilanFilter;
     const matchQuery = !q ||
       String(s.nama || '').toLowerCase().includes(q) ||
       String(s.id || '').toLowerCase().includes(q) ||
       String(s.penempatan || '').toLowerCase().includes(q) ||
       String(s.bidang || '').toLowerCase().includes(q);
-    return matchStage && matchQuery;
+    return matchStage && matchCicilan && matchQuery;
   });
 
   const selectedStudent =
@@ -224,7 +266,6 @@ function renderAdminDashboard() {
     { key: 'Masih Belajar', label: `Belajar (${countByStage['Masih Belajar']})` },
     { key: 'Nunggu Interview', label: `Interview (${countByStage['Nunggu Interview']})` },
     { key: 'Kerja di Jepang', label: `Di Jepang (${countByStage['Kerja di Jepang']})` },
-    { key: 'Selesai / Lunas', label: `Lunas (${countByStage['Selesai / Lunas']})` },
     { key: 'Resign', label: `Resign (${countByStage.Resign})` },
     { key: 'Back to Bali', label: `Back to Bali (${countByStage['Back to Bali']})` }
   ];
@@ -323,6 +364,24 @@ function renderAdminDashboard() {
                   >${tab.label}</button>
                 `;
               }).join('')}
+              <div class="flex items-center gap-1.5 pt-1">
+  <span class="text-[11px] font-bold text-slate-500">Cicilan:</span>
+  ${[
+    { key: 'Semua', label: `Semua (${state.students.length})` },
+    { key: 'Belum Lunas', label: `Belum Lunas (${belumLunasCount})` },
+    { key: 'Lunas', label: `Lunas (${lunasCount})` }
+  ].map(cTab => `
+    <button
+      type="button"
+      onclick="setAdminCicilanFilter('${cTab.key}')"
+      class="px-2 py-0.5 rounded-md text-[10px] font-bold border cursor-pointer ${
+        cicilanFilter === cTab.key
+          ? 'bg-emerald-700 text-white border-emerald-700'
+          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
+      }"
+    >${cTab.label}</button>
+  `).join('')}
+</div>
             </div>
 
             <div class="relative">
@@ -352,7 +411,15 @@ function renderAdminDashboard() {
                       <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md block ${isSelected ? 'bg-slate-800 text-emerald-400' : 'bg-emerald-50 text-emerald-700'}">
                         ${sSum.persentase}%
                       </span>
-                    </div>
+                    <div class="text-right shrink-0 space-y-1">
+  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border block ${
+    (s.statusCicilan || 'Belum Lunas') === 'Lunas'
+      ? 'bg-emerald-600 text-white border-emerald-600'
+      : (isSelected ? 'bg-slate-800 text-amber-400 border-slate-700' : 'bg-amber-50 text-amber-800 border-amber-200')
+  }">
+    ${(s.statusCicilan || 'Belum Lunas') === 'Lunas' ? 'LUNAS' : `${sSum.persentase}%`}
+  </span>
+</div>
                   </button>
                 `;
               }).join('')}
@@ -390,6 +457,15 @@ function renderAdminDashboard() {
                             <option value="${opt}" ${(selectedStudent.statusSiswa || 'Kerja di Jepang') === opt ? 'selected' : ''}>${opt}</option>
                           `).join('')}
                         </select>
+                        <select
+  onchange="quickUpdateCicilanStatus('${selectedStudent.id}', this.value)"
+  class="px-2.5 py-1 rounded-lg text-xs font-bold border cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500 ${getCicilanStatusBadgeClass(selectedStudent.statusCicilan || 'Belum Lunas')}"
+  title="Ubah Status Pelunasan Cicilan"
+>
+  ${CICILAN_STATUS_OPTIONS.map(opt => `
+    <option value="${opt}" ${(selectedStudent.statusCicilan || 'Belum Lunas') === opt ? 'selected' : ''}>Cicilan: ${opt}</option>
+  `).join('')}
+</select>
                       </div>
                       <h2 class="text-lg font-extrabold text-slate-900">${selectedStudent.nama}</h2>
                       <p class="text-xs text-slate-500">
@@ -657,6 +733,11 @@ async function handleSavePayments(e, studentId) {
           await removeStudentPaymentFromFinance(savedCicilanId);
         }
       }
+    }
+    const totalHutangSiswa = (Number(student.hutangLPK) || 0) + (Number(student.kelasTambahan) || 0);
+    const totalTerbayarBaru = student.cicilan.reduce((sum, c) => sum + (Number(c.terbayar) || 0), 0);
+    if (totalHutangSiswa === 0 || totalTerbayarBaru >= totalHutangSiswa) {
+      await sbClient.from('siswa').update({ status_cicilan: 'Lunas' }).eq('id', student.id);
     }
 
     state.editingPaymentRows = {};
