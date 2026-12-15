@@ -106,6 +106,10 @@ function mapStudentFromDB(row) {
     };
   });
 
+  const totalHutang = (Number(row.hutang_lpk) || 0) + (Number(row.kelas_tambahan) || 0);
+  const totalTerbayar = cicilan.reduce((sum, c) => sum + (Number(c.terbayar) || 0), 0);
+  const autoLunas = totalHutang === 0 || (totalHutang > 0 && totalTerbayar >= totalHutang);
+
   return {
     id: row.id,
     nama: row.nama,
@@ -116,7 +120,8 @@ function mapStudentFromDB(row) {
     batasMulai: row.batas_mulai,
     hutangLPK: Number(row.hutang_lpk) || 0,
     kelasTambahan: Number(row.kelas_tambahan) || 0,
-    statusSiswa: row.status_siswa || 'Kerja di Jepang',
+    statusSiswa: row.status_siswa === 'Selesai / Lunas' ? 'Kerja di Jepang' : (row.status_siswa || 'Kerja di Jepang'),
+    statusCicilan: row.status_cicilan || (autoLunas ? 'Lunas' : 'Belum Lunas'),
     noHpWa: row.no_hp_wa || '',
     tempatTglLahir: row.tempat_tgl_lahir || '',
     jenisKelamin: row.jenis_kelamin || '',
@@ -130,6 +135,7 @@ function mapStudentFromDB(row) {
     cicilan
   };
 }
+
 function terbilang(angka) {
   const n = Math.floor(Math.abs(Number(angka) || 0));
   if (n === 0) return 'Nol Rupiah';
