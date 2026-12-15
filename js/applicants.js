@@ -1653,43 +1653,70 @@ function openPromoteApplicantModal(applicantId) {
   modal.innerHTML = `
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden my-auto">
       <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
-        <h3 class="text-base font-bold">Jadikan Akun Siswa (${escapeHtml(a.nama_lengkap)})</h3>
-        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <div>
+          <span class="text-[10px] font-bold uppercase tracking-wider text-amber-400">Promosi ke Master Database Siswa</span>
+          <h3 class="text-base font-bold">Jadikan Akun Siswa (${escapeHtml(a.nama_lengkap)})</h3>
+        </div>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
       <form onsubmit="handlePromoteApplicant(event, '${a.id}')" class="p-6 space-y-3 text-xs">
-        <div>
-          <label class="block font-semibold text-slate-600 mb-1">ID Siswa Unik *</label>
-          <input type="text" id="prm-id" required placeholder="cth: E5-111300" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
+        <div class="p-3 rounded-xl bg-sky-50 border border-sky-200 text-sky-900 flex items-center gap-2.5">
+          <i data-lucide="info" class="w-4 h-4 text-sky-600 shrink-0"></i>
+          <span>Biodata lengkap, foto wajah, kontak WA, dan data orang tua otomatis disalin ke Master Data Siswa.</span>
         </div>
-        <div>
-          <label class="block font-semibold text-slate-600 mb-1">Batch *</label>
-          <input type="text" id="prm-batch" required value="${escapeHtml(a.bulan_bergabung || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-600 mb-1">Penempatan *</label>
-          <input type="text" id="prm-penempatan" required placeholder="cth: OSAKA / YOKOHAMA" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
-        </div>
-        <div>
-          <label class="block font-semibold text-slate-600 mb-1">Bidang (Otomatis di Kwitansi)</label>
-          <input type="text" id="prm-bidang" value="${escapeHtml(a.bidang_tg || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-        </div>
+
         <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">ID Siswa Unik *</label>
+            <input type="text" id="prm-id" required placeholder="cth: E5-111300" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Status Tahapan Awal *</label>
+            <select id="prm-status-siswa" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-800">
+              <option value="Masih Belajar" selected>Masih Belajar</option>
+              <option value="Nunggu Interview">Nunggu Interview</option>
+              <option value="Proses COE / Visa">Proses COE / Visa</option>
+              <option value="Kerja di Jepang">Kerja di Jepang</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Batch / Shift *</label>
+            <input type="text" id="prm-batch" required value="${escapeHtml(a.bulan_bergabung || a.shift_kelas || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Penempatan Jepang</label>
+            <input type="text" id="prm-penempatan" placeholder="Kosongkan jika masih belajar" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl uppercase" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Bidang (Otomatis di Kwitansi)</label>
+            <input type="text" id="prm-bidang" value="${escapeHtml(a.bidang_tg || '')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Program *</label>
             <input type="text" id="prm-program" required value="${escapeHtml(a.program_diminati || 'Dana Talangan TG')}" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
           </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block font-semibold text-slate-600 mb-1">Hutang LPK (Rp) *</label>
             <input type="number" id="prm-hutang" required min="0" value="15000000" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
           </div>
+          <div>
+            <label class="block font-semibold text-slate-600 mb-1">Batas Mulai Pembayaran *</label>
+            <input type="text" id="prm-batas" required value="Setelah Gaji Pertama di Jepang" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
+          </div>
         </div>
-        <div>
-          <label class="block font-semibold text-slate-600 mb-1">Batas Mulai Pembayaran *</label>
-          <input type="text" id="prm-batas" required value="Sebelum 25 November 2025" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl" />
-        </div>
+
         <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold">Batal</button>
-          <button type="submit" id="btn-prm-submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold">Buat Akun Siswa</button>
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold cursor-pointer">Batal</button>
+          <button type="submit" id="btn-prm-submit" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer">Buat Akun Siswa</button>
         </div>
       </form>
     </div>
@@ -1706,16 +1733,43 @@ async function handlePromoteApplicant(e, applicantId) {
 
   try {
     const idVal = document.getElementById('prm-id').value.trim().toUpperCase();
+    const statusSiswaVal = document.getElementById('prm-status-siswa').value || 'Masih Belajar';
     const batchVal = document.getElementById('prm-batch').value.trim().toUpperCase();
-    const penempatanVal = document.getElementById('prm-penempatan').value.trim().toUpperCase();
+    const penempatanRaw = document.getElementById('prm-penempatan').value.trim().toUpperCase();
+    const penempatanVal = penempatanRaw || 'BELUM PENEMPATAN';
     const bidangVal = document.getElementById('prm-bidang').value.trim();
     const programVal = document.getElementById('prm-program').value.trim();
     const hutangVal = Math.max(0, Number(document.getElementById('prm-hutang').value) || 0);
     const batasVal = document.getElementById('prm-batas').value.trim();
 
+    const pendidikanLengkap = [a.pendidikan_terakhir, a.jurusan, a.nama_sekolah]
+      .filter(Boolean)
+      .join(' - ');
+
+    const ortuNama = [a.keluarga1_nama, a.keluarga1_hubungan ? `(${a.keluarga1_hubungan})` : '']
+      .filter(Boolean)
+      .join(' ');
+
+    const catatanAwal = [
+      a.shift_kelas ? `Shift ${a.shift_kelas}` : '',
+      a.hasil_tes_iq ? `Tes IQ: ${a.hasil_tes_iq}` : '',
+      a.status_mcu ? `MCU: ${a.status_mcu}` : ''
+    ].filter(Boolean).join(' | ');
+
     const { error: errSiswa } = await sbClient.from('siswa').insert({
       id: idVal,
       nama: a.nama_lengkap,
+      status_siswa: statusSiswaVal,
+      no_hp_wa: a.no_hp_wa || '',
+      tempat_tgl_lahir: a.tempat_tgl_lahir || '',
+      jenis_kelamin: a.jenis_kelamin === 'Wanita' ? 'Perempuan' : 'Laki-laki',
+      alamat: a.alamat_saat_ini || '',
+      pendidikan_terakhir: pendidikanLengkap,
+      nama_ortu: ortuNama,
+      no_hp_ortu: a.keluarga1_no_hp || '',
+      sertifikat_bahasa: a.pengalaman_jepang === 'Pernah' ? (a.detail_pengalaman_jepang || 'Pernah Belajar') : '',
+      foto_url: a.foto_wajah_url || '',
+      catatan_siswa: catatanAwal,
       batch: batchVal,
       penempatan: penempatanVal,
       bidang: bidangVal,
@@ -1741,9 +1795,12 @@ async function handlePromoteApplicant(e, applicantId) {
 
     await sbClient.from('pendaftar').update({ status_pendaftaran: 'Lolos' }).eq('id', applicantId);
     await Promise.all([fetchAllStudents(), fetchApplicants()]);
+
+    state.adminStageFilter = 'Semua';
+    state.adminSelectedStudentId = idVal;
     closeModal();
     renderAdminPortal();
-    showToast(`${a.nama_lengkap} berhasil dijadikan akun siswa (${idVal})!`, 'success');
+    showToast(`${a.nama_lengkap} (${idVal}) masuk ke Master Data Siswa dengan status "${statusSiswaVal}"!`, 'success');
   } catch (err) {
     showToast('Gagal membuat akun siswa: ' + err.message, 'error');
   } finally {
