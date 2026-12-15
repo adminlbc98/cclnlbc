@@ -295,9 +295,17 @@ function renderAdminDashboard() {
               <h2 class="text-sm font-bold text-slate-900">List Siswa (${filteredStudents.length})</h2>
               <button type="button" onclick="openAddStudentModal()" class="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors cursor-pointer">
                 <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                Tambah Siswa
-              </button>
-            </div>
+                Tambah Siswa 
+             <div class="flex items-center gap-1.5">
+  <button type="button" onclick="openImportStudentsModal()" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors cursor-pointer">
+    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+    Import Excel
+  </button>
+  <button type="button" onclick="openAddStudentModal()" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors cursor-pointer">
+    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+    Tambah
+  </button>
+</div>
 
             <!-- FILTER TAHAP SISWA -->
             <div class="flex flex-wrap gap-1.5">
@@ -1195,4 +1203,206 @@ function refreshAdminReceiptPreview(studentId, idx) {
     metode: metodeDipilih,
     keterangan: document.getElementById('rcp-ket')?.value || ''
   });
+}
+// =========================================================
+// IMPORT MASSAL SISWA DARI EXCEL (.XLSX / .XLS / .CSV)
+// =========================================================
+
+function downloadStudentImportTemplate() {
+  const sampleRows = [
+    {
+      ID_SISWA: 'E5-111301',
+      NAMA_LENGKAP: 'I MADE CONTOH SISWA',
+      STATUS_SISWA: 'Masih Belajar',
+      BATCH: 'BATCH 12',
+      PENEMPATAN: 'OSAKA',
+      BIDANG: 'Perawat Lansia',
+      PROGRAM: 'Dana Talangan TG',
+      NO_HP_WA: '081234567890',
+      TEMPAT_TGL_LAHIR: 'Denpasar, 10 Mei 2002',
+      JENIS_KELAMIN: 'Laki-laki',
+      PENDIDIKAN: 'SMK Keperawatan',
+      NAMA_ORTU: 'I Wayan Contoh',
+      NO_HP_ORTU: '081298765432',
+      ALAMAT: 'Jl. Raya Kerobokan, Badung, Bali',
+      SERTIFIKAT: 'JFT-A2 + SSW Kaigo',
+      HUTANG_LPK: 15000000,
+      KELAS_TAMBAHAN: 0,
+      BATAS_MULAI: 'Setelah Gaji Pertama di Jepang',
+      CATATAN: ''
+    }
+  ];
+
+  const ws = XLSX.utils.json_to_sheet(sampleRows);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Template_Siswa');
+  XLSX.writeFile(wb, 'Template_Import_Siswa_LPK_Bali_Costa.xlsx');
+}
+
+function openImportStudentsModal() {
+  const modal = document.getElementById('modal-container');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+
+  modal.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-xl overflow-hidden my-auto">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="file-spreadsheet" class="w-5 h-5 text-emerald-400"></i>
+          <h3 class="text-base font-bold">Import Data Siswa dari Excel / CSV</h3>
+        </div>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form onsubmit="handleImportStudentsExcel(event)" class="p-6 space-y-4 text-xs">
+        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 space-y-2">
+          <p class="font-bold">Panduan Singkat:</p>
+          <ul class="list-disc pl-4 space-y-1">
+            <li>Unduh template Excel di bawah, lalu copy-paste data dari file Excel lama kamu ke kolom yang sesuai.</li>
+            <li>Kolom wajib: <strong>NAMA_LENGKAP</strong> (jika <code>ID_SISWA</code> kosong, sistem otomatis membuat ID unik).</li>
+            <li>Pilihan <strong>STATUS_SISWA</strong>: <code>Masih Belajar</code>, <code>Nunggu Interview</code>, <code>Proses COE / Visa</code>, <code>Kerja di Jepang</code>, <code>Selesai / Lunas</code>, <code>Resign</code>, <code>Back to Bali</code>.</li>
+          </ul>
+          <button type="button" onclick="downloadStudentImportTemplate()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold mt-1 cursor-pointer">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-amber-400"></i>
+            Download Template Excel (.xlsx)
+          </button>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">Pilih File Excel (.xlsx / .xls / .csv) *</label>
+          <input type="file" id="import-excel-file" accept=".xlsx,.xls,.csv" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-emerald-600 file:text-white file:font-bold cursor-pointer" />
+        </div>
+
+        <div class="flex items-center gap-2">
+          <input type="checkbox" id="import-create-cicilan" checked class="rounded border-slate-300" />
+          <label for="import-create-cicilan" class="text-slate-700 font-semibold">Otomatis buatkan 6 slot tagihan cicilan default untuk siswa baru</label>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold cursor-pointer">Batal</button>
+          <button type="submit" id="btn-import-excel" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Mulai Import Data</button>
+        </div>
+      </form>
+    </div>
+  `;
+  if (window.lucide) window.lucide.createIcons();
+}
+
+async function handleImportStudentsExcel(e) {
+  e.preventDefault();
+  const fileInput = document.getElementById('import-excel-file');
+  const file = fileInput?.files?.[0];
+  if (!file) return;
+
+  const btn = document.getElementById('btn-import-excel');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Memproses...';
+  }
+
+  try {
+    const buffer = await file.arrayBuffer();
+    const workbook = XLSX.read(buffer, { type: 'array' });
+    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+    if (!rawRows.length) {
+      throw new Error('File Excel kosong atau tidak memiliki baris data.');
+    }
+
+    const existingIds = new Set((state.students || []).map(s => String(s.id).toUpperCase()));
+    const validStages = new Set(STUDENT_STAGE_OPTIONS);
+    const createCicilan = document.getElementById('import-create-cicilan')?.checked;
+
+    const studentsToUpsert = [];
+    const newStudentIds = [];
+
+    rawRows.forEach((row, idx) => {
+      // Normalisasi nama header agar fleksibel huruf besar/kecil/spasi
+      const norm = {};
+      Object.keys(row).forEach(k => {
+        norm[k.trim().toUpperCase().replace(/\s+/g, '_')] = row[k];
+      });
+
+      const nama = String(norm.NAMA_LENGKAP || norm.NAMA || '').trim().toUpperCase();
+      if (!nama) return;
+
+      let idVal = String(norm.ID_SISWA || norm.ID || '').trim().toUpperCase();
+      if (!idVal) {
+        idVal = `BC-${String(Date.now()).slice(-4)}${String(idx + 1).padStart(3, '0')}`;
+      }
+
+      const rawStatus = String(norm.STATUS_SISWA || norm.STATUS || 'Kerja di Jepang').trim();
+      const matchedStatus = [...validStages].find(st => st.toLowerCase() === rawStatus.toLowerCase()) || 'Kerja di Jepang';
+
+      const isBrandNew = !existingIds.has(idVal);
+      if (isBrandNew) {
+        newStudentIds.push(idVal);
+        existingIds.add(idVal);
+      }
+
+      studentsToUpsert.push({
+        id: idVal,
+        nama,
+        status_siswa: matchedStatus,
+        batch: String(norm.BATCH || 'BATCH 1').trim().toUpperCase(),
+        penempatan: String(norm.PENEMPATAN || 'BELUM PENEMPATAN').trim().toUpperCase(),
+        bidang: String(norm.BIDANG || '').trim(),
+        program: String(norm.PROGRAM || 'Dana Talangan TG').trim(),
+        no_hp_wa: String(norm.NO_HP_WA || norm.NO_HP || norm.WA || '').trim(),
+        tempat_tgl_lahir: String(norm.TEMPAT_TGL_LAHIR || norm.TTL || '').trim(),
+        jenis_kelamin: String(norm.JENIS_KELAMIN || norm.GENDER || '').trim(),
+        pendidikan_terakhir: String(norm.PENDIDIKAN || norm.PENDIDIKAN_TERAKHIR || '').trim(),
+        nama_ortu: String(norm.NAMA_ORTU || norm.ORANG_TUA || '').trim(),
+        no_hp_ortu: String(norm.NO_HP_ORTU || '').trim(),
+        alamat: String(norm.ALAMAT || '').trim(),
+        sertifikat_bahasa: String(norm.SERTIFIKAT || norm.SERTIFIKAT_BAHASA || '').trim(),
+        hutang_lpk: Math.max(0, Number(String(norm.HUTANG_LPK || 15000000).replace(/\D/g, '')) || 0),
+        kelas_tambahan: Math.max(0, Number(String(norm.KELAS_TAMBAHAN || 0).replace(/\D/g, '')) || 0),
+        batas_mulai: String(norm.BATAS_MULAI || 'Setelah Gaji Pertama di Jepang').trim(),
+        catatan_siswa: String(norm.CATATAN || norm.CATATAN_SISWA || '').trim()
+      });
+    });
+
+    if (!studentsToUpsert.length) {
+      throw new Error('Tidak ditemukan kolom NAMA_LENGKAP atau NAMA yang valid di Excel.');
+    }
+
+    const { error: errUpsert } = await sbClient
+      .from('siswa')
+      .upsert(studentsToUpsert, { onConflict: 'id' });
+    if (errUpsert) throw new Error(errUpsert.message);
+
+    if (createCicilan && newStudentIds.length > 0) {
+      const cicilanRows = [];
+      newStudentIds.forEach(sid => {
+        [2000000, 2000000, 2500000, 2500000, 3000000, 3000000].forEach((nom, i) => {
+          cicilanRows.push({
+            siswa_id: sid,
+            urutan: i + 1,
+            label: `CICILAN ${i + 1}`,
+            tanggal_bayar: null,
+            metode_bayar: 'Cash',
+            nominal_tagihan: nom,
+            terbayar: 0
+          });
+        });
+      });
+
+      const { error: errCicilan } = await sbClient.from('cicilan').insert(cicilanRows);
+      if (errCicilan) throw new Error(errCicilan.message);
+    }
+
+    await fetchAllStudents();
+    closeModal();
+    triggerAdminRender();
+    showToast(`Berhasil mengimport ${studentsToUpsert.length} data siswa dari Excel!`, 'success');
+  } catch (err) {
+    showToast('Gagal import Excel: ' + err.message, 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = 'Mulai Import Data';
+    }
+  }
 }
