@@ -7,7 +7,9 @@ const STUDENT_STAGE_OPTIONS = [
   'Nunggu Interview',
   'Proses COE / Visa',
   'Kerja di Jepang',
-  'Selesai / Lunas'
+  'Selesai / Lunas',
+  'Resign',
+  'Back to Bali'
 ];
 
 function triggerAdminRender() {
@@ -53,6 +55,10 @@ function getStageBadgeClass(stage) {
       return 'bg-emerald-100 text-emerald-800 border-emerald-200';
     case 'Selesai / Lunas':
       return 'bg-slate-200 text-slate-800 border-slate-300';
+    case 'Resign':
+      return 'bg-rose-100 text-rose-800 border-rose-200';
+    case 'Back to Bali':
+      return 'bg-purple-100 text-purple-800 border-purple-200';
     default:
       return 'bg-emerald-100 text-emerald-800 border-emerald-200';
   }
@@ -189,7 +195,9 @@ function renderAdminDashboard() {
     'Nunggu Interview': state.students.filter(s => (s.statusSiswa || 'Kerja di Jepang') === 'Nunggu Interview').length,
     'Proses COE / Visa': state.students.filter(s => (s.statusSiswa || 'Kerja di Jepang') === 'Proses COE / Visa').length,
     'Kerja di Jepang': state.students.filter(s => (s.statusSiswa || 'Kerja di Jepang') === 'Kerja di Jepang').length,
-    'Selesai / Lunas': state.students.filter(s => (s.statusSiswa || 'Kerja di Jepang') === 'Selesai / Lunas').length
+    'Selesai / Lunas': state.students.filter(s => (s.statusSiswa || 'Kerja di Jepang') === 'Selesai / Lunas').length,
+    Resign: state.students.filter(s => (s.statusSiswa || 'Kerja di Jepang') === 'Resign').length,
+    'Back to Bali': state.students.filter(s => (s.statusSiswa || 'Kerja di Jepang') === 'Back to Bali').length
   };
 
   const filteredStudents = state.students.filter(s => {
@@ -216,9 +224,11 @@ function renderAdminDashboard() {
     { key: 'Masih Belajar', label: `Belajar (${countByStage['Masih Belajar']})` },
     { key: 'Nunggu Interview', label: `Interview (${countByStage['Nunggu Interview']})` },
     { key: 'Kerja di Jepang', label: `Di Jepang (${countByStage['Kerja di Jepang']})` },
-    { key: 'Selesai / Lunas', label: `Lunas (${countByStage['Selesai / Lunas']})` }
+    { key: 'Selesai / Lunas', label: `Lunas (${countByStage['Selesai / Lunas']})` },
+    { key: 'Resign', label: `Resign (${countByStage.Resign})` },
+    { key: 'Back to Bali', label: `Back to Bali (${countByStage['Back to Bali']})` }
   ];
-
+  
   return `
     <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
