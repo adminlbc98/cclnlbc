@@ -1,63 +1,93 @@
 // =========================================================
 // MODUL MITRA TSK (JEPANG) & P3MI (INDONESIA) - LPK BALI COSTA
-// (PAGINATION RIBUAN BARIS, IMPORT EXCEL 3MB+, QUICK-STATUS & DETAIL)
+// (SERVER-SIDE PAGINATION & SEARCH UNTUK 12.000+ DATA ANTI-LAG)
 // =========================================================
 
 const partnerState = {
   activeTab: 'tsk', // 'tsk' | 'p3mi'
   tskList: [],
   p3miList: [],
+  totalCount: 0,
+  activeCount: 0,
+  tskTotalBadge: 0,
+  p3miTotalBadge: 0,
   searchQuery: '',
   statusFilter: 'Semua',
   selectedId: null,
   currentPage: 1,
-  pageSize: 100
+  pageSize: 50,
+  isLoading: false
 };
 
-async function fetchAllPaginatedRows(tableName) {
-  const PAGE = 1000;
-  let from = 0;
-  let allRows = [];
-
-  while (true) {
-    const { data, error } = await sbClient
-      .from(tableName)
-      .select('*')
-      .order('created_at', { ascending: false })
-      .range(from, from + PAGE - 1);
-
-    if (error) throw error;
-    if (!data || data.length === 0) break;
-
-    allRows = allRows.concat(data);
-    if (data.length < PAGE) break;
-    from += PAGE;
-  }
-
-  return allRows;
-}
+let partnerSearchTimer = null;
 
 async function fetchPartnersData() {
+  partnerState.isLoading = true;
+  const isTsk = partnerState.activeTab === 'tsk';
+  const tableName = isTsk ? 'mitra_tsk' : 'mitra_p3mi';
+
+  const from = (partnerState.currentPage - 1) * partnerState.pageSize;
+  const to = from + partnerState.pageSize - 1;
+  const q = partnerState.searchQuery.trim();
+
   try {
-    const [tskData, p3miData] = await Promise.all([
-      fetchAllPaginatedRows('mitra_tsk'),
-      fetchAllPaginatedRows('mitra_p3mi')
+    // 1. Query utama: hanya tarik 50 baris untuk halaman aktif
+    let query = sbClient
+      .from(tableName)
+      .select('*', { count: 'exact' })
+      .order('created_at', { ascending: false })
+      .range(from, to);
+
+    if (partnerState.statusFilter !== 'Semua') {
+      query = query.eq('status_kerjasama', partnerState.statusFilter);
+    }
+
+    if (q) {
+      const safeQ = q.replace(/,/g, ' ');
+      if (isTsk) {
+        query = query.or(
+          `nama_tsk.ilike.%${safeQ}%,no_registrasi.ilike.%${safeQ}%,prefektur.ilike.%${safeQ}%,bidang_ssw.ilike.%${safeQ}%,nama_pic.ilike.%${safeQ}%,bahasa_pic.ilike.%${safeQ}%,alamat.ilike.%${safeQ}%`
+        );
+      } else {
+        query = query.or(
+          `nama_p3mi.ilike.%${safeQ}%,no_sip3mi.ilike.%${safeQ}%,bidang_ssw.ilike.%${safeQ}%,alamat_cabang_bali.ilike.%${safeQ}%,alamat_pusat.ilike.%${safeQ}%,nama_pic.ilike.%${safeQ}%`
+        );
+      }
+    }
+
+    // 2. Hitung total badge tab & mitra aktif secara ringan (head: true = tanpa tarik isi baris)
+    const [mainRes, activeRes, tskCountRes, p3miCountRes] = await Promise.all([
+      query,
+      sbClient.from(tableName).select('id', { count: 'exact', head: true }).eq('status_kerjasama', 'Aktif'),
+      sbClient.from('mitra_tsk').select('id', { count: 'exact', head: true }),
+      sbClient.from('mitra_p3mi').select('id', { count: 'exact', head: true })
     ]);
-    partnerState.tskList = tskData;
-    partnerState.p3miList = p3miData;
-  } catch (err) {
-    throw new Error('Gagal memuat data mitra: ' + err.message);
+
+    if (mainRes.error) throw new Error(mainRes.error.message);
+
+    if (isTsk) {
+      partnerState.tskList = mainRes.data || [];
+    } else {
+      partnerState.p3miList = mainRes.data || [];
+    }
+
+    partnerState.totalCount = mainRes.count || 0;
+    partnerState.activeCount = activeRes.count || 0;
+    partnerState.tskTotalBadge = tskCountRes.count || 0;
+    partnerState.p3miTotalBadge = p3miCountRes.count || 0;
+  } finally {
+    partnerState.isLoading = false;
   }
 }
 
 async function openPartnersPage() {
+  partnerState.selectedId = null;
+  partnerState.currentPage = 1;
   try {
     await fetchPartnersData();
   } catch (err) {
-    showToast(err.message, 'error');
+    showToast('Gagal memuat mitra: ' + err.message, 'error');
   }
-  partnerState.selectedId = null;
-  partnerState.currentPage = 1;
   setAdminView('partners');
 }
 
@@ -71,36 +101,62 @@ async function refreshPartnersView() {
   }
 }
 
-function switchPartnerTab(tab) {
+async function switchPartnerTab(tab) {
   partnerState.activeTab = tab;
   partnerState.selectedId = null;
   partnerState.searchQuery = '';
   partnerState.statusFilter = 'Semua';
   partnerState.currentPage = 1;
+  try {
+    await fetchPartnersData();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
   renderAdminPortal();
 }
 
 function handlePartnerSearch(val) {
   partnerState.searchQuery = val;
-  partnerState.currentPage = 1;
-  renderAdminPortal();
-  const el = document.getElementById('partner-search-input');
-  if (el) {
-    el.focus();
-    el.setSelectionRange(el.value.length, el.value.length);
-  }
+  clearTimeout(partnerSearchTimer);
+
+  // Tunggu 350ms setelah selesai mengetik baru query ke Supabase (mencegah lag per huruf)
+  partnerSearchTimer = setTimeout(async () => {
+    partnerState.currentPage = 1;
+    try {
+      await fetchPartnersData();
+      renderAdminPortal();
+      const el = document.getElementById('partner-search-input');
+      if (el) {
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      }
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  }, 350);
 }
 
-function handlePartnerStatusFilter(val) {
+async function handlePartnerStatusFilter(val) {
   partnerState.statusFilter = val;
   partnerState.currentPage = 1;
+  try {
+    await fetchPartnersData();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
   renderAdminPortal();
 }
 
-function changePartnerPage(newPage) {
-  partnerState.currentPage = Math.max(1, newPage);
-  renderAdminPortal();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+async function changePartnerPage(newPage) {
+  const totalPages = Math.max(1, Math.ceil(partnerState.totalCount / partnerState.pageSize));
+  partnerState.currentPage = Math.min(Math.max(1, newPage), totalPages);
+  try {
+    await fetchPartnersData();
+    renderAdminPortal();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
 }
 
 function selectPartnerItem(id) {
@@ -132,29 +188,6 @@ function formatPartnerWa(rawPhone, orgName = '') {
   return digits ? `https://wa.me/${digits}?text=${text}` : '';
 }
 
-function getFilteredPartners() {
-  const isTsk = partnerState.activeTab === 'tsk';
-  const rawList = isTsk ? partnerState.tskList : partnerState.p3miList;
-  const q = partnerState.searchQuery.toLowerCase();
-
-  return rawList.filter(item => {
-    const matchStatus = partnerState.statusFilter === 'Semua' || item.status_kerjasama === partnerState.statusFilter;
-    const name = isTsk ? item.nama_tsk : item.nama_p3mi;
-    const regNo = isTsk ? item.no_registrasi : item.no_sip3mi;
-    const area = isTsk ? `${item.prefektur || ''} ${item.alamat || ''}` : `${item.alamat_pusat || ''} ${item.alamat_cabang_bali || ''}`;
-
-    const matchQuery = !q ||
-      (name || '').toLowerCase().includes(q) ||
-      (regNo || '').toLowerCase().includes(q) ||
-      (item.bidang_ssw || '').toLowerCase().includes(q) ||
-      (area || '').toLowerCase().includes(q) ||
-      (item.nama_pic || '').toLowerCase().includes(q) ||
-      (item.no_hp_wa || '').toLowerCase().includes(q);
-
-    return matchStatus && matchQuery;
-  });
-}
-
 async function quickUpdatePartnerStatus(tableType, id, newStatus) {
   const isTsk = tableType === 'tsk';
   const list = isTsk ? partnerState.tskList : partnerState.p3miList;
@@ -179,14 +212,38 @@ async function quickUpdatePartnerStatus(tableType, id, newStatus) {
 
   const orgName = isTsk ? target.nama_tsk : target.nama_p3mi;
   showToast(`Status ${orgName} diubah menjadi ${newStatus}.`, 'success');
+  await fetchPartnersData();
   renderAdminPortal();
 }
 
-function exportPartnersToCsv() {
+async function exportPartnersToCsv() {
   const isTsk = partnerState.activeTab === 'tsk';
-  const rows = getFilteredPartners();
+  showToast('Menyiapkan file CSV...', 'info');
 
-  if (!rows.length) {
+  const tableName = isTsk ? 'mitra_tsk' : 'mitra_p3mi';
+  const q = partnerState.searchQuery.trim();
+
+  // Export maksimal 2.000 baris sesuai filter aktif agar browser tidak hang
+  let query = sbClient
+    .from(tableName)
+    .select('*')
+    .order('created_at', { ascending: false })
+    .range(0, 1999);
+
+  if (partnerState.statusFilter !== 'Semua') {
+    query = query.eq('status_kerjasama', partnerState.statusFilter);
+  }
+  if (q) {
+    const safeQ = q.replace(/,/g, ' ');
+    if (isTsk) {
+      query = query.or(`nama_tsk.ilike.%${safeQ}%,no_registrasi.ilike.%${safeQ}%,prefektur.ilike.%${safeQ}%,bidang_ssw.ilike.%${safeQ}%,bahasa_pic.ilike.%${safeQ}%`);
+    } else {
+      query = query.or(`nama_p3mi.ilike.%${safeQ}%,no_sip3mi.ilike.%${safeQ}%,bidang_ssw.ilike.%${safeQ}%`);
+    }
+  }
+
+  const { data: rows, error } = await query;
+  if (error || !rows || !rows.length) {
     showToast(`Tidak ada data ${isTsk ? 'TSK' : 'P3MI'} untuk di-export.`, 'error');
     return;
   }
@@ -237,16 +294,15 @@ function exportPartnersToCsv() {
   link.download = `Data_Mitra_${isTsk ? 'TSK_Jepang' : 'P3MI_Indonesia'}_${new Date().toISOString().slice(0, 10)}.csv`;
   link.click();
   URL.revokeObjectURL(url);
-  showToast(`File Excel (.CSV) ${isTsk ? 'TSK' : 'P3MI'} berhasil diunduh.`, 'success');
+  showToast(`Berhasil mengunduh ${rows.length} baris ke CSV.`, 'success');
 }
 
 function renderPartnersPage() {
   const isTsk = partnerState.activeTab === 'tsk';
-  const filtered = getFilteredPartners();
-  const rawList = isTsk ? partnerState.tskList : partnerState.p3miList;
+  const currentRows = isTsk ? partnerState.tskList : partnerState.p3miList;
 
   const selected = partnerState.selectedId
-    ? rawList.find(x => x.id === partnerState.selectedId)
+    ? currentRows.find(x => x.id === partnerState.selectedId)
     : null;
 
   return `
@@ -291,21 +347,15 @@ function renderPartnersPage() {
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-4">
       ${selected
         ? (isTsk ? renderTskDetail(selected) : renderP3miDetail(selected))
-        : renderPartnersTableView(isTsk, filtered)
+        : renderPartnersTableView(isTsk, currentRows)
       }
     </main>
   `;
 }
 
-function renderPartnersTableView(isTsk, filtered) {
-  const totalCurrent = isTsk ? partnerState.tskList.length : partnerState.p3miList.length;
-  const activeCount = (isTsk ? partnerState.tskList : partnerState.p3miList)
-    .filter(x => x.status_kerjasama === 'Aktif').length;
-
-  const totalPages = Math.max(1, Math.ceil(filtered.length / partnerState.pageSize));
-  if (partnerState.currentPage > totalPages) partnerState.currentPage = totalPages;
+function renderPartnersTableView(isTsk, pageItems) {
+  const totalPages = Math.max(1, Math.ceil(partnerState.totalCount / partnerState.pageSize));
   const startIdx = (partnerState.currentPage - 1) * partnerState.pageSize;
-  const pageItems = filtered.slice(startIdx, startIdx + partnerState.pageSize);
 
   return `
     <!-- TAB PEMISAH & TOMBOL TAMBAH / IMPORT / EXPORT -->
@@ -314,11 +364,11 @@ function renderPartnersTableView(isTsk, filtered) {
         <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl">
           <button type="button" onclick="switchPartnerTab('tsk')" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${isTsk ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
             <i data-lucide="building-2" class="w-4 h-4 ${isTsk ? 'text-amber-400' : ''}"></i>
-            List TSK Jepang (${partnerState.tskList.length.toLocaleString('id-ID')})
+            List TSK Jepang (${partnerState.tskTotalBadge.toLocaleString('id-ID')})
           </button>
           <button type="button" onclick="switchPartnerTab('p3mi')" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${!isTsk ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
             <i data-lucide="briefcase" class="w-4 h-4 ${!isTsk ? 'text-emerald-400' : ''}"></i>
-            List P3MI Indonesia (${partnerState.p3miList.length.toLocaleString('id-ID')})
+            List P3MI Indonesia (${partnerState.p3miTotalBadge.toLocaleString('id-ID')})
           </button>
         </div>
 
@@ -346,10 +396,9 @@ function renderPartnersTableView(isTsk, filtered) {
 
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
         <p class="text-xs text-slate-500">
-          Menampilkan <strong class="text-slate-800">${filtered.length === 0 ? 0 : startIdx + 1}–${Math.min(startIdx + partnerState.pageSize, filtered.length)}</strong>
-          dari <strong class="text-slate-800">${filtered.length.toLocaleString('id-ID')}</strong> ${isTsk ? 'TSK Jepang' : 'P3MI Indonesia'}
-          (Total DB: ${totalCurrent.toLocaleString('id-ID')})
-          &bull; Aktif: <strong class="text-emerald-700">${activeCount} Mitra</strong>
+          Menampilkan <strong class="text-slate-800">${partnerState.totalCount === 0 ? 0 : startIdx + 1}–${Math.min(startIdx + partnerState.pageSize, partnerState.totalCount)}</strong>
+          dari <strong class="text-slate-800">${partnerState.totalCount.toLocaleString('id-ID')}</strong> ${isTsk ? 'TSK Jepang' : 'P3MI Indonesia'}
+          &bull; Kerja Sama Aktif: <strong class="text-emerald-700">${partnerState.activeCount.toLocaleString('id-ID')} Mitra</strong>
         </p>
 
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
@@ -358,7 +407,7 @@ function renderPartnersTableView(isTsk, filtered) {
             id="partner-search-input"
             value="${escapeHtml(partnerState.searchQuery)}"
             oninput="handlePartnerSearch(this.value)"
-            placeholder="${isTsk ? 'Cari nama TSK, no reg, prefektur, bidang...' : 'Cari nama P3MI, SIP3MI, bidang, PIC...'}"
+            placeholder="${isTsk ? 'Cari nama TSK, prefektur, bahasa, PIC...' : 'Cari nama P3MI, SIP3MI, bidang, PIC...'}"
             class="w-full sm:w-72 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white"
           />
 
@@ -372,7 +421,7 @@ function renderPartnersTableView(isTsk, filtered) {
       </div>
     </div>
 
-    <!-- TABEL LIST FULL-WIDTH -->
+    <!-- TABEL LIST FULL-WIDTH (50 BARIS PER HALAMAN = 0 LAG) -->
     <div class="bg-white rounded-2xl border border-slate-300 shadow-sm overflow-hidden">
       <div class="overflow-x-auto max-h-[68vh]">
         <table class="w-full border-collapse text-left text-xs whitespace-nowrap">
@@ -382,7 +431,7 @@ function renderPartnersTableView(isTsk, filtered) {
               <th class="border border-slate-700 px-3 py-2.5 font-bold">${isTsk ? 'Nama TSK Jepang' : 'Nama Perusahaan (P3MI)'}</th>
               <th class="border border-slate-700 px-3 py-2.5 font-bold">${isTsk ? 'No. Registrasi' : 'No. SIP3MI & Izin'}</th>
               <th class="border border-slate-700 px-3 py-2.5 font-bold">${isTsk ? 'Prefektur / Area' : 'Cabang Bali / Pusat'}</th>
-              <th class="border border-slate-700 px-3 py-2.5 font-bold">Bidang SSW</th>
+              <th class="border border-slate-700 px-3 py-2.5 font-bold">${isTsk ? 'Bidang / Bahasa Layanan' : 'Bidang SSW'}</th>
               <th class="border border-slate-700 px-3 py-2.5 font-bold">PIC &amp; Kontak</th>
               <th class="border border-slate-700 px-3 py-2.5 font-bold">${isTsk ? 'Masa MoU' : 'No. PKS / Kuota'}</th>
               <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold bg-slate-900">Status</th>
@@ -404,6 +453,9 @@ function renderPartnersTableView(isTsk, filtered) {
               const areaText = isTsk
                 ? (item.prefektur || '-')
                 : (item.alamat_cabang_bali || item.alamat_pusat || '-');
+              const infoCol = isTsk
+                ? (item.bidang_ssw || item.bahasa_pic || '-')
+                : (item.bidang_ssw || '-');
               const legalMeta = isTsk
                 ? (item.masa_berlaku_mou || '-')
                 : ([item.no_pks, item.kuota_aktif].filter(Boolean).join(' • ') || '-');
@@ -424,7 +476,7 @@ function renderPartnersTableView(isTsk, filtered) {
 
                   <td class="border border-slate-200 px-3 py-2 font-bold text-slate-900">
                     <div class="max-w-[260px] truncate" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
-                    <div class="text-[11px] font-normal text-slate-500">${escapeHtml(item.email || '-')}</div>
+                    <div class="text-[11px] font-normal text-slate-500 max-w-[260px] truncate">${escapeHtml(item.email || item.alamat || '-')}</div>
                   </td>
 
                   <td class="border border-slate-200 px-3 py-2">
@@ -436,8 +488,8 @@ function renderPartnersTableView(isTsk, filtered) {
                     ${escapeHtml(areaText)}
                   </td>
 
-                  <td class="border border-slate-200 px-3 py-2 text-slate-800 max-w-[200px] truncate" title="${escapeHtml(item.bidang_ssw || '-')}">
-                    ${escapeHtml(item.bidang_ssw || '-')}
+                  <td class="border border-slate-200 px-3 py-2 text-slate-800 max-w-[210px] truncate" title="${escapeHtml(infoCol)}">
+                    ${escapeHtml(infoCol)}
                   </td>
 
                   <td class="border border-slate-200 px-3 py-2">
@@ -490,7 +542,7 @@ function renderPartnersTableView(isTsk, filtered) {
       ${totalPages > 1 ? `
         <div class="bg-slate-50 border-t border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
           <span class="text-slate-600 font-semibold">
-            Halaman <strong class="text-slate-900">${partnerState.currentPage}</strong> dari <strong class="text-slate-900">${totalPages}</strong>
+            Halaman <strong class="text-slate-900">${partnerState.currentPage}</strong> dari <strong class="text-slate-900">${totalPages.toLocaleString('id-ID')}</strong>
           </span>
           <div class="flex items-center gap-1.5">
             <button type="button" onclick="changePartnerPage(1)" ${partnerState.currentPage === 1 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold disabled:opacity-40 cursor-pointer">Awal</button>
@@ -577,10 +629,21 @@ async function handleImportTskExcel(e) {
     if (progressLabel) progressLabel.textContent = 'Mengecek data TSK yang sudah ada...';
     const existingRegSet = new Set();
     const existingNameSet = new Set();
-    (partnerState.tskList || []).forEach(r => {
-      if (r.no_registrasi) existingRegSet.add(String(r.no_registrasi).trim().toLowerCase());
-      if (r.nama_tsk) existingNameSet.add(String(r.nama_tsk).trim().toLowerCase());
-    });
+    let from = 0;
+    while (true) {
+      const { data, error } = await sbClient
+        .from('mitra_tsk')
+        .select('no_registrasi, nama_tsk')
+        .range(from, from + 999);
+      if (error) throw new Error(error.message);
+      if (!data || data.length === 0) break;
+      data.forEach(r => {
+        if (r.no_registrasi) existingRegSet.add(String(r.no_registrasi).trim().toLowerCase());
+        if (r.nama_tsk) existingNameSet.add(String(r.nama_tsk).trim().toLowerCase());
+      });
+      if (data.length < 1000) break;
+      from += 1000;
+    }
 
     if (progressLabel) progressLabel.textContent = 'Membaca file Excel (mohon tunggu)...';
     await new Promise(r => setTimeout(r, 30));
@@ -664,9 +727,9 @@ async function handleImportTskExcel(e) {
       if (progressBar) progressBar.style.width = `${pct}%`;
     }
 
+    partnerState.currentPage = 1;
     await fetchPartnersData();
     closeModal();
-    partnerState.currentPage = 1;
     renderAdminPortal();
     showToast(`Berhasil import ${total.toLocaleString('id-ID')} Mitra TSK baru (${skippedCount} duplikat dilewati)!`, 'success');
   } catch (err) {
