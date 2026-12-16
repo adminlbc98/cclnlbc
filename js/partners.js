@@ -1,6 +1,6 @@
 // =========================================================
 // MODUL MITRA TSK (JEPANG) & P3MI (INDONESIA) - LPK BALI COSTA
-// (TAMPILAN TABEL LIST PENUH, QUICK-STATUS, EXPORT CSV & DETAIL)
+// (PAGINATION RIBUAN BARIS, IMPORT EXCEL 3MB+, QUICK-STATUS & DETAIL)
 // =========================================================
 
 const partnerState = {
@@ -9,20 +9,45 @@ const partnerState = {
   p3miList: [],
   searchQuery: '',
   statusFilter: 'Semua',
-  selectedId: null
+  selectedId: null,
+  currentPage: 1,
+  pageSize: 100
 };
 
+async function fetchAllPaginatedRows(tableName) {
+  const PAGE = 1000;
+  let from = 0;
+  let allRows = [];
+
+  while (true) {
+    const { data, error } = await sbClient
+      .from(tableName)
+      .select('*')
+      .order('created_at', { ascending: false })
+      .range(from, from + PAGE - 1);
+
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+
+    allRows = allRows.concat(data);
+    if (data.length < PAGE) break;
+    from += PAGE;
+  }
+
+  return allRows;
+}
+
 async function fetchPartnersData() {
-  const [resTsk, resP3mi] = await Promise.all([
-    sbClient.from('mitra_tsk').select('*').order('created_at', { ascending: false }),
-    sbClient.from('mitra_p3mi').select('*').order('created_at', { ascending: false })
-  ]);
-
-  if (resTsk.error) throw new Error('Gagal memuat TSK: ' + resTsk.error.message);
-  if (resP3mi.error) throw new Error('Gagal memuat P3MI: ' + resP3mi.error.message);
-
-  partnerState.tskList = resTsk.data || [];
-  partnerState.p3miList = resP3mi.data || [];
+  try {
+    const [tskData, p3miData] = await Promise.all([
+      fetchAllPaginatedRows('mitra_tsk'),
+      fetchAllPaginatedRows('mitra_p3mi')
+    ]);
+    partnerState.tskList = tskData;
+    partnerState.p3miList = p3miData;
+  } catch (err) {
+    throw new Error('Gagal memuat data mitra: ' + err.message);
+  }
 }
 
 async function openPartnersPage() {
@@ -32,6 +57,7 @@ async function openPartnersPage() {
     showToast(err.message, 'error');
   }
   partnerState.selectedId = null;
+  partnerState.currentPage = 1;
   setAdminView('partners');
 }
 
@@ -50,11 +76,13 @@ function switchPartnerTab(tab) {
   partnerState.selectedId = null;
   partnerState.searchQuery = '';
   partnerState.statusFilter = 'Semua';
+  partnerState.currentPage = 1;
   renderAdminPortal();
 }
 
 function handlePartnerSearch(val) {
   partnerState.searchQuery = val;
+  partnerState.currentPage = 1;
   renderAdminPortal();
   const el = document.getElementById('partner-search-input');
   if (el) {
@@ -65,7 +93,14 @@ function handlePartnerSearch(val) {
 
 function handlePartnerStatusFilter(val) {
   partnerState.statusFilter = val;
+  partnerState.currentPage = 1;
   renderAdminPortal();
+}
+
+function changePartnerPage(newPage) {
+  partnerState.currentPage = Math.max(1, newPage);
+  renderAdminPortal();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 function selectPartnerItem(id) {
@@ -267,18 +302,23 @@ function renderPartnersTableView(isTsk, filtered) {
   const activeCount = (isTsk ? partnerState.tskList : partnerState.p3miList)
     .filter(x => x.status_kerjasama === 'Aktif').length;
 
+  const totalPages = Math.max(1, Math.ceil(filtered.length / partnerState.pageSize));
+  if (partnerState.currentPage > totalPages) partnerState.currentPage = totalPages;
+  const startIdx = (partnerState.currentPage - 1) * partnerState.pageSize;
+  const pageItems = filtered.slice(startIdx, startIdx + partnerState.pageSize);
+
   return `
-    <!-- TAB PEMISAH & TOMBOL TAMBAH / EXPORT -->
+    <!-- TAB PEMISAH & TOMBOL TAMBAH / IMPORT / EXPORT -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-4 space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2 bg-slate-100 p-1 rounded-xl">
           <button type="button" onclick="switchPartnerTab('tsk')" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${isTsk ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
             <i data-lucide="building-2" class="w-4 h-4 ${isTsk ? 'text-amber-400' : ''}"></i>
-            List TSK Jepang (${partnerState.tskList.length})
+            List TSK Jepang (${partnerState.tskList.length.toLocaleString('id-ID')})
           </button>
           <button type="button" onclick="switchPartnerTab('p3mi')" class="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-bold transition-all cursor-pointer ${!isTsk ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:text-slate-900'}">
             <i data-lucide="briefcase" class="w-4 h-4 ${!isTsk ? 'text-emerald-400' : ''}"></i>
-            List P3MI Indonesia (${partnerState.p3miList.length})
+            List P3MI Indonesia (${partnerState.p3miList.length.toLocaleString('id-ID')})
           </button>
         </div>
 
@@ -287,9 +327,15 @@ function renderPartnersTableView(isTsk, filtered) {
             <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
             Refresh
           </button>
+          ${isTsk ? `
+            <button type="button" onclick="openImportTskModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-bold shadow-xs cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              Import Excel TSK
+            </button>
+          ` : ''}
           <button type="button" onclick="exportPartnersToCsv()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-xs cursor-pointer">
             <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-            Export Excel (.CSV)
+            Export CSV
           </button>
           <button type="button" onclick="${isTsk ? 'openTskModal()' : 'openP3miModal()'}" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-xs transition-colors cursor-pointer">
             <i data-lucide="plus" class="w-4 h-4"></i>
@@ -300,8 +346,10 @@ function renderPartnersTableView(isTsk, filtered) {
 
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-100">
         <p class="text-xs text-slate-500">
-          Menampilkan <strong class="text-slate-800">${filtered.length}</strong> dari <strong>${totalCurrent}</strong> ${isTsk ? 'TSK Jepang' : 'P3MI Indonesia'}
-          &bull; Kerja Sama Aktif: <strong class="text-emerald-700">${activeCount} Mitra</strong>
+          Menampilkan <strong class="text-slate-800">${filtered.length === 0 ? 0 : startIdx + 1}–${Math.min(startIdx + partnerState.pageSize, filtered.length)}</strong>
+          dari <strong class="text-slate-800">${filtered.length.toLocaleString('id-ID')}</strong> ${isTsk ? 'TSK Jepang' : 'P3MI Indonesia'}
+          (Total DB: ${totalCurrent.toLocaleString('id-ID')})
+          &bull; Aktif: <strong class="text-emerald-700">${activeCount} Mitra</strong>
         </p>
 
         <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
@@ -310,7 +358,7 @@ function renderPartnersTableView(isTsk, filtered) {
             id="partner-search-input"
             value="${escapeHtml(partnerState.searchQuery)}"
             oninput="handlePartnerSearch(this.value)"
-            placeholder="${isTsk ? 'Cari nama TSK, prefektur, bidang, PIC...' : 'Cari nama P3MI, SIP3MI, bidang, PIC...'}"
+            placeholder="${isTsk ? 'Cari nama TSK, no reg, prefektur, bidang...' : 'Cari nama P3MI, SIP3MI, bidang, PIC...'}"
             class="w-full sm:w-72 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white"
           />
 
@@ -330,7 +378,7 @@ function renderPartnersTableView(isTsk, filtered) {
         <table class="w-full border-collapse text-left text-xs whitespace-nowrap">
           <thead class="bg-slate-800 text-white sticky top-0 z-10 select-none">
             <tr>
-              <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold w-10">No</th>
+              <th class="border border-slate-700 px-2.5 py-2.5 text-center font-bold w-12">No</th>
               <th class="border border-slate-700 px-3 py-2.5 font-bold">${isTsk ? 'Nama TSK Jepang' : 'Nama Perusahaan (P3MI)'}</th>
               <th class="border border-slate-700 px-3 py-2.5 font-bold">${isTsk ? 'No. Registrasi' : 'No. SIP3MI & Izin'}</th>
               <th class="border border-slate-700 px-3 py-2.5 font-bold">${isTsk ? 'Prefektur / Area' : 'Cabang Bali / Pusat'}</th>
@@ -342,13 +390,14 @@ function renderPartnersTableView(isTsk, filtered) {
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-200">
-            ${filtered.length === 0 ? `
+            ${pageItems.length === 0 ? `
               <tr>
                 <td colspan="9" class="px-4 py-12 text-center text-slate-500">
                   Belum ada data ${isTsk ? 'TSK (Touroku Shien Kikan)' : 'P3MI'} yang sesuai dengan filter.
                 </td>
               </tr>
-            ` : filtered.map((item, idx) => {
+            ` : pageItems.map((item, idx) => {
+              const rowNumber = startIdx + idx + 1;
               const title = isTsk ? item.nama_tsk : item.nama_p3mi;
               const regText = isTsk ? (item.no_registrasi || '-') : (item.no_sip3mi || '-');
               const subReg = isTsk ? (item.program || '-') : (item.status_izin || '-');
@@ -371,10 +420,10 @@ function renderPartnersTableView(isTsk, filtered) {
 
               return `
                 <tr onclick="selectPartnerItem('${item.id}')" class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} hover:bg-amber-50/80 transition-colors cursor-pointer">
-                  <td class="border border-slate-200 px-2.5 py-2 text-center font-semibold text-slate-500">${idx + 1}</td>
+                  <td class="border border-slate-200 px-2.5 py-2 text-center font-semibold text-slate-500">${rowNumber}</td>
 
                   <td class="border border-slate-200 px-3 py-2 font-bold text-slate-900">
-                    <div>${escapeHtml(title)}</div>
+                    <div class="max-w-[260px] truncate" title="${escapeHtml(title)}">${escapeHtml(title)}</div>
                     <div class="text-[11px] font-normal text-slate-500">${escapeHtml(item.email || '-')}</div>
                   </td>
 
@@ -437,8 +486,194 @@ function renderPartnersTableView(isTsk, filtered) {
           </tbody>
         </table>
       </div>
+
+      ${totalPages > 1 ? `
+        <div class="bg-slate-50 border-t border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-slate-600 font-semibold">
+            Halaman <strong class="text-slate-900">${partnerState.currentPage}</strong> dari <strong class="text-slate-900">${totalPages}</strong>
+          </span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" onclick="changePartnerPage(1)" ${partnerState.currentPage === 1 ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold disabled:opacity-40 cursor-pointer">Awal</button>
+            <button type="button" onclick="changePartnerPage(${partnerState.currentPage - 1})" ${partnerState.currentPage === 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold disabled:opacity-40 cursor-pointer">&laquo; Sebelumnya</button>
+            <button type="button" onclick="changePartnerPage(${partnerState.currentPage + 1})" ${partnerState.currentPage === totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold disabled:opacity-40 cursor-pointer">Selanjutnya &raquo;</button>
+            <button type="button" onclick="changePartnerPage(${totalPages})" ${partnerState.currentPage === totalPages ? 'disabled' : ''} class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold disabled:opacity-40 cursor-pointer">Akhir</button>
+          </div>
+        </div>
+      ` : ''}
     </div>
   `;
+}
+
+// =========================================================
+// IMPORT MASSAL MITRA TSK (EXCEL 3MB+ / CHUNKED 500 BARIS)
+// =========================================================
+function openImportTskModal() {
+  const modal = document.getElementById('modal-container');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+
+  modal.innerHTML = `
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden my-auto">
+      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="building-2" class="w-5 h-5 text-amber-400"></i>
+          <h3 class="text-base font-bold">Import Database Mitra TSK (Excel / CSV)</h3>
+        </div>
+        <button type="button" onclick="closeModal()" class="text-slate-400 hover:text-white cursor-pointer"><i data-lucide="x" class="w-5 h-5"></i></button>
+      </div>
+
+      <form onsubmit="handleImportTskExcel(event)" class="p-6 space-y-4 text-xs">
+        <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-sky-950 space-y-1.5">
+          <p class="font-bold">Optimasi File Besar (3 MB / Ribuan Baris):</p>
+          <ul class="list-disc pl-4 space-y-1">
+            <li>Mendukung header Jepang (<code>登録番号</code>, <code>氏名又は名称</code>, <code>都道府県</code>, <code>所在地</code>, <code>電話番号</code>) maupun header Indonesia/Inggris (<code>NO_REGISTRASI</code>, <code>NAMA_TSK</code>, <code>PREFEKTUR</code>, <code>ALAMAT</code>, <code>NO_HP_WA</code>, <code>EMAIL</code>, <code>WEBSITE</code>, <code>BIDANG_SSW</code>).</li>
+            <li>Otomatis <strong>melewati (skip)</strong> data TSK yang sudah ada di database agar tidak duplikat.</li>
+            <li>Dikirim per <strong>500 baris</strong> ke tabel <code>mitra_tsk</code> dengan progress bar.</li>
+          </ul>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1.5">Pilih File Excel Mitra TSK (.xlsx / .xls / .csv) *</label>
+          <input type="file" id="import-tsk-file" accept=".xlsx,.xls,.csv" required class="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-sky-700 file:text-white file:font-bold cursor-pointer" />
+        </div>
+
+        <div id="tsk-import-progress-box" class="hidden p-3.5 rounded-xl bg-slate-900 text-white space-y-1.5">
+          <div class="flex justify-between text-[11px] font-bold">
+            <span id="tsk-progress-label">Membaca file Excel...</span>
+            <span id="tsk-progress-pct" class="text-amber-400">0%</span>
+          </div>
+          <div class="w-full bg-slate-700 rounded-full h-2 overflow-hidden">
+            <div id="tsk-progress-bar" class="bg-emerald-500 h-2 transition-all duration-200" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+          <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 font-semibold cursor-pointer">Batal</button>
+          <button type="submit" id="btn-import-tsk" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">Mulai Import</button>
+        </div>
+      </form>
+    </div>
+  `;
+  refreshIconsSafe();
+}
+
+async function handleImportTskExcel(e) {
+  e.preventDefault();
+  const file = document.getElementById('import-tsk-file')?.files?.[0];
+  if (!file) return;
+
+  const btn = document.getElementById('btn-import-tsk');
+  const progressBox = document.getElementById('tsk-import-progress-box');
+  const progressLabel = document.getElementById('tsk-progress-label');
+  const progressPct = document.getElementById('tsk-progress-pct');
+  const progressBar = document.getElementById('tsk-progress-bar');
+
+  if (btn) btn.disabled = true;
+  if (progressBox) progressBox.classList.remove('hidden');
+
+  try {
+    await new Promise(r => setTimeout(r, 50));
+
+    if (progressLabel) progressLabel.textContent = 'Mengecek data TSK yang sudah ada...';
+    const existingRegSet = new Set();
+    const existingNameSet = new Set();
+    (partnerState.tskList || []).forEach(r => {
+      if (r.no_registrasi) existingRegSet.add(String(r.no_registrasi).trim().toLowerCase());
+      if (r.nama_tsk) existingNameSet.add(String(r.nama_tsk).trim().toLowerCase());
+    });
+
+    if (progressLabel) progressLabel.textContent = 'Membaca file Excel (mohon tunggu)...';
+    await new Promise(r => setTimeout(r, 30));
+
+    const buffer = await file.arrayBuffer();
+    const workbook = XLSX.read(buffer, { type: 'array', dense: true });
+    const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+    const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+    if (!rawRows.length) throw new Error('File Excel kosong.');
+
+    const newRecords = [];
+    let skippedCount = 0;
+
+    rawRows.forEach((row) => {
+      const norm = {};
+      Object.keys(row).forEach(k => {
+        norm[k.trim().toUpperCase().replace(/\s+/g, '_')] = row[k];
+      });
+
+      const namaTsk = String(
+        norm.NAMA_TSK || norm.NAMA || norm.COMPANY || norm.ORGANIZATION ||
+        norm['氏名又は名称'] || norm['名称'] || ''
+      ).trim();
+      if (!namaTsk) return;
+
+      const noReg = String(
+        norm.NO_REGISTRASI || norm.NOMOR_REGISTRASI || norm.REG_NO ||
+        norm['登録番号'] || ''
+      ).trim();
+
+      const regKey = noReg.toLowerCase();
+      const nameKey = namaTsk.toLowerCase();
+
+      if ((regKey && existingRegSet.has(regKey)) || existingNameSet.has(nameKey)) {
+        skippedCount++;
+        return;
+      }
+
+      if (regKey) existingRegSet.add(regKey);
+      existingNameSet.add(nameKey);
+
+      newRecords.push({
+        nama_tsk: namaTsk,
+        no_registrasi: noReg,
+        prefektur: String(norm.PREFEKTUR || norm.PREFECTURE || norm['都道府県'] || '').trim(),
+        alamat: String(norm.ALAMAT || norm.ADDRESS || norm['住所'] || norm['所在地'] || '').trim(),
+        bidang_ssw: String(norm.BIDANG_SSW || norm.BIDANG || norm.SSW || norm['特定産業分野'] || '').trim(),
+        program: String(norm.PROGRAM || 'Tokutei Ginou (SSW)').trim(),
+        nama_pic: String(norm.NAMA_PIC || norm.PIC || norm.CONTACT_PERSON || '').trim(),
+        bahasa_pic: String(norm.BAHASA_PIC || norm.BAHASA || 'Bahasa Jepang').trim(),
+        no_hp_wa: String(norm.NO_HP_WA || norm.NO_TELP || norm.PHONE || norm.TEL || norm['電話番号'] || '').trim(),
+        id_line: String(norm.ID_LINE || norm.LINE || '').trim(),
+        email: String(norm.EMAIL || norm.MAIL || '').trim(),
+        website: String(norm.WEBSITE || norm.WEB || norm.URL || norm['ホームページ'] || '').trim(),
+        status_kerjasama: String(norm.STATUS_KERJASAMA || norm.STATUS || 'Penjajakan').trim(),
+        masa_berlaku_mou: String(norm.MASA_BERLAKU_MOU || '').trim(),
+        skema_fee: String(norm.SKEMA_FEE || '').trim(),
+        syarat_kandidat: String(norm.SYARAT_KANDIDAT || '').trim()
+      });
+    });
+
+    if (!newRecords.length) {
+      closeModal();
+      showToast(`Tidak ada data baru (semua ${skippedCount} baris sudah ada di database).`, 'info');
+      return;
+    }
+
+    const CHUNK_SIZE = 500;
+    const total = newRecords.length;
+
+    for (let i = 0; i < total; i += CHUNK_SIZE) {
+      const chunk = newRecords.slice(i, i + CHUNK_SIZE);
+      const { error } = await sbClient.from('mitra_tsk').insert(chunk);
+      if (error) throw new Error(`Gagal di baris ${i + 1}: ${error.message}`);
+
+      const done = Math.min(i + CHUNK_SIZE, total);
+      const pct = Math.round((done / total) * 100);
+      if (progressLabel) progressLabel.textContent = `Menyimpan ${done.toLocaleString('id-ID')} / ${total.toLocaleString('id-ID')} TSK baru...`;
+      if (progressPct) progressPct.textContent = `${pct}%`;
+      if (progressBar) progressBar.style.width = `${pct}%`;
+    }
+
+    await fetchPartnersData();
+    closeModal();
+    partnerState.currentPage = 1;
+    renderAdminPortal();
+    showToast(`Berhasil import ${total.toLocaleString('id-ID')} Mitra TSK baru (${skippedCount} duplikat dilewati)!`, 'success');
+  } catch (err) {
+    showToast('Gagal import TSK: ' + err.message, 'error');
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 // =========================================================
@@ -510,7 +745,7 @@ function renderTskDetail(t) {
         rows: [
           { label: 'Nama TSK', value: escapeHtml(t.nama_tsk) },
           { label: 'No. Registrasi / Hukum (登録支援機関番号)', value: escapeHtml(t.no_registrasi || '-') },
-          { label: 'Prefektur / Area Kerja', value: escapeHtml(t.prefektur || '-') },
+          { label: 'Prefektur / Area Penempatan', value: escapeHtml(t.prefektur || '-') },
           { label: 'Program', value: escapeHtml(t.program || '-') },
           { label: 'Bidang SSW yang Ditangani', value: escapeHtml(t.bidang_ssw || '-'), fullWidth: true },
           { label: 'Alamat Lengkap di Jepang', value: escapeHtml(t.alamat || '-'), fullWidth: true }
