@@ -21,9 +21,9 @@ const partnerState = {
 
 let partnerSearchTimer = null;
 
-async function fetchPartnersData() {
+async function fetchPartnersData(showLoader = true) {
   partnerState.isLoading = true;
-  if (typeof showProcessLoader === 'function') {
+  if (showLoader && typeof showProcessLoader === 'function') {
     showProcessLoader('Memuat Data Mitra', 'Mengambil data dari database...');
   }
   const isTsk = partnerState.activeTab === 'tsk';
@@ -80,7 +80,7 @@ async function fetchPartnersData() {
     partnerState.p3miTotalBadge = p3miCountRes.count || 0;
 } finally {
     partnerState.isLoading = false;
-    if (typeof hideProcessLoader === 'function') {
+    if (showLoader && typeof hideProcessLoader === 'function') {
       hideProcessLoader();
     }
   }
@@ -125,11 +125,11 @@ function handlePartnerSearch(val) {
   partnerState.searchQuery = val;
   clearTimeout(partnerSearchTimer);
 
-  // Tunggu 350ms setelah selesai mengetik baru query ke Supabase (mencegah lag per huruf)
+  // Tunggu 1000ms setelah selesai ngetik, lalu cari di background tanpa overlay
   partnerSearchTimer = setTimeout(async () => {
     partnerState.currentPage = 1;
     try {
-      await fetchPartnersData();
+      await fetchPartnersData(false);
       renderAdminPortal();
       const el = document.getElementById('partner-search-input');
       if (el) {
@@ -139,7 +139,7 @@ function handlePartnerSearch(val) {
     } catch (err) {
       showToast(err.message, 'error');
     }
-  }, 350);
+  }, 1000);
 }
 
 async function handlePartnerStatusFilter(val) {
