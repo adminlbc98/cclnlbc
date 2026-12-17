@@ -112,6 +112,107 @@ function hideProcessLoader() {
   if (overlay) overlay.classList.remove('active');
 }
 // =========================================================
+// FINANCE LOADER - DIAMOND SPINNER (KHUSUS PANEL KEUANGAN)
+// =========================================================
+function ensureFinanceLoaderDOM() {
+  if (!document.getElementById('finance-loader-style')) {
+    const style = document.createElement('style');
+    style.id = 'finance-loader-style';
+    style.textContent = `
+      #finance-loader-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(15, 23, 42, 0.72);
+        backdrop-filter: blur(6px);
+        -webkit-backdrop-filter: blur(6px);
+      }
+      #finance-loader-overlay.active {
+        display: flex !important;
+      }
+      .finance-loader-card {
+        background: linear-gradient(145deg, #1e293b, #0f172a);
+        border: 1px solid rgba(251, 191, 36, 0.35);
+        box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 28px rgba(251, 191, 36, 0.14);
+        border-radius: 20px;
+        padding: 30px 38px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 20px;
+        min-width: 240px;
+        text-align: center;
+      }
+      .diamond-spinner {
+        width: 46px;
+        height: 46px;
+        border: 3px solid #fbbf24;
+        border-radius: 7px;
+        box-shadow: 0 0 18px rgba(251, 191, 36, 0.55);
+        animation: financeDiamondSpin 1.4s cubic-bezier(0.68, -0.55, 0.27, 1.55) infinite;
+        position: relative;
+      }
+      .diamond-spinner::after {
+        content: '';
+        position: absolute;
+        inset: 9px;
+        background: #ef4444;
+        border-radius: 4px;
+        animation: financeDiamondInner 1.4s ease-in-out infinite alternate;
+      }
+      @keyframes financeDiamondSpin {
+        0% { transform: rotate(0deg); }
+        50% { transform: rotate(180deg); border-color: #ef4444; }
+        100% { transform: rotate(360deg); }
+      }
+      @keyframes financeDiamondInner {
+        from { transform: scale(0.6); }
+        to { transform: scale(1); }
+      }
+    `;
+    document.head.appendChild(style);
+  }
+
+  if (document.getElementById('finance-loader-overlay')) return;
+  const div = document.createElement('div');
+  div.id = 'finance-loader-overlay';
+  div.innerHTML = `
+    <div class="finance-loader-card">
+      <div class="diamond-spinner"></div>
+      <div>
+        <p id="finance-loader-title" class="text-sm font-extrabold text-white tracking-wide">
+          Memuat Data Keuangan<span class="loader-dots"><span>.</span><span>.</span><span>.</span></span>
+        </p>
+        <p id="finance-loader-subtitle" class="text-[11px] text-amber-300/90 mt-1 font-medium">
+          Mohon tunggu sebentar
+        </p>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(div);
+}
+
+function showFinanceLoader(title = 'Memuat Data Keuangan', subtitle = 'Mohon tunggu sebentar...') {
+  ensureFinanceLoaderDOM();
+  const overlay = document.getElementById('finance-loader-overlay');
+  const titleEl = document.getElementById('finance-loader-title');
+  const subEl = document.getElementById('finance-loader-subtitle');
+
+  if (titleEl) {
+    titleEl.innerHTML = `${title}<span class="loader-dots"><span>.</span><span>.</span><span>.</span></span>`;
+  }
+  if (subEl) subEl.textContent = subtitle;
+  if (overlay) overlay.classList.add('active');
+}
+
+function hideFinanceLoader() {
+  const overlay = document.getElementById('finance-loader-overlay');
+  if (overlay) overlay.classList.remove('active');
+}
+// =========================================================
 // MASTER DATABASE SISWA (BELAJAR, INTERVIEW, JEPANG) & CICILAN
 // =========================================================
 
