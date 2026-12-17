@@ -22,6 +22,21 @@
   <link rel="stylesheet" href="css/style.css?v=3" />
   <link rel="stylesheet" href="css/dark-mode.css" />
   <style>
+    /* Animasi Swipe Up halus setiap pindah panel */
+@keyframes panelSwipeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.panel-swipe-up {
+  animation: panelSwipeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
     /* Sembunyikan header lama bawaan sub-halaman agar tidak dobel dengan Topbar Adminator */
     #admin-page-content > header {
       display: none !important;
@@ -76,6 +91,7 @@
       userName: '',
       view: 'menu', // 'menu' | 'billing' | 'applicants' | 'finance' | 'partners' | 'interview'
       mobileSidebarOpen: false,
+      sidebarCollapsed: false,
       applicants: [],
       applicantSearch: '',
       applicantStatusFilter: 'Semua',
@@ -110,6 +126,10 @@
 
     function toggleMobileSidebar() {
       adminPortalState.mobileSidebarOpen = !adminPortalState.mobileSidebarOpen;
+      renderAdminPortal();
+    }
+    function toggleDesktopSidebar() {
+      adminPortalState.sidebarCollapsed = !adminPortalState.sidebarCollapsed;
       renderAdminPortal();
     }
 
@@ -211,11 +231,14 @@
 
       const displayName = adminPortalState.userName || (isSensei ? 'Sensei' : 'Admin');
       const avatarInitial = displayName.charAt(0).toUpperCase();
+      const isCollapsed = !!adminPortalState.sidebarCollapsed;
 
       return `
         <div class="min-h-screen flex bg-[#eef2f6] dark:bg-slate-950 text-slate-800 dark:text-slate-100">
-          <!-- SIDEBAR DESKTOP -->
-          <aside class="w-60 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 hidden lg:flex flex-col fixed inset-y-0 left-0 z-40 no-print">
+          <!-- SIDEBAR DESKTOP (Bisa Hide / Show Halus) -->
+          <aside class="w-60 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 hidden lg:flex flex-col fixed inset-y-0 left-0 z-40 no-print transition-transform duration-300 ease-in-out ${
+            isCollapsed ? '-translate-x-full' : 'translate-x-0'
+          }">
             ${sidebarContent}
           </aside>
 
@@ -229,13 +252,20 @@
             </div>
           ` : ''}
 
-          <!-- AREA KANAN -->
-          <div class="flex-1 lg:pl-60 flex flex-col min-w-0">
+          <!-- AREA KANAN (Otomatis Melebar Saat Sidebar Di-hide) -->
+          <div class="flex-1 flex flex-col min-w-0 transition-all duration-300 ease-in-out ${
+            isCollapsed ? 'lg:pl-0' : 'lg:pl-60'
+          }">
             <!-- TOP NAVBAR ALA ADMINATOR -->
             <header class="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between gap-4 no-print">
               <div class="flex items-center gap-3 min-w-0">
-                <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                <!-- Tombol Toggle Mobile -->
+                <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" title="Buka Menu">
                   <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <!-- Tombol Hide/Show Sidebar Desktop -->
+                <button type="button" onclick="toggleDesktopSidebar()" class="hidden lg:inline-flex p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" title="${isCollapsed ? 'Tampilkan Sidebar' : 'Sembunyikan Sidebar'}">
+                  <i data-lucide="${isCollapsed ? 'panel-left-open' : 'panel-left-close'}" class="w-5 h-5"></i>
                 </button>
                 <div class="min-w-0">
                   <h1 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(pageTitle)}</h1>
@@ -260,14 +290,13 @@
               </div>
             </header>
 
-            <!-- KONTEN HALAMAN UTAMA -->
-            <div id="admin-page-content" class="flex-1 p-4 sm:p-6 min-w-0">
+            <!-- KONTEN HALAMAN UTAMA (DENGAN ANIMASI SWIPE UP) -->
+            <div id="admin-page-content" class="flex-1 p-4 sm:p-6 min-w-0 panel-swipe-up">
               ${contentHtml}
             </div>
           </div>
         </div>
       `;
-    }
 
     function renderAdminPortal() {
       const container = document.getElementById('admin-app');
