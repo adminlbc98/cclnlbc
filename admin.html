@@ -22,21 +22,6 @@
   <link rel="stylesheet" href="css/style.css?v=3" />
   <link rel="stylesheet" href="css/dark-mode.css" />
   <style>
-    /* Animasi Swipe Up halus setiap pindah panel */
-@keyframes panelSwipeUp {
-  0% {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.panel-swipe-up {
-  animation: panelSwipeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
     /* Sembunyikan header lama bawaan sub-halaman agar tidak dobel dengan Topbar Adminator */
     #admin-page-content > header {
       display: none !important;
@@ -44,6 +29,21 @@
     #admin-page-content > main {
       max-width: 100% !important;
       padding: 0 !important;
+    }
+
+    /* Animasi Swipe Up halus setiap pindah panel */
+    @keyframes panelSwipeUp {
+      0% {
+        opacity: 0;
+        transform: translateY(18px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .panel-swipe-up {
+      animation: panelSwipeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
   </style>
 </head>
@@ -87,9 +87,9 @@
   <script>
     const adminPortalState = {
       loggedIn: false,
-      role: 'admin', // 'admin' | 'sensei'
+      role: 'admin',
       userName: '',
-      view: 'menu', // 'menu' | 'billing' | 'applicants' | 'finance' | 'partners' | 'interview'
+      view: 'menu',
       mobileSidebarOpen: false,
       sidebarCollapsed: false,
       applicants: [],
@@ -128,6 +128,7 @@
       adminPortalState.mobileSidebarOpen = !adminPortalState.mobileSidebarOpen;
       renderAdminPortal();
     }
+
     function toggleDesktopSidebar() {
       adminPortalState.sidebarCollapsed = !adminPortalState.sidebarCollapsed;
       renderAdminPortal();
@@ -159,6 +160,7 @@
       const isDark = document.documentElement.classList.contains('dark');
       const baruCount = adminPortalState.applicants.filter(a => a.status_pendaftaran === 'Baru').length;
       const isSensei = adminPortalState.role === 'sensei';
+      const isCollapsed = !!adminPortalState.sidebarCollapsed;
 
       const menuItems = isSensei
         ? [
@@ -175,7 +177,6 @@
           ];
 
       const sidebarContent = `
-        <!-- Brand Logo -->
         <div class="h-16 px-5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
           <div class="flex items-center gap-3 min-w-0">
             <div class="w-9 h-9 rounded-lg bg-slate-900 dark:bg-white p-1 flex items-center justify-center shrink-0">
@@ -191,7 +192,6 @@
           </button>
         </div>
 
-        <!-- Navigasi Menu -->
         <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
           <p class="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Menu Utama</p>
           ${menuItems.map(item => {
@@ -216,7 +216,6 @@
           }).join('')}
         </nav>
 
-        <!-- Footer Sidebar -->
         <div class="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1 shrink-0">
           <button type="button" onclick="toggleAdminTheme()" class="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
             <i data-lucide="${isDark ? 'sun' : 'moon'}" class="w-4 h-4 text-amber-500"></i>
@@ -231,18 +230,15 @@
 
       const displayName = adminPortalState.userName || (isSensei ? 'Sensei' : 'Admin');
       const avatarInitial = displayName.charAt(0).toUpperCase();
-      const isCollapsed = !!adminPortalState.sidebarCollapsed;
 
       return `
         <div class="min-h-screen flex bg-[#eef2f6] dark:bg-slate-950 text-slate-800 dark:text-slate-100">
-          <!-- SIDEBAR DESKTOP (Bisa Hide / Show Halus) -->
           <aside class="w-60 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 hidden lg:flex flex-col fixed inset-y-0 left-0 z-40 no-print transition-transform duration-300 ease-in-out ${
             isCollapsed ? '-translate-x-full' : 'translate-x-0'
           }">
             ${sidebarContent}
           </aside>
 
-          <!-- SIDEBAR MOBILE DRAWER -->
           ${adminPortalState.mobileSidebarOpen ? `
             <div class="fixed inset-0 z-50 lg:hidden flex no-print">
               <div class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs" onclick="toggleMobileSidebar()"></div>
@@ -252,18 +248,14 @@
             </div>
           ` : ''}
 
-          <!-- AREA KANAN (Otomatis Melebar Saat Sidebar Di-hide) -->
           <div class="flex-1 flex flex-col min-w-0 transition-all duration-300 ease-in-out ${
             isCollapsed ? 'lg:pl-0' : 'lg:pl-60'
           }">
-            <!-- TOP NAVBAR ALA ADMINATOR -->
             <header class="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between gap-4 no-print">
               <div class="flex items-center gap-3 min-w-0">
-                <!-- Tombol Toggle Mobile -->
                 <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" title="Buka Menu">
                   <i data-lucide="menu" class="w-5 h-5"></i>
                 </button>
-                <!-- Tombol Hide/Show Sidebar Desktop -->
                 <button type="button" onclick="toggleDesktopSidebar()" class="hidden lg:inline-flex p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" title="${isCollapsed ? 'Tampilkan Sidebar' : 'Sembunyikan Sidebar'}">
                   <i data-lucide="${isCollapsed ? 'panel-left-open' : 'panel-left-close'}" class="w-5 h-5"></i>
                 </button>
@@ -290,13 +282,13 @@
               </div>
             </header>
 
-            <!-- KONTEN HALAMAN UTAMA (DENGAN ANIMASI SWIPE UP) -->
             <div id="admin-page-content" class="flex-1 p-4 sm:p-6 min-w-0 panel-swipe-up">
               ${contentHtml}
             </div>
           </div>
         </div>
       `;
+    }
 
     function renderAdminPortal() {
       const container = document.getElementById('admin-app');
@@ -548,6 +540,7 @@
       adminPortalState.userName = '';
       adminPortalState.view = 'menu';
       adminPortalState.mobileSidebarOpen = false;
+      adminPortalState.sidebarCollapsed = false;
       state.role = null;
       renderAdminPortal();
       showToast('Anda telah keluar.', 'info');
