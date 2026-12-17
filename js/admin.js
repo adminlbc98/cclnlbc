@@ -1,5 +1,5 @@
 // =========================================================
-// GLOBAL PROCESS LOADER (SHOW / HIDE)
+// GLOBAL PROCESS LOADER (SELF-CONTAINED CSS + JS)
 // =========================================================
 function ensureProcessLoaderDOM() {
   if (!document.getElementById('process-loader-style')) {
