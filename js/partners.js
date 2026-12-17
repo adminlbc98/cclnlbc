@@ -23,6 +23,9 @@ let partnerSearchTimer = null;
 
 async function fetchPartnersData() {
   partnerState.isLoading = true;
+  if (typeof showProcessLoader === 'function') {
+    showProcessLoader('Memuat Data Mitra', 'Mengambil data dari database...');
+  }
   const isTsk = partnerState.activeTab === 'tsk';
   const tableName = isTsk ? 'mitra_tsk' : 'mitra_p3mi';
 
@@ -75,8 +78,11 @@ async function fetchPartnersData() {
     partnerState.activeCount = activeRes.count || 0;
     partnerState.tskTotalBadge = tskCountRes.count || 0;
     partnerState.p3miTotalBadge = p3miCountRes.count || 0;
-  } finally {
+} finally {
     partnerState.isLoading = false;
+    if (typeof hideProcessLoader === 'function') {
+      hideProcessLoader();
+    }
   }
 }
 
