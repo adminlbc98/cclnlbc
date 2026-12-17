@@ -56,15 +56,24 @@ function formatRupiahFinance(num) {
   return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID');
 }
 
-async function fetchFinanceRecords() {
-  const { data, error } = await sbClient
-    .from('keuangan_lpk')
-    .select('*')
-    .order('tanggal', { ascending: false })
-    .order('created_at', { ascending: false });
+async function fetchFinanceRecords(showLoader = true) {
+  if (showLoader && typeof showFinanceLoader === 'function') {
+    showFinanceLoader('Memuat Data Keuangan', 'Mengambil catatan transaksi...');
+  }
+  try {
+    const { data, error } = await sbClient
+      .from('keuangan_lpk')
+      .select('*')
+      .order('tanggal', { ascending: false })
+      .order('created_at', { ascending: false });
 
-  if (error) throw new Error(error.message);
-  financeState.records = data || [];
+    if (error) throw new Error(error.message);
+    financeState.records = data || [];
+  } finally {
+    if (showLoader && typeof hideFinanceLoader === 'function') {
+      hideFinanceLoader();
+    }
+  }
 }
 
 function getFilteredFinanceRecords() {
@@ -424,6 +433,13 @@ async function saveFinanceRecord(e, editId) {
   const btn = document.getElementById('btn-save-fin');
   if (btn) btn.disabled = true;
 
+  if (typeof showFinanceLoader === 'function') {
+    showFinanceLoader(
+      editId ? 'Memperbarui Transaksi' : 'Menyimpan Transaksi',
+      'Menyimpan ke database & sinkronisasi Google Sheets...'
+    );
+  }
+
   try {
     const payload = {
       tipe: document.getElementById('fin-tipe').value,
@@ -444,7 +460,7 @@ async function saveFinanceRecord(e, editId) {
       if (error) throw new Error(error.message);
     }
 
-    await fetchFinanceRecords();
+    await fetchFinanceRecords(false);
     await syncCellToGoogleSheet(payload.tanggal, payload.kategori);
 
     if (prevRecord && (prevRecord.tanggal !== payload.tanggal || prevRecord.kategori !== payload.kategori)) {
@@ -457,16 +473,24 @@ async function saveFinanceRecord(e, editId) {
     showToast('Gagal menyimpan transaksi: ' + err.message, 'error');
   } finally {
     if (btn) btn.disabled = false;
+    if (typeof hideFinanceLoader === 'function') {
+      hideFinanceLoader();
+    }
   }
 }
 
 async function deleteFinanceRecord(id) {
   if (!confirm('Hapus catatan transaksi keuangan ini?')) return;
   const target = financeState.records.find(r => String(r.id) === String(id));
+
+  if (typeof showFinanceLoader === 'function') {
+    showFinanceLoader('Menghapus Transaksi', 'Memperbarui database & Google Sheets...');
+  }
+
   try {
     const { error } = await sbClient.from('keuangan_lpk').delete().eq('id', id);
     if (error) throw new Error(error.message);
-    await fetchFinanceRecords();
+    await fetchFinanceRecords(false);
     if (target) {
       await syncCellToGoogleSheet(target.tanggal, target.kategori);
     }
@@ -474,6 +498,10 @@ async function deleteFinanceRecord(id) {
     showToast('Transaksi berhasil dihapus & disinkronkan ke Google Sheets.', 'success');
   } catch (err) {
     showToast('Gagal menghapus: ' + err.message, 'error');
+  } finally {
+    if (typeof hideFinanceLoader === 'function') {
+      hideFinanceLoader();
+    }
   }
 }
 
