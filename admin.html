@@ -21,15 +21,19 @@
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <link rel="stylesheet" href="css/style.css?v=3" />
   <link rel="stylesheet" href="css/dark-mode.css" />
+  <style>
+    /* Sembunyikan header lama bawaan sub-halaman agar tidak dobel dengan Topbar Adminator */
+    #admin-page-content > header {
+      display: none !important;
+    }
+    #admin-page-content > main {
+      max-width: 100% !important;
+      padding: 0 !important;
+    }
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+<body class="bg-[#eef2f6] text-slate-800 min-h-screen flex flex-col">
   <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 no-print"></div>
-  <button type="button" id="theme-toggle-btn" onclick="toggleAdminTheme()" class="fixed bottom-4 left-4 z-50 no-print inline-flex items-center gap-2 px-3.5 py-2 rounded-full bg-slate-900 dark:bg-amber-500 text-white dark:text-slate-950 border border-slate-700 dark:border-amber-400 shadow-lg text-xs font-bold hover:scale-105 transition-transform cursor-pointer">
-    <span id="theme-toggle-icon-wrap" class="inline-flex items-center">
-      <i data-lucide="moon" class="w-3.5 h-3.5"></i>
-    </span>
-    <span id="theme-toggle-label">Dark Mode</span>
-  </button>
   <div id="modal-container" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4 overflow-y-auto"></div>
   <div id="admin-app" class="flex-1 flex flex-col"></div>
 
@@ -58,7 +62,7 @@
       }
     });
   </script>
-   <script src="js/config.js"></script>
+  <script src="js/config.js"></script>
   <script src="js/utils.js"></script>
   <script src="js/admin.js?v=3"></script>
   <script src="js/applicants.js?v=2"></script>
@@ -71,6 +75,7 @@
       role: 'admin', // 'admin' | 'sensei'
       userName: '',
       view: 'menu', // 'menu' | 'billing' | 'applicants' | 'finance' | 'partners' | 'interview'
+      mobileSidebarOpen: false,
       applicants: [],
       applicantSearch: '',
       applicantStatusFilter: 'Semua',
@@ -100,18 +105,12 @@
       const root = document.documentElement;
       const isDark = root.classList.toggle('dark');
       localStorage.setItem('lpk_admin_theme', isDark ? 'dark' : 'light');
-      updateThemeFloatingBtn();
+      renderAdminPortal();
     }
 
-    function updateThemeFloatingBtn() {
-      const isDark = document.documentElement.classList.contains('dark');
-      const labelEl = document.getElementById('theme-toggle-label');
-      const iconWrap = document.getElementById('theme-toggle-icon-wrap');
-      if (labelEl) labelEl.textContent = isDark ? 'Light Mode' : 'Dark Mode';
-      if (iconWrap) {
-        iconWrap.innerHTML = `<i data-lucide="${isDark ? 'sun' : 'moon'}" class="w-3.5 h-3.5"></i>`;
-      }
-      refreshIconsSafe();
+    function toggleMobileSidebar() {
+      adminPortalState.mobileSidebarOpen = !adminPortalState.mobileSidebarOpen;
+      renderAdminPortal();
     }
 
     function openPhotoPreviewModal(photoUrl, caption) {
@@ -133,6 +132,141 @@
         </div>
       `;
       refreshIconsSafe();
+    }
+
+    function renderAdminLayoutShell(contentHtml, pageTitle = 'Dashboard') {
+      const v = adminPortalState.view || 'menu';
+      const isDark = document.documentElement.classList.contains('dark');
+      const baruCount = adminPortalState.applicants.filter(a => a.status_pendaftaran === 'Baru').length;
+      const isSensei = adminPortalState.role === 'sensei';
+
+      const menuItems = isSensei
+        ? [
+            { id: 'interview', label: 'Siap Interview', icon: 'user-check', action: "setAdminView('interview')" },
+            { id: 'partners', label: 'Mitra TSK & P3MI', icon: 'handshake', action: "setAdminView('partners')" }
+          ]
+        : [
+            { id: 'menu', label: 'Dashboard', icon: 'layout-dashboard', action: "setAdminView('menu')" },
+            { id: 'billing', label: 'Siswa & Cicilan', icon: 'wallet', action: "setAdminView('billing')" },
+            { id: 'applicants', label: 'Pendaftar Baru', icon: 'clipboard-list', action: 'openApplicantsPage()', badge: baruCount > 0 ? baruCount : null },
+            { id: 'finance', label: 'Keuangan & Kas', icon: 'landmark', action: 'openFinancePage()' },
+            { id: 'partners', label: 'Mitra TSK & P3MI', icon: 'handshake', action: 'openPartnersPage()' },
+            { id: 'interview', label: 'Siap Interview', icon: 'user-check', action: 'openInterviewPage()' }
+          ];
+
+      const sidebarContent = `
+        <!-- Brand Logo -->
+        <div class="h-16 px-5 flex items-center justify-between border-b border-slate-200 dark:border-slate-800 shrink-0">
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-9 h-9 rounded-lg bg-slate-900 dark:bg-white p-1 flex items-center justify-center shrink-0">
+              <img src="${LOGO_URL}" alt="LPK Bali Costa" class="w-full h-full object-contain" />
+            </div>
+            <div class="min-w-0">
+              <p class="text-sm font-extrabold tracking-tight text-slate-900 dark:text-white truncate">BALI COSTA</p>
+              <p class="text-[10px] font-semibold text-amber-600 uppercase tracking-wider">Admin Panel</p>
+            </div>
+          </div>
+          <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Navigasi Menu -->
+        <nav class="flex-1 p-3 space-y-1 overflow-y-auto">
+          <p class="px-3 pt-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">Menu Utama</p>
+          ${menuItems.map(item => {
+            const active = v === item.id;
+            return `
+              <button
+                type="button"
+                onclick="adminPortalState.mobileSidebarOpen = false; ${item.action}"
+                class="w-full flex items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-red-50 text-red-700 border border-red-200/80 dark:bg-red-500/15 dark:text-red-400 dark:border-red-500/30'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white border border-transparent'
+                }"
+              >
+                <span class="flex items-center gap-3 min-w-0">
+                  <i data-lucide="${item.icon}" class="w-4 h-4 shrink-0 ${active ? 'text-red-600 dark:text-red-400' : 'text-slate-400'}"></i>
+                  <span class="truncate">${item.label}</span>
+                </span>
+                ${item.badge ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-600 text-white shrink-0">${item.badge}</span>` : ''}
+              </button>
+            `;
+          }).join('')}
+        </nav>
+
+        <!-- Footer Sidebar -->
+        <div class="p-3 border-t border-slate-200 dark:border-slate-800 space-y-1 shrink-0">
+          <button type="button" onclick="toggleAdminTheme()" class="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+            <i data-lucide="${isDark ? 'sun' : 'moon'}" class="w-4 h-4 text-amber-500"></i>
+            <span>${isDark ? 'Light Mode' : 'Dark Mode'}</span>
+          </button>
+          <button type="button" onclick="portalLogout()" class="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 cursor-pointer">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+            <span>Keluar</span>
+          </button>
+        </div>
+      `;
+
+      const displayName = adminPortalState.userName || (isSensei ? 'Sensei' : 'Admin');
+      const avatarInitial = displayName.charAt(0).toUpperCase();
+
+      return `
+        <div class="min-h-screen flex bg-[#eef2f6] dark:bg-slate-950 text-slate-800 dark:text-slate-100">
+          <!-- SIDEBAR DESKTOP -->
+          <aside class="w-60 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 hidden lg:flex flex-col fixed inset-y-0 left-0 z-40 no-print">
+            ${sidebarContent}
+          </aside>
+
+          <!-- SIDEBAR MOBILE DRAWER -->
+          ${adminPortalState.mobileSidebarOpen ? `
+            <div class="fixed inset-0 z-50 lg:hidden flex no-print">
+              <div class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs" onclick="toggleMobileSidebar()"></div>
+              <aside class="relative w-64 max-w-[80vw] bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 flex flex-col h-full z-10 shadow-2xl">
+                ${sidebarContent}
+              </aside>
+            </div>
+          ` : ''}
+
+          <!-- AREA KANAN -->
+          <div class="flex-1 lg:pl-60 flex flex-col min-w-0">
+            <!-- TOP NAVBAR ALA ADMINATOR -->
+            <header class="h-16 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between gap-4 no-print">
+              <div class="flex items-center gap-3 min-w-0">
+                <button type="button" onclick="toggleMobileSidebar()" class="lg:hidden p-2 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+                  <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <div class="min-w-0">
+                  <h1 class="text-sm sm:text-base font-extrabold text-slate-900 dark:text-white truncate">${escapeHtml(pageTitle)}</h1>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400 hidden sm:block truncate">LPK BALI COSTA — Management Workspace</p>
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                ${!isSensei ? `
+                  <button type="button" onclick="openApplicantsPage()" class="relative p-2 rounded-xl text-slate-500 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer" title="Pendaftar Siswa Baru">
+                    <i data-lucide="bell" class="w-4 h-4"></i>
+                    ${baruCount > 0 ? `<span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-600"></span>` : ''}
+                  </button>
+                ` : ''}
+                <div class="h-6 w-px bg-slate-200 dark:bg-slate-700 hidden sm:block"></div>
+                <div class="flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-full bg-slate-900 dark:bg-amber-500 text-amber-400 dark:text-slate-950 font-extrabold text-xs flex items-center justify-center">
+                    ${escapeHtml(avatarInitial)}
+                  </div>
+                  <span class="text-xs font-bold text-slate-700 dark:text-slate-200 hidden sm:inline">${escapeHtml(displayName)}</span>
+                </div>
+              </div>
+            </header>
+
+            <!-- KONTEN HALAMAN UTAMA -->
+            <div id="admin-page-content" class="flex-1 p-4 sm:p-6 min-w-0">
+              ${contentHtml}
+            </div>
+          </div>
+        </div>
+      `;
     }
 
     function renderAdminPortal() {
@@ -159,7 +293,7 @@
                   <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Password Admin</label>
                   <input type="password" id="portal-admin-pass" required placeholder="Masukkan password admin" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white" />
                 </div>
-                <button type="submit" id="btn-portal-admin-login" class="w-full py-2.5 px-4 bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-semibold rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 text-sm">
+                <button type="submit" id="btn-portal-admin-login" class="w-full py-2.5 px-4 bg-amber-600 hover:bg-amber-700 disabled:opacity-60 text-white font-semibold rounded-xl shadow-md transition-colors flex items-center justify-center gap-2 text-sm cursor-pointer">
                   <span>Masuk</span>
                   <i data-lucide="log-in" class="w-4 h-4"></i>
                 </button>
@@ -178,180 +312,139 @@
         if (adminPortalState.view !== 'interview' && adminPortalState.view !== 'partners') {
           adminPortalState.view = 'interview';
         }
-        container.innerHTML = adminPortalState.view === 'partners'
+        const senseiHtml = adminPortalState.view === 'partners'
           ? (typeof renderPartnersPage === 'function' ? renderPartnersPage() : '<div class="p-6 text-sm text-red-600">File js/partners.js belum dimuat.</div>')
           : (typeof renderInterviewPage === 'function' ? renderInterviewPage() : '<div class="p-6 text-sm text-red-600">File js/interview.js belum dimuat.</div>');
+        const senseiTitle = adminPortalState.view === 'partners' ? 'Mitra TSK & P3MI' : 'Kandidat Siap Interview';
+        container.innerHTML = renderAdminLayoutShell(senseiHtml, senseiTitle);
         refreshIconsSafe();
         return;
       }
 
+      const titles = {
+        menu: 'Dashboard Admin',
+        billing: 'Master Data Siswa & Cicilan',
+        applicants: 'Pendaftar Siswa Baru',
+        finance: 'Keuangan & Arus Kas',
+        partners: 'Mitra TSK & P3MI',
+        interview: 'Kandidat Siap Interview'
+      };
+
+      let pageHtml = '';
       if (adminPortalState.view === 'menu') {
-        container.innerHTML = renderAdminMenuChoice();
-        refreshIconsSafe();
-        return;
-      }
-
-      if (adminPortalState.view === 'billing') {
-        container.innerHTML = `
-          <div class="bg-slate-800 text-white border-b border-slate-700 px-4 sm:px-6 py-2 no-print">
-            <div class="max-w-6xl mx-auto flex items-center justify-between gap-2 text-xs">
-              <button type="button" onclick="setAdminView('menu')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-700 text-amber-400 font-semibold transition-colors cursor-pointer">
-                <i data-lucide="layout-grid" class="w-3.5 h-3.5"></i>
-                Menu Pilihan Admin
-              </button>
-              <button type="button" onclick="openApplicantsPage()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white font-semibold transition-colors cursor-pointer">
-                <i data-lucide="users" class="w-3.5 h-3.5 text-amber-400"></i>
-                Pendaftar Siswa Baru (${adminPortalState.applicants.length})
-              </button>
-            </div>
-          </div>
-          ${typeof renderAdminDashboard === 'function' ? renderAdminDashboard() : '<div class="p-6 text-sm text-red-600">Fungsi renderAdminDashboard tidak ditemukan.</div>'}
-        `;
-        refreshIconsSafe();
-        return;
-      }
-
-      if (adminPortalState.view === 'applicants') {
-        container.innerHTML = typeof renderApplicantsPage === 'function'
+        pageHtml = renderAdminMenuChoice();
+      } else if (adminPortalState.view === 'billing') {
+        pageHtml = typeof renderAdminDashboard === 'function'
+          ? renderAdminDashboard()
+          : '<div class="p-6 text-sm text-red-600">Fungsi renderAdminDashboard tidak ditemukan.</div>';
+      } else if (adminPortalState.view === 'applicants') {
+        pageHtml = typeof renderApplicantsPage === 'function'
           ? renderApplicantsPage()
           : '<div class="p-6 text-sm text-red-600">File js/applicants.js belum dimuat.</div>';
-        refreshIconsSafe();
-        return;
-      }
-
-      if (adminPortalState.view === 'finance') {
-        container.innerHTML = typeof renderFinancePage === 'function'
+      } else if (adminPortalState.view === 'finance') {
+        pageHtml = typeof renderFinancePage === 'function'
           ? renderFinancePage()
           : '<div class="p-6 text-sm text-red-600">File js/finance.js belum dimuat.</div>';
-        refreshIconsSafe();
-        return;
-      }
-
-      if (adminPortalState.view === 'partners') {
-        container.innerHTML = typeof renderPartnersPage === 'function'
+      } else if (adminPortalState.view === 'partners') {
+        pageHtml = typeof renderPartnersPage === 'function'
           ? renderPartnersPage()
           : '<div class="p-6 text-sm text-red-600">File js/partners.js belum dimuat.</div>';
-        refreshIconsSafe();
-        return;
-      }
-
-      if (adminPortalState.view === 'interview') {
-        container.innerHTML = typeof renderInterviewPage === 'function'
+      } else if (adminPortalState.view === 'interview') {
+        pageHtml = typeof renderInterviewPage === 'function'
           ? renderInterviewPage()
           : '<div class="p-6 text-sm text-red-600">File js/interview.js belum dimuat.</div>';
-        refreshIconsSafe();
       }
+
+      container.innerHTML = renderAdminLayoutShell(pageHtml, titles[adminPortalState.view] || 'Dashboard Admin');
+      refreshIconsSafe();
     }
 
     function renderAdminMenuChoice() {
       const baruCount = adminPortalState.applicants.filter(a => a.status_pendaftaran === 'Baru').length;
       return `
-        <header class="bg-slate-900 text-white border-b border-slate-800">
-          <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
-            <div class="flex items-center gap-3">
-              <div class="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
-                <img src="${LOGO_URL}" alt="Logo LPK Bali Costa" class="w-full h-full object-contain" />
-              </div>
-              <div>
-                <h1 class="text-base sm:text-lg font-bold tracking-tight">MENU ADMIN - LPK BALI COSTA</h1>
-                <p class="text-xs text-slate-300">Pilih halaman administrasi yang ingin dibuka</p>
-              </div>
-            </div>
-            <button type="button" onclick="portalLogout()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors cursor-pointer">
-              <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
-              Keluar
-            </button>
+        <div class="space-y-6">
+          <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 sm:p-6 shadow-xs">
+            <h2 class="text-lg font-extrabold text-slate-900 dark:text-white">Selamat Datang, ${escapeHtml(adminPortalState.userName || 'Admin')}!</h2>
+            <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">Pilih modul administrasi LPK BALI COSTA dari sidebar kiri atau kartu cepat di bawah ini.</p>
           </div>
-        </header>
 
-        <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-10 flex items-center">
-          <div class="w-full grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <button type="button" onclick="setAdminView('billing')" class="text-left bg-white hover:bg-amber-50/30 border-2 border-slate-200 hover:border-amber-500 rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-md transition-all group space-y-4 cursor-pointer">
-              <div class="w-12 h-12 rounded-2xl bg-slate-900 text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform">
-                <i data-lucide="wallet" class="w-6 h-6"></i>
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <button type="button" onclick="setAdminView('billing')" class="text-left bg-white dark:bg-slate-900 hover:border-amber-500 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs hover:shadow-md transition-all group space-y-4 cursor-pointer">
+              <div class="w-11 h-11 rounded-xl bg-slate-900 text-amber-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="wallet" class="w-5 h-5"></i>
               </div>
               <div>
-                <h2 class="text-lg font-extrabold text-slate-900">Data Siswa &amp; Cicilan Jepang</h2>
-                  <p class="text-xs sm:text-sm text-slate-500 mt-1">
-                    Database keseluruhan siswa (Belajar, Interview, Kerja di Jepang), biodata lengkap, mutasi cicilan, dan cetak kwitansi.
-                  </p>
+                <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Data Siswa &amp; Cicilan Jepang</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Database siswa (Belajar, Interview, Kerja di Jepang), biodata lengkap, mutasi cicilan, dan cetak kwitansi.</p>
               </div>
-              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700">
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400">
                 <span>Buka Halaman Penagihan</span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
               </div>
             </button>
 
-            <button type="button" onclick="openApplicantsPage()" class="text-left bg-white hover:bg-emerald-50/30 border-2 border-slate-200 hover:border-emerald-500 rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-md transition-all group space-y-4 cursor-pointer">
-              <div class="w-12 h-12 rounded-2xl bg-emerald-700 text-white flex items-center justify-center group-hover:scale-105 transition-transform">
-                <i data-lucide="clipboard-list" class="w-6 h-6"></i>
+            <button type="button" onclick="openApplicantsPage()" class="text-left bg-white dark:bg-slate-900 hover:border-emerald-500 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs hover:shadow-md transition-all group space-y-4 cursor-pointer">
+              <div class="w-11 h-11 rounded-xl bg-emerald-700 text-white flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="clipboard-list" class="w-5 h-5"></i>
               </div>
               <div>
                 <div class="flex items-center justify-between gap-2">
-                  <h2 class="text-lg font-extrabold text-slate-900">Pendaftar Siswa Baru</h2>
-                  <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                    ${adminPortalState.applicants.length} Data${baruCount > 0 ? ` (${baruCount} Baru)` : ''}
+                  <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Pendaftar Siswa Baru</h3>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">
+                    ${adminPortalState.applicants.length}${baruCount > 0 ? ` (${baruCount} Baru)` : ''}
                   </span>
                 </div>
-                <p class="text-xs sm:text-sm text-slate-500 mt-1">
-                  Cek foto wajah, tinggi/berat badan, follow-up WA, edit data formulir, export Excel, dan print form A4.
-                </p>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Cek foto wajah, tinggi/berat badan, follow-up WA, edit data formulir, export Excel, dan print form A4.</p>
               </div>
-              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 dark:text-emerald-400">
                 <span>Buka Daftar Pendaftar</span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
               </div>
             </button>
 
-            <button type="button" onclick="openFinancePage()" class="text-left bg-white hover:bg-sky-50/30 border-2 border-slate-200 hover:border-sky-500 rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-md transition-all group space-y-4 cursor-pointer">
-              <div class="w-12 h-12 rounded-2xl bg-sky-700 text-white flex items-center justify-center group-hover:scale-105 transition-transform">
-                <i data-lucide="landmark" class="w-6 h-6"></i>
+            <button type="button" onclick="openFinancePage()" class="text-left bg-white dark:bg-slate-900 hover:border-sky-500 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs hover:shadow-md transition-all group space-y-4 cursor-pointer">
+              <div class="w-11 h-11 rounded-xl bg-sky-700 text-white flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="landmark" class="w-5 h-5"></i>
               </div>
               <div>
-                <h2 class="text-lg font-extrabold text-slate-900">Pemasukan &amp; Pengeluaran</h2>
-                <p class="text-xs sm:text-sm text-slate-500 mt-1">
-                  Catat arus kas masuk &amp; keluar operasional LPK, pantau laba bersih bulanan, dan export laporan.
-                </p>
+                <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Pemasukan &amp; Pengeluaran</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Catat arus kas masuk &amp; keluar operasional LPK, pantau laba bersih bulanan, dan export laporan.</p>
               </div>
-              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700">
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-sky-700 dark:text-sky-400">
                 <span>Buka Laporan Keuangan</span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
               </div>
             </button>
 
-            <button type="button" onclick="openPartnersPage()" class="text-left bg-white hover:bg-indigo-50/30 border-2 border-slate-200 hover:border-indigo-500 rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-md transition-all group space-y-4 cursor-pointer">
-              <div class="w-12 h-12 rounded-2xl bg-indigo-700 text-white flex items-center justify-center group-hover:scale-105 transition-transform">
-                <i data-lucide="handshake" class="w-6 h-6"></i>
+            <button type="button" onclick="openPartnersPage()" class="text-left bg-white dark:bg-slate-900 hover:border-indigo-500 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs hover:shadow-md transition-all group space-y-4 cursor-pointer">
+              <div class="w-11 h-11 rounded-xl bg-indigo-700 text-white flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="handshake" class="w-5 h-5"></i>
               </div>
               <div>
-                <h2 class="text-lg font-extrabold text-slate-900">Mitra TSK &amp; P3MI</h2>
-                <p class="text-xs sm:text-sm text-slate-500 mt-1">
-                  Kelola daftar TSK Jepang &amp; P3MI Indonesia secara terpisah lengkap dengan nomor izin, PIC, dan status MoU/PKS.
-                </p>
+                <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Mitra TSK &amp; P3MI</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">Kelola daftar TSK Jepang &amp; P3MI Indonesia secara terpisah lengkap dengan nomor izin, PIC, dan status MoU/PKS.</p>
               </div>
-              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700">
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-400">
                 <span>Buka List TSK &amp; P3MI</span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
               </div>
             </button>
 
-            <button type="button" onclick="openInterviewPage()" class="text-left bg-white hover:bg-amber-50/30 border-2 border-slate-200 hover:border-amber-500 rounded-2xl p-6 sm:p-8 shadow-sm hover:shadow-md transition-all group space-y-4 cursor-pointer">
-              <div class="w-12 h-12 rounded-2xl bg-amber-600 text-white flex items-center justify-center group-hover:scale-105 transition-transform">
-                <i data-lucide="user-check" class="w-6 h-6"></i>
+            <button type="button" onclick="openInterviewPage()" class="text-left bg-white dark:bg-slate-900 hover:border-amber-500 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xs hover:shadow-md transition-all group space-y-4 cursor-pointer">
+              <div class="w-11 h-11 rounded-xl bg-amber-600 text-white flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i data-lucide="user-check" class="w-5 h-5"></i>
               </div>
               <div>
-                <h2 class="text-lg font-extrabold text-slate-900">Kandidat Siap Interview</h2>
-                <p class="text-xs sm:text-sm text-slate-500 mt-1">
-                  List gaya Excel kandidat siap matching (Usia &amp; BMI otomatis, JFT/JLPT, SSW, SIM, dan CV Online).
-                </p>
+                <h3 class="text-base font-extrabold text-slate-900 dark:text-white">Kandidat Siap Interview</h3>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">List gaya Excel kandidat siap matching (Usia &amp; BMI otomatis, JFT/JLPT, SSW, SIM, dan CV Online).</p>
               </div>
-              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700">
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 dark:text-amber-400">
                 <span>Buka List Kandidat</span>
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
               </div>
             </button>
           </div>
-        </main>
+        </div>
       `;
     }
 
@@ -425,6 +518,7 @@
       adminPortalState.role = 'admin';
       adminPortalState.userName = '';
       adminPortalState.view = 'menu';
+      adminPortalState.mobileSidebarOpen = false;
       state.role = null;
       renderAdminPortal();
       showToast('Anda telah keluar.', 'info');
@@ -438,7 +532,6 @@
     window.logout = portalLogout;
 
     renderAdminPortal();
-    updateThemeFloatingBtn();
   </script>
 </body>
 </html>
