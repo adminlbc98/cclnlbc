@@ -483,27 +483,27 @@ function renderAdminDashboard() {
     { key: 'Resign', label: `Resign (${countByStage.Resign})` },
     { key: 'Back to Bali', label: `Back to Bali (${countByStage['Back to Bali']})` }
   ];
-  
+
   return `
     <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-white p-1 flex items-center justify-center shrink-0">
             <img src="${LOGO_URL}" alt="Logo LPK Bali Costa" class="w-full h-full object-contain" />
           </div>
-          <div>
-            <h1 class="text-base sm:text-lg font-bold tracking-tight">MASTER DATA SISWA &amp; CICILAN - LPK BALI COSTA</h1>
-            <p class="text-xs text-slate-300">Database Siswa (Belajar, Interview, Kerja di Jepang) &amp; Mutasi Pembayaran</p>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight truncate">MASTER DATA SISWA &amp; CICILAN - LPK BALI COSTA</h1>
+            <p class="text-[11px] text-slate-300 truncate">Database Siswa (Belajar, Interview, Kerja di Jepang) &amp; Mutasi Pembayaran</p>
           </div>
         </div>
-        <button type="button" onclick="logout()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors cursor-pointer">
+        <button type="button" onclick="logout()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition-colors cursor-pointer shrink-0">
           <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
           Keluar
         </button>
       </div>
     </header>
 
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
       <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div class="bg-sky-50/80 rounded-2xl border border-sky-200 p-4 shadow-sm">
           <div class="flex items-center justify-between text-sky-800 mb-1.5">
@@ -520,7 +520,7 @@ function renderAdminDashboard() {
             <i data-lucide="plane-takeoff" class="w-4 h-4 text-emerald-600"></i>
           </div>
           <p class="text-lg sm:text-xl font-extrabold text-emerald-800">${countByStage['Kerja di Jepang']} Siswa</p>
-          <p class="text-[11px] text-emerald-700/80 mt-1">Lunas: ${countByStage['Selesai / Lunas']} &bull; Total: ${state.students.length} Siswa</p>
+          <p class="text-[11px] text-emerald-700/80 mt-1">Lunas: ${lunasCount} &bull; Total: ${state.students.length} Siswa</p>
         </div>
 
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
@@ -543,59 +543,59 @@ function renderAdminDashboard() {
       </section>
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <!-- KOLOM KIRI: LIST KESELURUHAN SISWA DENGAN FILTER TAHAPAN -->
+        <!-- KOLOM KIRI: LIST KESELURUHAN SISWA -->
         <div class="lg:col-span-4 space-y-4">
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-3">
-            <div class="flex items-center justify-between">
+            <!-- Header Sidebar Rapi -->
+            <div class="flex items-center justify-between gap-2">
               <h2 class="text-sm font-bold text-slate-900">List Siswa (${filteredStudents.length})</h2>
-              <button type="button" onclick="openAddStudentModal()" class="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors cursor-pointer">
-                <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                Tambah Siswa 
-             <div class="flex items-center gap-1.5">
-  <button type="button" onclick="openImportStudentsModal()" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors cursor-pointer">
-    <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-    Import Excel
-  </button>
-  <button type="button" onclick="openAddStudentModal()" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold rounded-xl shadow-sm transition-colors cursor-pointer">
-    <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-    Tambah
-  </button>
-</div>
+              <button type="button" onclick="openImportStudentsModal()" class="inline-flex items-center gap-1 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold rounded-lg shadow-sm transition-colors cursor-pointer shrink-0">
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+                Import Excel
+              </button>
+            </div>
+            <button type="button" onclick="openAddStudentModal()" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-xl shadow-sm transition-colors cursor-pointer">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              Tambah Siswa Baru
+            </button>
 
             <!-- FILTER TAHAP SISWA -->
-            <div class="flex flex-wrap gap-1.5">
-              ${filterTabs.map(tab => {
-                const active = stageFilter === tab.key;
-                return `
+            <div class="space-y-2 pt-1">
+              <div class="flex flex-wrap gap-1.5">
+                ${filterTabs.map(tab => {
+                  const active = stageFilter === tab.key;
+                  return `
+                    <button
+                      type="button"
+                      onclick="setAdminStageFilter('${tab.key}')"
+                      class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-slate-900 text-amber-400 border-slate-900'
+                          : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                      }"
+                    >${tab.label}</button>
+                  `;
+                }).join('')}
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+                <span class="text-[11px] font-bold text-slate-500">Cicilan:</span>
+                ${[
+                  { key: 'Semua', label: `Semua (${state.students.length})` },
+                  { key: 'Belum Lunas', label: `Belum (${belumLunasCount})` },
+                  { key: 'Lunas', label: `Lunas (${lunasCount})` }
+                ].map(cTab => `
                   <button
                     type="button"
-                    onclick="setAdminStageFilter('${tab.key}')"
-                    class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer ${
-                      active
-                        ? 'bg-slate-900 text-amber-400 border-slate-900'
-                        : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'
+                    onclick="setAdminCicilanFilter('${cTab.key}')"
+                    class="px-2 py-0.5 rounded-md text-[10px] font-bold border cursor-pointer ${
+                      cicilanFilter === cTab.key
+                        ? 'bg-emerald-700 text-white border-emerald-700'
+                        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
                     }"
-                  >${tab.label}</button>
-                `;
-              }).join('')}
-              <div class="flex items-center gap-1.5 pt-1">
-  <span class="text-[11px] font-bold text-slate-500">Cicilan:</span>
-  ${[
-    { key: 'Semua', label: `Semua (${state.students.length})` },
-    { key: 'Belum Lunas', label: `Belum Lunas (${belumLunasCount})` },
-    { key: 'Lunas', label: `Lunas (${lunasCount})` }
-  ].map(cTab => `
-    <button
-      type="button"
-      onclick="setAdminCicilanFilter('${cTab.key}')"
-      class="px-2 py-0.5 rounded-md text-[10px] font-bold border cursor-pointer ${
-        cicilanFilter === cTab.key
-          ? 'bg-emerald-700 text-white border-emerald-700'
-          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
-      }"
-    >${cTab.label}</button>
-  `).join('')}
-</div>
+                  >${cTab.label}</button>
+                `).join('')}
+              </div>
             </div>
 
             <div class="relative">
@@ -612,6 +612,7 @@ function renderAdminDashboard() {
                 const isSelected = selectedStudent && s.id === selectedStudent.id;
                 const sSum = calculateStudentSummary(s);
                 const stage = s.statusSiswa || 'Kerja di Jepang';
+                const isLunasStatus = (s.statusCicilan || 'Belum Lunas') === 'Lunas';
                 return `
                   <button type="button" onclick="selectAdminStudent('${s.id}')" class="w-full text-left p-3 rounded-xl transition-colors flex items-center justify-between gap-2 my-1 cursor-pointer ${isSelected ? 'bg-slate-900 text-white' : 'hover:bg-slate-50 text-slate-800'}">
                     <div class="min-w-0 space-y-1">
@@ -622,18 +623,14 @@ function renderAdminDashboard() {
                       </span>
                     </div>
                     <div class="text-right shrink-0">
-                      <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-md block ${isSelected ? 'bg-slate-800 text-emerald-400' : 'bg-emerald-50 text-emerald-700'}">
-                        ${sSum.persentase}%
+                      <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border block ${
+                        isLunasStatus
+                          ? 'bg-emerald-600 text-white border-emerald-600'
+                          : (isSelected ? 'bg-slate-800 text-amber-400 border-slate-700' : 'bg-amber-50 text-amber-800 border-amber-200')
+                      }">
+                        ${isLunasStatus ? 'LUNAS' : `${sSum.persentase}%`}
                       </span>
-                    <div class="text-right shrink-0 space-y-1">
-  <span class="text-[10px] font-extrabold px-2 py-0.5 rounded-md border block ${
-    (s.statusCicilan || 'Belum Lunas') === 'Lunas'
-      ? 'bg-emerald-600 text-white border-emerald-600'
-      : (isSelected ? 'bg-slate-800 text-amber-400 border-slate-700' : 'bg-amber-50 text-amber-800 border-amber-200')
-  }">
-    ${(s.statusCicilan || 'Belum Lunas') === 'Lunas' ? 'LUNAS' : `${sSum.persentase}%`}
-  </span>
-</div>
+                    </div>
                   </button>
                 `;
               }).join('')}
@@ -647,8 +644,9 @@ function renderAdminDashboard() {
             <div class="space-y-5">
               <!-- KARTU BIODATA & STATUS TAHAPAN SISWA -->
               <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
-                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 pb-4 border-b border-slate-100">
-                  <div class="flex items-start gap-3.5">
+                <!-- Baris 1: Profil + Dropdown Status -->
+                <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-4 border-b border-slate-100">
+                  <div class="flex items-start gap-3.5 min-w-0">
                     ${selectedStudent.fotoUrl ? `
                       <img src="${escapeHtml(selectedStudent.fotoUrl)}" alt="${escapeHtml(selectedStudent.nama)}" onclick="openPhotoPreviewModal('${escapeHtml(selectedStudent.fotoUrl)}', '${escapeHtml(selectedStudent.nama)}')" class="w-16 h-16 rounded-2xl object-cover border border-slate-200 shrink-0 cursor-pointer" />
                     ` : `
@@ -657,54 +655,56 @@ function renderAdminDashboard() {
                       </div>
                     `}
 
-                    <div>
-                      <div class="flex flex-wrap items-center gap-2 mb-1">
-                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                          ${selectedStudent.id}
-                        </span>
-                        <select
-                          onchange="quickUpdateStudentStage('${selectedStudent.id}', this.value)"
-                          class="px-2.5 py-1 rounded-lg text-xs font-bold border cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 ${getStageBadgeClass(selectedStudent.statusSiswa || 'Kerja di Jepang')}"
-                          title="Ubah Tahapan Siswa"
-                        >
-                          ${STUDENT_STAGE_OPTIONS.map(opt => `
-                            <option value="${opt}" ${(selectedStudent.statusSiswa || 'Kerja di Jepang') === opt ? 'selected' : ''}>${opt}</option>
-                          `).join('')}
-                        </select>
-                        <select
-  onchange="quickUpdateCicilanStatus('${selectedStudent.id}', this.value)"
-  class="px-2.5 py-1 rounded-lg text-xs font-bold border cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500 ${getCicilanStatusBadgeClass(selectedStudent.statusCicilan || 'Belum Lunas')}"
-  title="Ubah Status Pelunasan Cicilan"
->
-  ${CICILAN_STATUS_OPTIONS.map(opt => `
-    <option value="${opt}" ${(selectedStudent.statusCicilan || 'Belum Lunas') === opt ? 'selected' : ''}>Cicilan: ${opt}</option>
-  `).join('')}
-</select>
-                      </div>
-                      <h2 class="text-lg font-extrabold text-slate-900">${selectedStudent.nama}</h2>
-                      <p class="text-xs text-slate-500">
+                    <div class="min-w-0">
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 mb-1">
+                        ${selectedStudent.id}
+                      </span>
+                      <h2 class="text-lg font-extrabold text-slate-900 leading-tight">${selectedStudent.nama}</h2>
+                      <p class="text-xs text-slate-500 mt-0.5">
                         ${selectedStudent.batch} &bull; Penempatan: <strong class="text-slate-700">${selectedStudent.penempatan || '-'}</strong>
                         ${selectedStudent.bidang ? ` &bull; Bidang: <strong class="text-slate-700">${selectedStudent.bidang}</strong>` : ''}
                       </p>
                     </div>
                   </div>
 
-                  <div class="flex flex-wrap items-center gap-1.5 shrink-0">
-                    ${waUrl ? `
-                      <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-semibold">
-                        <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
-                        WA Siswa
-                      </a>
-                    ` : ''}
-                    <button type="button" onclick="openEditStudentModal('${selectedStudent.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold cursor-pointer">
-                      <i data-lucide="user-cog" class="w-3.5 h-3.5 text-amber-400"></i>
-                      Edit Biodata &amp; Profil
-                    </button>
-                    <button type="button" onclick="handleResetStudentPin('${selectedStudent.id}', '${String(selectedStudent.nama || '').replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold cursor-pointer">
-                      <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                      Reset PIN
-                    </button>
+                  <div class="flex flex-wrap sm:flex-col items-stretch gap-1.5 shrink-0 sm:min-w-[170px]">
+                    <select
+                      onchange="quickUpdateStudentStage('${selectedStudent.id}', this.value)"
+                      class="px-2.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 ${getStageBadgeClass(selectedStudent.statusSiswa || 'Kerja di Jepang')}"
+                      title="Ubah Tahapan Siswa"
+                    >
+                      ${STUDENT_STAGE_OPTIONS.map(opt => `
+                        <option value="${opt}" ${(selectedStudent.statusSiswa || 'Kerja di Jepang') === opt ? 'selected' : ''}>${opt}</option>
+                      `).join('')}
+                    </select>
+                    <select
+                      onchange="quickUpdateCicilanStatus('${selectedStudent.id}', this.value)"
+                      class="px-2.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer focus:outline-none focus:ring-2 focus:ring-emerald-500 ${getCicilanStatusBadgeClass(selectedStudent.statusCicilan || 'Belum Lunas')}"
+                      title="Ubah Status Pelunasan Cicilan"
+                    >
+                      ${CICILAN_STATUS_OPTIONS.map(opt => `
+                        <option value="${opt}" ${(selectedStudent.statusCicilan || 'Belum Lunas') === opt ? 'selected' : ''}>Cicilan: ${opt}</option>
+                      `).join('')}
+                    </select>
                   </div>
+                </div>
+
+                <!-- Baris 2: Toolbar Aksi Rapi Sejajar -->
+                <div class="flex flex-wrap items-center gap-2">
+                  ${waUrl ? `
+                    <a href="${waUrl}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-semibold transition-colors">
+                      <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
+                      WA Siswa
+                    </a>
+                  ` : ''}
+                  <button type="button" onclick="openEditStudentModal('${selectedStudent.id}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition-colors cursor-pointer">
+                    <i data-lucide="user-cog" class="w-3.5 h-3.5 text-amber-400"></i>
+                    Edit Biodata &amp; Profil
+                  </button>
+                  <button type="button" onclick="handleResetStudentPin('${selectedStudent.id}', '${String(selectedStudent.nama || '').replace(/'/g, "\\'")}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 text-xs font-semibold transition-colors cursor-pointer">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    Reset PIN
+                  </button>
                 </div>
 
                 <!-- GRID BIODATA LENGKAP SISWA -->
@@ -783,7 +783,13 @@ function renderAdminDashboard() {
                       </tr>
                     </thead>
                     <tbody class="divide-y divide-slate-100 text-xs sm:text-sm">
-                      ${selectedStudent.cicilan.map((item, idx) => {
+                      ${selectedStudent.cicilan.length === 0 ? `
+                        <tr>
+                          <td colspan="6" class="py-6 text-center text-xs text-slate-500">
+                            Belum ada data cicilan. Klik <strong>Tambah Cicilan (Ke-1)</strong> di bawah untuk mulai mencatat.
+                          </td>
+                        </tr>
+                      ` : selectedStudent.cicilan.map((item, idx) => {
                         const rowKey = getPaymentRowKey(selectedStudent.id, idx);
                         const isEditing = !!(state.editingPaymentRows && state.editingPaymentRows[rowKey]);
                         const terbayarNum = Number(item.terbayar || 0);
@@ -871,7 +877,7 @@ function renderAdminDashboard() {
             </div>
           ` : `
             <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500 text-sm">
-              Belum ada data siswa pada filter ini. Klik <strong>Tambah Siswa</strong> untuk membuat akun siswa baru.
+              Belum ada data siswa pada filter ini. Klik <strong>Tambah Siswa Baru</strong> untuk membuat akun siswa baru.
             </div>
           `}
         </div>
@@ -879,7 +885,6 @@ function renderAdminDashboard() {
     </main>
   `;
 }
-
 async function handleSavePayments(e, studentId) {
   e.preventDefault();
   const student = state.students.find(s => s.id === studentId);
