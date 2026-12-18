@@ -7,55 +7,87 @@ body {
 }
 
 /* =========================================================
-   VARIABEL WARNA MODERN (INSPIRED BY SALES OVERVIEW)
+   VARIABEL WARNA: JAPANESE MINIMALIST WARM BENTO
+   Brand: LPK BALI COSTA (Merah, Cokelat, Putih, Hitam)
    ========================================================= */
 :root {
-  --bg: #f3f6fb;
-  --card: #ffffff;
-  --ink: #152038;
-  --muted: #62728b;
-  --line: #e2e8f1;
-  --accent: #2563EB;
-  --teal: #0bb69e;
-  --violet: #8b5cf6;
-  --amber: #f4a12d;
-  --positive: #087c59;
-  --danger: #be3445;
+  --bg-canvas: #FAF8F5;        /* Washi off-white */
+  --bg-card: #FFFFFF;          /* Putih bersih */
+  --bg-card-subtle: #F3EFEA;   /* Krem sangat muda */
+  --border-bento: #E6E0D8;     /* Garis tepi cokelat pucat */
+  --border-strong: #D1C7BB;    /* Garis tepi saat hover */
+  --text-primary: #1C1917;     /* Sumi / Hitam hangat */
+  --text-secondary: #57534E;   /* Abu-abu kecokelatan */
+  --text-muted: #8C8279;
+
+  --accent-red: #B91C1C;       /* Merah utama */
+  --accent-red-hover: #991B1B;
+  --accent-red-soft: #FEF2F2;
+  --accent-brown: #6F4E37;     /* Cokelat hangat */
+  --accent-brown-soft: #F4EFEA;
+
+  --positive: #065F46;         /* Matcha green */
+  --danger: #B91C1C;
+
+  --shadow-bento: 0 2px 10px rgba(28, 25, 23, 0.03);
+  --shadow-bento-hover: 0 8px 24px rgba(111, 78, 55, 0.09);
+
+  /* Alias agar variabel lama tetap kompatibel */
+  --bg: var(--bg-canvas);
+  --card: var(--bg-card);
+  --ink: var(--text-primary);
+  --muted: var(--text-secondary);
+  --line: var(--border-bento);
+  --accent: var(--accent-red);
 }
 
 html.dark {
-  --bg: #0c1424;
-  --card: #162238;
-  --ink: #f1f5ff;
-  --muted: #b0bed2;
-  --line: #30425c;
-  --accent: #60A5FA;
-  --teal: #41d7bc;
-  --violet: #a88aff;
-  --amber: #ffb94e;
-  --positive: #62ddac;
-  --danger: #ff8e9a;
+  --bg-canvas: #141210;        /* Warm charcoal */
+  --bg-card: #1E1B18;
+  --bg-card-subtle: #282420;
+  --border-bento: #332E29;
+  --border-strong: #4A433C;
+  --text-primary: #F5F2EE;
+  --text-secondary: #A8A29E;
+  --text-muted: #78716C;
+
+  --accent-red-soft: rgba(185, 28, 28, 0.18);
+  --accent-brown-soft: rgba(111, 78, 55, 0.25);
+
+  --positive: #6EE7B7;
+  --danger: #FCA5A5;
 }
 
 /* =========================================================
-   LIGHT MODE: KONTRAS BACKGROUND & BATAS CARD TEGAS
+   LIGHT MODE: WARM BENTO CANVAS & CARD
    ========================================================= */
 html:not(.dark) body {
-  background-color: var(--bg) !important;
-  color: var(--ink) !important;
+  background-color: var(--bg-canvas) !important;
+  color: var(--text-primary) !important;
 }
 
 html:not(.dark) .bg-white {
-  background-color: var(--card) !important;
-  border-color: var(--line) !important;
+  background-color: var(--bg-card) !important;
+  border-color: var(--border-bento) !important;
 }
 
-html:not(.dark) .bg-white.rounded-2xl {
-  box-shadow: 0 2px 4px rgba(25, 57, 107, 0.04), 0 4px 12px rgba(22, 48, 93, 0.03) !important;
+html:not(.dark) .bg-white.rounded-2xl,
+.bento-card {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-bento);
+  border-radius: 1.25rem;
+  box-shadow: var(--shadow-bento);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
-html:not(.dark) .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
-  border-color: var(--line) !important;
+.bento-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-bento-hover);
+}
+
+html:not(.dark) .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html:not(.dark) .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--border-bento) !important;
 }
 
 /* =========================================================
@@ -117,82 +149,12 @@ html:not(.dark) .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
   html.dark body,
   html.dark .bg-white {
     background-color: #ffffff !important;
-    color: #0f172a !important;
+    color: #1C1917 !important;
   }
   html.dark .text-slate-900,
   html.dark .text-slate-800,
   html.dark .text-slate-700,
   html.dark .text-slate-600 {
-    color: #0f172a !important;
+    color: #1C1917 !important;
   }
-}
-
-/* =========================================================
-   GLOBAL DARK MODE OVERRIDES - ADMIN PORTAL LPK BALI COSTA
-   ========================================================= */
-html.dark body {
-  background-color: var(--bg) !important;
-  color: var(--ink) !important;
-}
-
-html.dark .bg-white {
-  background-color: var(--card) !important;
-  color: var(--ink) !important;
-}
-
-html.dark .bg-slate-50,
-html.dark .bg-slate-50\/70,
-html.dark .bg-slate-100 {
-  background-color: #1e2d48 !important;
-  color: var(--ink) !important;
-}
-
-html.dark .bg-sky-50\/90 { background-color: rgba(12, 74, 110, 0.35) !important; }
-html.dark .bg-indigo-50\/90 { background-color: rgba(49, 46, 129, 0.35) !important; }
-html.dark .bg-amber-50\/90,
-html.dark .bg-amber-50\/40 { background-color: rgba(120, 53, 15, 0.3) !important; }
-html.dark .bg-emerald-50\/90 { background-color: rgba(6, 78, 59, 0.35) !important; }
-
-html.dark .text-slate-900,
-html.dark .text-slate-800 {
-  color: var(--ink) !important;
-}
-
-html.dark .text-slate-700,
-html.dark .text-slate-600,
-html.dark .text-slate-500 {
-  color: var(--muted) !important;
-}
-
-html.dark .text-indigo-800 { color: #a5b4fc !important; }
-html.dark .text-amber-800,
-html.dark .text-amber-700 { color: #ffb94e !important; }
-html.dark .text-emerald-700 { color: #62ddac !important; }
-html.dark .text-sky-700 { color: #60A5FA !important; }
-
-html.dark .border-slate-100,
-html.dark .border-slate-200,
-html.dark .border-slate-200\/80,
-html.dark .border-slate-300,
-html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
-html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
-  border-color: var(--line) !important;
-}
-
-html.dark input:not([type="file"]),
-html.dark select,
-html.dark textarea {
-  background-color: #101b30 !important;
-  border-color: var(--line) !important;
-  color: var(--ink) !important;
-}
-
-html.dark input::placeholder,
-html.dark textarea::placeholder {
-  color: #6b7f9e !important;
-}
-
-html.dark tr:hover,
-html.dark button.hover\:bg-slate-50:hover {
-  background-color: rgba(96, 165, 250, 0.08) !important;
 }
