@@ -3,235 +3,196 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Preview Animasi Loader - LPK BALI COSTA</title>
+  <title>Preview Animasi Login - LPK BALI COSTA</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-      background: #0b0f19;
-      color: #f8fafc;
-      min-height: 100vh;
-      padding: 32px 20px;
-    }
-    h1 {
-      text-align: center;
-      font-size: 20px;
-      margin-bottom: 6px;
-      color: #fbbf24;
-      letter-spacing: 0.5px;
-    }
-    p.sub {
-      text-align: center;
-      font-size: 13px;
-      color: #94a3b8;
-      margin-bottom: 28px;
-    }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 20px;
-      max-width: 960px;
-      margin: 0 auto;
-    }
-    .card {
-      background: linear-gradient(145deg, #1e293b, #0f172a);
-      border: 1px solid rgba(251, 191, 36, 0.25);
-      border-radius: 18px;
-      padding: 28px 20px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 18px;
-      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
-    }
-    .stage {
-      height: 76px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .label {
-      font-size: 13px;
-      font-weight: 700;
-      color: #fff;
-      text-align: center;
-    }
-    .tag {
-      font-size: 11px;
-      color: #fbbf24;
-      margin-top: 2px;
-      text-align: center;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(145deg, #2C211B 0%, #141210 100%);
     }
 
-    /* 1. PULSE RADAR */
-    .radar { position: relative; width: 64px; height: 64px; }
-    .radar span {
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      border: 3px solid #ef4444;
-      animation: radarPulse 1.6s ease-out infinite;
+    /* 1. Animasi Kartu Login Muncul (Fade + Slide Up + Scale) */
+    @keyframes loginFadeUp {
+      0% {
+        opacity: 0;
+        transform: translateY(24px) scale(0.96);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
     }
-    .radar span:nth-child(2) { animation-delay: 0.53s; border-color: #f59e0b; }
-    .radar span:nth-child(3) { animation-delay: 1.06s; border-color: #fbbf24; }
-    .radar::after {
-      content: '';
-      position: absolute;
-      inset: 25px;
-      background: #fbbf24;
-      border-radius: 50%;
-      box-shadow: 0 0 14px #fbbf24;
-    }
-    @keyframes radarPulse {
-      0% { transform: scale(0.2); opacity: 1; }
-      100% { transform: scale(1.1); opacity: 0; }
+    .login-animate {
+      animation: loginFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    /* 2. NEON WAVE BARS */
-    .bars { display: flex; align-items: center; gap: 6px; height: 48px; }
-    .bars span {
-      width: 7px;
+    /* 2. Animasi Logo Membal Halus (Stagger setelah kartu muncul) */
+    @keyframes logoPop {
+      0% {
+        opacity: 0;
+        transform: scale(0.7) rotate(-6deg);
+      }
+      70% {
+        transform: scale(1.06) rotate(2deg);
+      }
+      100% {
+        opacity: 1;
+        transform: scale(1) rotate(0deg);
+      }
+    }
+    .logo-animate {
+      opacity: 0;
+      animation: logoPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+    }
+
+    /* 3. Animasi Ring Pulse di Belakang Logo */
+    @keyframes ringPulse {
+      0% {
+        transform: scale(0.95);
+        opacity: 0.7;
+      }
+      100% {
+        transform: scale(1.45);
+        opacity: 0;
+      }
+    }
+    .logo-ring {
+      animation: ringPulse 1.8s ease-out infinite;
+    }
+
+    /* 4. Animasi Isi Form Muncul Berurutan */
+    @keyframes itemSlide {
+      0% {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .stagger-1 { opacity: 0; animation: itemSlide 0.4s ease-out 0.25s forwards; }
+    .stagger-2 { opacity: 0; animation: itemSlide 0.4s ease-out 0.35s forwards; }
+    .stagger-3 { opacity: 0; animation: itemSlide 0.4s ease-out 0.45s forwards; }
+
+    /* 5. Spinner Loading Tombol Login */
+    @keyframes btnSpin {
+      to { transform: rotate(360deg); }
+    }
+    .btn-spinner {
+      width: 16px;
       height: 16px;
-      border-radius: 99px;
-      background: linear-gradient(180deg, #fbbf24, #ef4444);
-      box-shadow: 0 0 10px rgba(239, 68, 68, 0.6);
-      animation: waveBar 0.9s ease-in-out infinite;
-    }
-    .bars span:nth-child(2) { animation-delay: 0.12s; }
-    .bars span:nth-child(3) { animation-delay: 0.24s; }
-    .bars span:nth-child(4) { animation-delay: 0.36s; }
-    .bars span:nth-child(5) { animation-delay: 0.48s; }
-    @keyframes waveBar {
-      0%, 100% { height: 14px; opacity: 0.6; }
-      50% { height: 48px; opacity: 1; }
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-top-color: #ffffff;
+      border-radius: 9999px;
+      animation: btnSpin 0.65s linear infinite;
+      display: inline-block;
     }
 
-    /* 3. FOLDING GRID 2x2 */
-    .cube-grid {
-      width: 44px;
-      height: 44px;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 6px;
-      transform: rotate(45deg);
+    /* 6. Overlay Transition Saat Login Berhasil */
+    @keyframes successPop {
+      0% { transform: scale(0.5); opacity: 0; }
+      70% { transform: scale(1.1); }
+      100% { transform: scale(1); opacity: 1; }
     }
-    .cube-grid span {
-      background: #ef4444;
-      border-radius: 4px;
-      animation: cubeScale 1.2s ease-in-out infinite;
-    }
-    .cube-grid span:nth-child(2) { background: #f59e0b; animation-delay: 0.15s; }
-    .cube-grid span:nth-child(3) { background: #fbbf24; animation-delay: 0.3s; }
-    .cube-grid span:nth-child(4) { background: #dc2626; animation-delay: 0.45s; }
-    @keyframes cubeScale {
-      0%, 70%, 100% { transform: scale(1); opacity: 1; }
-      35% { transform: scale(0.35); opacity: 0.4; }
-    }
-
-    /* 4. DIAMOND SPINNER */
-    .diamond {
-      width: 40px;
-      height: 40px;
-      border: 3px solid #fbbf24;
-      border-radius: 6px;
-      box-shadow: 0 0 16px rgba(251, 191, 36, 0.5);
-      animation: diamondSpin 1.4s cubic-bezier(0.68, -0.55, 0.27, 1.55) infinite;
-      position: relative;
-    }
-    .diamond::after {
-      content: '';
-      position: absolute;
-      inset: 8px;
-      background: #ef4444;
-      border-radius: 3px;
-      animation: diamondInner 1.4s ease-in-out infinite alternate;
-    }
-    @keyframes diamondSpin {
-      0% { transform: rotate(0deg); }
-      50% { transform: rotate(180deg); border-color: #ef4444; }
-      100% { transform: rotate(360deg); }
-    }
-    @keyframes diamondInner {
-      from { transform: scale(0.6); }
-      to { transform: scale(1); }
-    }
-
-    /* 5. BOUNCING DOTS */
-    .dots { display: flex; gap: 10px; align-items: center; }
-    .dots span {
-      width: 14px;
-      height: 14px;
-      border-radius: 50%;
-      animation: dotJump 0.7s ease-in-out infinite alternate;
-    }
-    .dots span:nth-child(1) { background: #ef4444; box-shadow: 0 0 12px #ef4444; }
-    .dots span:nth-child(2) { background: #fbbf24; box-shadow: 0 0 12px #fbbf24; animation-delay: 0.2s; }
-    .dots span:nth-child(3) { background: #f8fafc; box-shadow: 0 0 12px #f8fafc; animation-delay: 0.4s; }
-    @keyframes dotJump {
-      from { transform: translateY(6px); opacity: 0.6; }
-      to { transform: translateY(-10px); opacity: 1; }
-    }
-
-    /* 6. LASER PROGRESS BAR */
-    .laser-wrap {
-      width: 160px;
-      height: 6px;
-      background: #334155;
-      border-radius: 99px;
-      overflow: hidden;
-      position: relative;
-    }
-    .laser-bar {
-      position: absolute;
-      top: 0;
-      left: -45%;
-      width: 45%;
-      height: 100%;
-      border-radius: 99px;
-      background: linear-gradient(90deg, transparent, #ef4444, #fbbf24, #ffffff);
-      box-shadow: 0 0 14px #fbbf24;
-      animation: laserSlide 1.1s linear infinite;
-    }
-    @keyframes laserSlide {
-      to { left: 100%; }
+    .success-check {
+      animation: successPop 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
   </style>
 </head>
-<body>
-  <h1>Preview Animasi Loader — LPK BALI COSTA</h1>
-  <p class="sub">Pilih nomor yang paling cocok, nanti langsung gw bikinin blok siap paste buat js/admin.js</p>
+<body class="min-h-screen flex flex-col items-center justify-center p-4">
 
-  <div class="grid">
-    <div class="card">
-      <div class="stage"><div class="radar"><span></span><span></span><span></span></div></div>
-      <div><div class="label">1. Pulse Radar</div><div class="tag">Cocok buat scan / sync DB</div></div>
-    </div>
+  <!-- Kontrol Preview -->
+  <div class="mb-4 flex items-center gap-2">
+    <button onclick="replayPreview()" class="px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-stone-200 text-xs font-semibold border border-white/15 transition-colors cursor-pointer">
+      Ulangi Animasi Masuk
+    </button>
+  </div>
 
-    <div class="card">
-      <div class="stage"><div class="bars"><span></span><span></span><span></span><span></span><span></span></div></div>
-      <div><div class="label">2. Neon Wave Bars</div><div class="tag">Modern &amp; techy</div></div>
-    </div>
+  <!-- Wadah Kartu Login -->
+  <div id="preview-wrapper" class="w-full max-w-md">
+    <div id="login-card" class="w-full bg-white rounded-2xl shadow-2xl border border-[#3E3028] overflow-hidden login-animate">
+      
+      <!-- Header Gelap + Logo -->
+      <div class="px-6 py-8 text-center relative overflow-hidden" style="background-color: #1C1917;">
+        <div class="relative inline-flex items-center justify-center mb-3">
+          <span class="absolute inset-0 rounded-2xl bg-[#B91C1C] logo-ring"></span>
+          <div class="relative w-16 h-16 rounded-2xl bg-white p-1.5 shadow-lg flex items-center justify-center logo-animate">
+            <span class="text-[#B91C1C] font-extrabold text-xs leading-tight text-center">BALI<br/>COSTA</span>
+          </div>
+        </div>
+        <h1 class="text-xl font-extrabold text-white tracking-tight">LPK BALI COSTA</h1>
+        <p class="text-stone-300 text-xs mt-1">Portal Siswa — Tagihan, Cicilan &amp; Absensi</p>
+      </div>
 
-    <div class="card">
-      <div class="stage"><div class="cube-grid"><span></span><span></span><span></span><span></span></div></div>
-      <div><div class="label">3. Folding Grid 2x2</div><div class="tag">Elegan &amp; corporate</div></div>
-    </div>
+      <!-- Form Login -->
+      <form onsubmit="simulateLogin(event)" class="p-6 sm:p-8 space-y-4 bg-[#FAF8F5]">
+        <div class="stagger-1">
+          <label class="block text-xs font-bold uppercase tracking-wider text-[#57534E] mb-1.5">ID Siswa</label>
+          <input
+            type="text"
+            value="BC-2026-001"
+            class="w-full px-3.5 py-2.5 rounded-xl text-sm border border-[#E6E0D8] bg-white text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#B91C1C]"
+          />
+        </div>
 
-    <div class="card">
-      <div class="stage"><div class="diamond"></div></div>
-      <div><div class="label">4. Diamond Spinner</div><div class="tag">Geometri dinamis</div></div>
-    </div>
+        <div class="stagger-2">
+          <label class="block text-xs font-bold uppercase tracking-wider text-[#57534E] mb-1.5">PIN (6 Digit Angka)</label>
+          <input
+            type="password"
+            value="123456"
+            class="w-full px-3.5 py-2.5 rounded-xl text-sm border border-[#E6E0D8] bg-white text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#B91C1C]"
+          />
+        </div>
 
-    <div class="card">
-      <div class="stage"><div class="dots"><span></span><span></span><span></span></div></div>
-      <div><div class="label">5. Bouncing Dots</div><div class="tag">Simpel &amp; minimalis</div></div>
-    </div>
-
-    <div class="card">
-      <div class="stage"><div class="laser-wrap"><div class="laser-bar"></div></div></div>
-      <div><div class="label">6. Laser Progress Bar</div><div class="tag">Ringkas &amp; cepat</div></div>
+        <div class="stagger-3 pt-1">
+          <button
+            type="submit"
+            id="btn-demo-login"
+            class="w-full py-2.5 px-4 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>Masuk</span>
+            <i data-lucide="arrow-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </form>
     </div>
   </div>
+
+  <script>
+    lucide.createIcons();
+
+    function replayPreview() {
+      const card = document.getElementById('login-card');
+      const btn = document.getElementById('btn-demo-login');
+      btn.disabled = false;
+      btn.className = 'w-full py-2.5 px-4 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2 cursor-pointer';
+      btn.innerHTML = '<span>Masuk</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
+      lucide.createIcons();
+
+      // Trigger ulang semua animasi CSS
+      const clone = card.cloneNode(true);
+      card.parentNode.replaceChild(clone, card);
+      lucide.createIcons();
+    }
+
+    function simulateLogin(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btn-demo-login');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="btn-spinner"></span><span>Memverifikasi...</span>';
+
+      // Simulasi loading Supabase 1.4 detik → sukses
+      setTimeout(() => {
+        btn.className = 'w-full py-2.5 px-4 rounded-xl bg-emerald-600 text-white font-bold text-sm shadow-md transition-all flex items-center justify-center gap-2';
+        btn.innerHTML = '<i data-lucide="check-circle-2" class="w-4 h-4 success-check"></i><span>Login Berhasil!</span>';
+        lucide.createIcons();
+      }, 1400);
+    }
+  </script>
 </body>
 </html>
