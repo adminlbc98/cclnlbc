@@ -216,3 +216,22 @@ html:not(.dark) .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
 .success-check {
   animation: successPop 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+/* =========================================================
+   HIGHLIGHT HOVER BARIS TABEL (WARM BENTO - LEBIH TEGAS)
+   ========================================================= */
+table tbody tr {
+  transition: background-color 0.12s ease, box-shadow 0.12s ease;
+}
+
+table tbody tr:hover {
+  /* Cokelat-amber hangat yang jauh lebih jelas dari kuning tipis */
+  background-color: #EFE4D4 !important;
+  /* Garis aksen tebal 4px di sisi kiri baris yang ditunjuk kursor */
+  box-shadow: inset 4px 0 0 #B91C1C;
+}
+
+/* Versi Dark Mode agar tetap nyaman di mata */
+.dark table tbody tr:hover {
+  background-color: #2E251F !important;
+  box-shadow: inset 4px 0 0 #DC2626;
+}
