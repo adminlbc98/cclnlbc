@@ -19,26 +19,22 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <link rel="stylesheet" href="css/style.css?v=3" />
+  <link rel="stylesheet" href="css/style.css?v=4" />
   <link rel="stylesheet" href="css/dark-mode.css" />
   <style>
-    /* =========================================
-       THEME: Japanese Minimalist Warm Bento
-       Brand: LPK BALI COSTA
-       ========================================= */
     :root {
-      --bg-canvas: #FAF8F5;        /* Washi off-white */
-      --bg-card: #FFFFFF;          /* Putih bersih */
-      --bg-card-subtle: #F3EFEA;   /* Krem sangat muda */
-      --border-bento: #E6E0D8;     /* Garis tepi cokelat pucat */
-      --border-strong: #D1C7BB;    /* Garis tepi saat hover */
-      --text-primary: #1C1917;     /* Sumi / Hitam hangat */
-      --text-secondary: #57534E;   /* Abu-abu kecokelatan */
+      --bg-canvas: #FAF8F5;
+      --bg-card: #FFFFFF;
+      --bg-card-subtle: #F3EFEA;
+      --border-bento: #E6E0D8;
+      --border-strong: #D1C7BB;
+      --text-primary: #1C1917;
+      --text-secondary: #57534E;
       --text-muted: #8C8279;
-      --accent-red: #B91C1C;       /* Merah utama */
+      --accent-red: #B91C1C;
       --accent-red-hover: #991B1B;
       --accent-red-soft: #FEF2F2;
-      --accent-brown: #6F4E37;     /* Cokelat hangat */
+      --accent-brown: #6F4E37;
       --accent-brown-soft: #F4EFEA;
       --shadow-bento: 0 2px 10px rgba(28, 25, 23, 0.03);
       --shadow-bento-hover: 0 8px 24px rgba(111, 78, 55, 0.09);
@@ -76,7 +72,6 @@
       box-shadow: var(--shadow-bento-hover);
     }
 
-    /* Sembunyikan header lama bawaan sub-halaman agar tidak dobel dengan Topbar */
     #admin-page-content > header {
       display: none !important;
     }
@@ -85,26 +80,16 @@
       padding: 0 !important;
     }
 
-    /* Animasi Swipe Up halus setiap pindah panel */
     @keyframes panelSwipeUp {
-      0% {
-        opacity: 0;
-        transform: translateY(18px);
-      }
-      100% {
-        opacity: 1;
-        transform: translateY(0);
-      }
+      0% { opacity: 0; transform: translateY(18px); }
+      100% { opacity: 1; transform: translateY(0); }
     }
     .panel-swipe-up {
       animation: panelSwipeUp 0.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    /* Pastikan saat print kuitansi latar belakang tetap putih bersih */
     @media print {
-      body {
-        background-color: #FFFFFF !important;
-      }
+      body { background-color: #FFFFFF !important; }
     }
   </style>
 </head>
@@ -143,7 +128,7 @@
   <script src="js/admin.js?v=3"></script>
   <script src="js/applicants.js?v=2"></script>
   <script src="js/finance.js"></script>
-  <script src="js/partners.js?v=3"></script>
+  <script src="js/partners.js?v=4"></script>
   <script src="js/interview.js"></script>
   <script src="js/absensi.js?v=1"></script>
   <script>
@@ -236,7 +221,8 @@
             { id: 'applicants', label: 'Pendaftar Baru', icon: 'clipboard-list', action: 'openApplicantsPage()', badge: baruCount > 0 ? baruCount : null },
             { id: 'finance', label: 'Keuangan & Kas', icon: 'landmark', action: 'openFinancePage()' },
             { id: 'partners', label: 'Mitra TSK & P3MI', icon: 'handshake', action: 'openPartnersPage()' },
-            { id: 'interview', label: 'Siap Interview', icon: 'user-check', action: 'openInterviewPage()' }
+            { id: 'interview', label: 'Siap Interview', icon: 'user-check', action: 'openInterviewPage()' },
+            { id: 'absensi', label: 'Absensi & QR', icon: 'qr-code', action: 'openAbsensiPage()' }
           ];
 
       const sidebarContent = `
@@ -393,15 +379,21 @@
         return;
       }
 
-      if (adminPortalState.role === 'sensei' && view !== 'interview' && view !== 'partners' && view !== 'absensi') {
-        adminPortalState.view = 'interview';
-        renderAdminPortal();
-        return;
-      }
-        const senseiHtml = adminPortalState.view === 'partners'
-          ? (typeof renderPartnersPage === 'function' ? renderPartnersPage() : '<div class="p-6 text-sm text-red-600">File js/partners.js belum dimuat.</div>')
-          : (typeof renderInterviewPage === 'function' ? renderInterviewPage() : '<div class="p-6 text-sm text-red-600">File js/interview.js belum dimuat.</div>');
-        const senseiTitle = adminPortalState.view === 'partners' ? 'Mitra TSK & P3MI' : 'Kandidat Siap Interview';
+      if (adminPortalState.role === 'sensei') {
+        if (adminPortalState.view !== 'interview' && adminPortalState.view !== 'partners' && adminPortalState.view !== 'absensi') {
+          adminPortalState.view = 'interview';
+        }
+        let senseiHtml = '';
+        let senseiTitle = 'Kandidat Siap Interview';
+        if (adminPortalState.view === 'partners') {
+          senseiHtml = typeof renderPartnersPage === 'function' ? renderPartnersPage() : '<div class="p-6 text-sm text-red-600">File js/partners.js belum dimuat.</div>';
+          senseiTitle = 'Mitra TSK & P3MI';
+        } else if (adminPortalState.view === 'absensi') {
+          senseiHtml = typeof renderAbsensiPage === 'function' ? renderAbsensiPage() : '<div class="p-6 text-sm text-red-600">File js/absensi.js belum dimuat.</div>';
+          senseiTitle = 'Absensi Kelas & QR Code';
+        } else {
+          senseiHtml = typeof renderInterviewPage === 'function' ? renderInterviewPage() : '<div class="p-6 text-sm text-red-600">File js/interview.js belum dimuat.</div>';
+        }
         container.innerHTML = renderAdminLayoutShell(senseiHtml, senseiTitle);
         refreshIconsSafe();
         return;
@@ -413,8 +405,8 @@
         applicants: 'Pendaftar Siswa Baru',
         finance: 'Keuangan & Arus Kas',
         partners: 'Mitra TSK & P3MI',
-        interview: 'Kandidat Siap Interview'
-        absensi: 'Absensi Kelas & QR Code',
+        interview: 'Kandidat Siap Interview',
+        absensi: 'Absensi Kelas & QR Code'
       };
 
       let pageHtml = '';
@@ -445,7 +437,6 @@
           ? renderAbsensiPage()
           : '<div class="p-6 text-sm text-red-600">File js/absensi.js belum dimuat.</div>';
       }
-    
 
       container.innerHTML = renderAdminLayoutShell(pageHtml, titles[adminPortalState.view] || 'Dashboard Admin');
       refreshIconsSafe();
@@ -540,13 +531,27 @@
                 <i data-lucide="arrow-right" class="w-4 h-4"></i>
               </div>
             </button>
+
+            <button type="button" onclick="openAbsensiPage()" class="bento-card text-left p-6 group space-y-4 cursor-pointer">
+              <div class="w-11 h-11 rounded-xl flex items-center justify-center text-white group-hover:scale-105 transition-transform" style="background-color: #6F4E37;">
+                <i data-lucide="qr-code" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="text-base font-extrabold" style="color: var(--text-primary);">Absensi Kelas &amp; QR Code</h3>
+                <p class="text-xs mt-1 leading-relaxed" style="color: var(--text-secondary);">Buka/tutup sesi absen harian, tampilkan QR Code kelas, dan pantau jarak GPS check-in siswa.</p>
+              </div>
+              <div class="inline-flex items-center gap-1.5 text-xs font-bold" style="color: var(--accent-brown);">
+                <span>Buka Panel Absensi</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </div>
+            </button>
           </div>
         </div>
       `;
     }
 
     function setAdminView(view) {
-      if (adminPortalState.role === 'sensei' && view !== 'interview' && view !== 'partners') {
+      if (adminPortalState.role === 'sensei' && view !== 'interview' && view !== 'partners' && view !== 'absensi') {
         adminPortalState.view = 'interview';
         renderAdminPortal();
         return;
