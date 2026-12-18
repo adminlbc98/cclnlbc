@@ -217,28 +217,29 @@ html:not(.dark) .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
   animation: successPop 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 /* =========================================================
-   HIGHLIGHT HOVER BARIS TABEL (TEMBUS KE SEMUA <td>)
+   HIGHLIGHT HOVER BARIS TABEL (ANTI NYANGKUT)
    ========================================================= */
-table tbody tr,
 table tbody tr td {
-  transition: background-color 0.12s ease, box-shadow 0.12s ease;
+  background-color: #FFFFFF;
 }
 
-table tbody tr:hover,
 table tbody tr:hover td {
   background-color: #EFE4D4 !important;
 }
 
-table tbody tr:hover {
+table tbody tr:hover td:first-child {
   box-shadow: inset 4px 0 0 #B91C1C;
 }
 
 /* Versi Dark Mode */
-.dark table tbody tr:hover,
+.dark table tbody tr td {
+  background-color: transparent;
+}
+
 .dark table tbody tr:hover td {
   background-color: #2E251F !important;
 }
 
-.dark table tbody tr:hover {
+.dark table tbody tr:hover td:first-child {
   box-shadow: inset 4px 0 0 #DC2626;
 }
