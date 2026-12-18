@@ -123,9 +123,12 @@ async function handleAbsensiTanggalFilter(tgl) {
 
 function renderAbsensiPage() {
   const active = absensiState.activeSesi;
+// Otomatis mengambil domain portal kamu (misal https://username.github.io/nama-repo/index.html)
+  const baseUrl = window.location.origin + window.location.pathname.replace(/admin\.html$/i, 'index.html');
+   const absenLink = active ? `${baseUrl}?absen=${encodeURIComponent(active.kode_token)}` : '';
   const qrUrl = active
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=${encodeURIComponent(active.kode_token)}`
-    : '';
+  ? `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&data=${encodeURIComponent(absenLink)}`
+  : '';
 
   return `
     <div class="space-y-6">
