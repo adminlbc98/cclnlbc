@@ -13,11 +13,23 @@ const partnerState = {
   p3miTotalBadge: 0,
   searchQuery: '',
   statusFilter: 'Semua',
+  bidangFilter: 'Semua',
   selectedId: null,
   currentPage: 1,
   pageSize: 50,
   isLoading: false
 };
+
+const PARTNER_BIDANG_OPTIONS = [
+  'Caregiver',
+  'Pertanian',
+  'Pengolahan Makanan',
+  'Perhotelan',
+  'Restoran',
+  'Konstruksi',
+  'Building Cleaning',
+  'Manufaktur'
+];
 
 let partnerSearchTimer = null;
 
@@ -43,6 +55,10 @@ async function fetchPartnersData(showLoader = true) {
 
     if (partnerState.statusFilter !== 'Semua') {
       query = query.eq('status_kerjasama', partnerState.statusFilter);
+    }
+
+    if (partnerState.bidangFilter !== 'Semua') {
+      query = query.ilike('bidang_ssw', `%${partnerState.bidangFilter}%`);
     }
 
     if (q) {
@@ -78,7 +94,7 @@ async function fetchPartnersData(showLoader = true) {
     partnerState.activeCount = activeRes.count || 0;
     partnerState.tskTotalBadge = tskCountRes.count || 0;
     partnerState.p3miTotalBadge = p3miCountRes.count || 0;
-} finally {
+  } finally {
     partnerState.isLoading = false;
     if (showLoader && typeof hideProcessLoader === 'function') {
       hideProcessLoader();
@@ -112,6 +128,7 @@ async function switchPartnerTab(tab) {
   partnerState.selectedId = null;
   partnerState.searchQuery = '';
   partnerState.statusFilter = 'Semua';
+  partnerState.bidangFilter = 'Semua';
   partnerState.currentPage = 1;
   try {
     await fetchPartnersData();
@@ -144,6 +161,17 @@ function handlePartnerSearch(val) {
 
 async function handlePartnerStatusFilter(val) {
   partnerState.statusFilter = val;
+  partnerState.currentPage = 1;
+  try {
+    await fetchPartnersData();
+  } catch (err) {
+    showToast(err.message, 'error');
+  }
+  renderAdminPortal();
+}
+
+async function handlePartnerBidangFilter(val) {
+  partnerState.bidangFilter = val;
   partnerState.currentPage = 1;
   try {
     await fetchPartnersData();
@@ -238,6 +266,9 @@ async function exportPartnersToCsv() {
 
   if (partnerState.statusFilter !== 'Semua') {
     query = query.eq('status_kerjasama', partnerState.statusFilter);
+  }
+  if (partnerState.bidangFilter !== 'Semua') {
+    query = query.ilike('bidang_ssw', `%${partnerState.bidangFilter}%`);
   }
   if (q) {
     const safeQ = q.replace(/,/g, ' ');
@@ -414,12 +445,20 @@ function renderPartnersTableView(isTsk, pageItems) {
             value="${escapeHtml(partnerState.searchQuery)}"
             oninput="handlePartnerSearch(this.value)"
             placeholder="${isTsk ? 'Cari nama TSK, prefektur, bahasa, PIC...' : 'Cari nama P3MI, SIP3MI, bidang, PIC...'}"
-            class="w-full sm:w-72 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white"
+            class="w-full sm:w-64 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white"
           />
+
+          <select onchange="handlePartnerBidangFilter(this.value)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700">
+            <option value="Semua" ${partnerState.bidangFilter === 'Semua' ? 'selected' : ''}>Semua Bidang SSW</option>
+            ${PARTNER_BIDANG_OPTIONS.map(b => `
+              <option value="${escapeHtml(b)}" ${partnerState.bidangFilter === b ? 'selected' : ''}>${escapeHtml(b)}</option>
+            `).join('')}
+          </select>
 
           <select onchange="handlePartnerStatusFilter(this.value)" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700">
             <option value="Semua" ${partnerState.statusFilter === 'Semua' ? 'selected' : ''}>Semua Status Kerja Sama</option>
             <option value="Aktif" ${partnerState.statusFilter === 'Aktif' ? 'selected' : ''}>Aktif (${isTsk ? 'MoU' : 'PKS'})</option>
+            <option value="Compatible" ${partnerState.statusFilter === 'Compatible' ? 'selected' : ''}>Compatible</option>
             <option value="Penjajakan" ${partnerState.statusFilter === 'Penjajakan' ? 'selected' : ''}>Penjajakan</option>
             <option value="Berakhir" ${partnerState.statusFilter === 'Berakhir' ? 'selected' : ''}>Berakhir</option>
           </select>
@@ -472,9 +511,11 @@ function renderPartnersTableView(isTsk, pageItems) {
               const stVal = item.status_kerjasama || 'Penjajakan';
               const stStyle = stVal === 'Aktif'
                 ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
-                : stVal === 'Berakhir'
-                  ? 'bg-red-50 border-red-300 text-red-800'
-                  : 'bg-amber-50 border-amber-300 text-amber-800';
+                : stVal === 'Compatible'
+                  ? 'bg-sky-50 border-sky-300 text-sky-800'
+                  : stVal === 'Berakhir'
+                    ? 'bg-red-50 border-red-300 text-red-800'
+                    : 'bg-amber-50 border-amber-300 text-amber-800';
 
               return `
                 <tr onclick="selectPartnerItem('${item.id}')" class="${idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'} hover:bg-amber-50/80 transition-colors cursor-pointer">
@@ -513,6 +554,7 @@ function renderPartnersTableView(isTsk, pageItems) {
                       class="px-2 py-1 text-xs font-bold border rounded-lg cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500 ${stStyle}"
                     >
                       <option value="Penjajakan" ${stVal === 'Penjajakan' ? 'selected' : ''}>Penjajakan</option>
+                      <option value="Compatible" ${stVal === 'Compatible' ? 'selected' : ''}>Compatible</option>
                       <option value="Aktif" ${stVal === 'Aktif' ? 'selected' : ''}>Aktif</option>
                       <option value="Berakhir" ${stVal === 'Berakhir' ? 'selected' : ''}>Berakhir</option>
                     </select>
@@ -799,6 +841,7 @@ function renderTskDetail(t) {
             <span class="text-xs font-bold text-slate-500">Status:</span>
             <select onchange="quickUpdatePartnerStatus('tsk', '${t.id}', this.value)" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 cursor-pointer">
               <option value="Penjajakan" ${t.status_kerjasama === 'Penjajakan' ? 'selected' : ''}>Penjajakan</option>
+              <option value="Compatible" ${t.status_kerjasama === 'Compatible' ? 'selected' : ''}>Compatible</option>
               <option value="Aktif" ${t.status_kerjasama === 'Aktif' ? 'selected' : ''}>Aktif (MoU)</option>
               <option value="Berakhir" ${t.status_kerjasama === 'Berakhir' ? 'selected' : ''}>Berakhir</option>
             </select>
@@ -924,6 +967,7 @@ function openTskModal(id = null) {
             <label class="block font-semibold text-slate-600 mb-1">Status Kerja Sama</label>
             <select id="tsk-status" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
               <option value="Penjajakan" ${(t?.status_kerjasama || 'Penjajakan') === 'Penjajakan' ? 'selected' : ''}>Penjajakan</option>
+              <option value="Compatible" ${t?.status_kerjasama === 'Compatible' ? 'selected' : ''}>Compatible</option>
               <option value="Aktif" ${t?.status_kerjasama === 'Aktif' ? 'selected' : ''}>Aktif (MoU)</option>
               <option value="Berakhir" ${t?.status_kerjasama === 'Berakhir' ? 'selected' : ''}>Berakhir</option>
             </select>
@@ -1062,6 +1106,7 @@ function renderP3miDetail(p) {
             <span class="text-xs font-bold text-slate-500">Status:</span>
             <select onchange="quickUpdatePartnerStatus('p3mi', '${p.id}', this.value)" class="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 cursor-pointer">
               <option value="Penjajakan" ${p.status_kerjasama === 'Penjajakan' ? 'selected' : ''}>Penjajakan</option>
+              <option value="Compatible" ${p.status_kerjasama === 'Compatible' ? 'selected' : ''}>Compatible</option>
               <option value="Aktif" ${p.status_kerjasama === 'Aktif' ? 'selected' : ''}>Aktif (PKS Resmi)</option>
               <option value="Berakhir" ${p.status_kerjasama === 'Berakhir' ? 'selected' : ''}>Berakhir</option>
             </select>
@@ -1181,6 +1226,7 @@ function openP3miModal(id = null) {
             <label class="block font-semibold text-slate-600 mb-1">Status Kerja Sama</label>
             <select id="p3mi-status" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl">
               <option value="Penjajakan" ${(p?.status_kerjasama || 'Penjajakan') === 'Penjajakan' ? 'selected' : ''}>Penjajakan</option>
+              <option value="Compatible" ${p?.status_kerjasama === 'Compatible' ? 'selected' : ''}>Compatible</option>
               <option value="Aktif" ${p?.status_kerjasama === 'Aktif' ? 'selected' : ''}>Aktif (PKS Resmi)</option>
               <option value="Berakhir" ${p?.status_kerjasama === 'Berakhir' ? 'selected' : ''}>Berakhir</option>
             </select>
