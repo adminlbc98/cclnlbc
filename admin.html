@@ -145,6 +145,7 @@
   <script src="js/finance.js"></script>
   <script src="js/partners.js?v=3"></script>
   <script src="js/interview.js"></script>
+  <script src="js/absensi.js?v=1"></script>
   <script>
     const adminPortalState = {
       loggedIn: false,
@@ -226,7 +227,8 @@
       const menuItems = isSensei
         ? [
             { id: 'interview', label: 'Siap Interview', icon: 'user-check', action: "setAdminView('interview')" },
-            { id: 'partners', label: 'Mitra TSK & P3MI', icon: 'handshake', action: "setAdminView('partners')" }
+            { id: 'partners', label: 'Mitra TSK & P3MI', icon: 'handshake', action: "setAdminView('partners')" },
+            { id: 'absensi', label: 'Absensi & QR', icon: 'qr-code', action: 'openAbsensiPage()' }
           ]
         : [
             { id: 'menu', label: 'Dashboard', icon: 'layout-dashboard', action: "setAdminView('menu')" },
@@ -391,10 +393,11 @@
         return;
       }
 
-      if (adminPortalState.role === 'sensei') {
-        if (adminPortalState.view !== 'interview' && adminPortalState.view !== 'partners') {
-          adminPortalState.view = 'interview';
-        }
+      if (adminPortalState.role === 'sensei' && view !== 'interview' && view !== 'partners' && view !== 'absensi') {
+        adminPortalState.view = 'interview';
+        renderAdminPortal();
+        return;
+      }
         const senseiHtml = adminPortalState.view === 'partners'
           ? (typeof renderPartnersPage === 'function' ? renderPartnersPage() : '<div class="p-6 text-sm text-red-600">File js/partners.js belum dimuat.</div>')
           : (typeof renderInterviewPage === 'function' ? renderInterviewPage() : '<div class="p-6 text-sm text-red-600">File js/interview.js belum dimuat.</div>');
@@ -411,6 +414,7 @@
         finance: 'Keuangan & Arus Kas',
         partners: 'Mitra TSK & P3MI',
         interview: 'Kandidat Siap Interview'
+        absensi: 'Absensi Kelas & QR Code',
       };
 
       let pageHtml = '';
@@ -436,7 +440,12 @@
         pageHtml = typeof renderInterviewPage === 'function'
           ? renderInterviewPage()
           : '<div class="p-6 text-sm text-red-600">File js/interview.js belum dimuat.</div>';
+      } else if (adminPortalState.view === 'absensi') {
+        pageHtml = typeof renderAbsensiPage === 'function'
+          ? renderAbsensiPage()
+          : '<div class="p-6 text-sm text-red-600">File js/absensi.js belum dimuat.</div>';
       }
+    
 
       container.innerHTML = renderAdminLayoutShell(pageHtml, titles[adminPortalState.view] || 'Dashboard Admin');
       refreshIconsSafe();
