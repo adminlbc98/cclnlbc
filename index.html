@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id">
-<head> 
+<head>
   <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <meta charset="UTF-8" />
@@ -11,7 +11,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <script>
@@ -19,21 +19,21 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['Inter', 'sans-serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif'],
           },
           colors: {
             navy: {
-              900: '#0F172A',
-              800: '#1E293B',
-              700: '#334155',
+              900: '#1C1917',
+              800: '#2C211B',
+              700: '#4A433C',
             },
             gold: {
-              600: '#D97706',
-              500: '#F59E0B',
-              50: '#FFFBEB',
+              600: '#6F4E37',
+              500: '#8C6245',
+              50: '#F4EFEA',
             },
             emerald: {
-              600: '#059669',
+              600: '#065F46',
               50: '#ECFDF5',
             }
           }
@@ -42,13 +42,13 @@
     }
   </script>
 
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=4" />
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-amber-200 selection:text-slate-900">
+<body class="min-h-screen flex flex-col antialiased selection:bg-[#FEF2F2] selection:text-[#B91C1C]">
 
   <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
   <div id="app" class="flex-1 flex flex-col"></div>
-  <div id="modal-container" class="fixed inset-0 z-40 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4 overflow-y-auto"></div>
+  <div id="modal-container" class="fixed inset-0 z-40 hidden items-center justify-center bg-stone-950/60 backdrop-blur-sm p-4 overflow-y-auto"></div>
 
   <script src="js/config.js"></script>
   <script src="js/utils.js"></script>
