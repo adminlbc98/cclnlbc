@@ -137,7 +137,7 @@ async function submitAbsenMandiri(event, siswaId, namaSiswa) {
 function renderStudentDashboard(student) {
   const summary = calculateStudentSummary(student);
   const safeNama = String(student.nama || '').replace(/'/g, "\\'");
-
+  cekAutoAbsenDariQR(student);
   return `
     <header class="bg-[#1C1917] text-white border-b border-[#332E29] sticky top-0 z-30">
       <div class="max-w-5xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between gap-4">
@@ -358,4 +358,25 @@ function openStudentReceiptModal(idx) {
     </div>
   `;
   lucide.createIcons();
+}
+// =========================================================
+// AUTO CHECK-IN DARI SCAN QR CODE (?absen=KODE)
+// =========================================================
+function cekAutoAbsenDariQR(student) {
+  const params = new URLSearchParams(window.location.search);
+  const tokenDariQR = params.get('absen');
+  if (!tokenDariQR || !student) return;
+
+  // Bersihkan parameter ?absen= di URL supaya tidak double-trigger saat refresh
+  const cleanUrl = window.location.origin + window.location.pathname;
+  window.history.replaceState({}, document.title, cleanUrl);
+
+  // Tunggu sebentar sampai input selesai dirender, lalu isi & otomatis submit
+  setTimeout(() => {
+    const inputEl = document.getElementById('student-absen-token');
+    if (inputEl) {
+      inputEl.value = tokenDariQR.toUpperCase();
+      submitAbsenMandiri(null, student.id, student.nama);
+    }
+  }, 400);
 }
