@@ -1,48 +1,51 @@
 function renderLoginView() {
   return `
-    <div class="flex-1 flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900">
-      <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200/60 overflow-hidden">
-        <div class="bg-slate-900 px-6 py-8 text-center relative overflow-hidden">
-          <div class="absolute top-0 right-0 w-32 h-32 bg-amber-500/10 rounded-full -mr-16 -mt-16 blur-xl"></div>
-          <div class="absolute bottom-0 left-0 w-24 h-24 bg-emerald-500/10 rounded-full -ml-12 -mb-12 blur-xl"></div>
-          <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-white p-1.5 shadow-md mb-3">
-            <img src="${LOGO_URL}" alt="Logo LPK Bali Costa" class="w-full h-full object-contain" />
+    <div class="flex-1 flex items-center justify-center p-4" style="background: linear-gradient(145deg, #2C211B 0%, #141210 100%);">
+      <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-[#3E3028] overflow-hidden login-animate">
+        <div class="px-6 py-8 text-center relative overflow-hidden" style="background-color: #1C1917;">
+          <div class="relative inline-flex items-center justify-center mb-3">
+            <span class="absolute inset-0 rounded-2xl bg-[#B91C1C] logo-ring"></span>
+            <div class="relative w-16 h-16 rounded-2xl bg-white p-1.5 shadow-lg flex items-center justify-center logo-animate">
+              <img src="${LOGO_URL}" alt="Logo LPK Bali Costa" class="w-full h-full object-contain" />
+            </div>
           </div>
-          <h1 class="text-2xl font-bold text-white tracking-tight">LPK BALI COSTA</h1>
-          <p class="text-slate-300 text-xs mt-1">Portal Informasi Tagihan &amp; Cicilan Siswa</p>
+          <h1 class="text-2xl font-extrabold text-white tracking-tight">LPK BALI COSTA</h1>
+          <p class="text-stone-300 text-xs mt-1">Portal Siswa — Tagihan, Cicilan &amp; Absensi</p>
         </div>
 
-        <div class="p-6 sm:p-8 space-y-5">
+        <div class="p-6 sm:p-8 space-y-5 bg-[#FAF8F5]">
           <form onsubmit="handleStudentLogin(event)" class="space-y-4">
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">ID Siswa</label>
+            <div class="stagger-1">
+              <label class="block text-xs font-bold text-[#57534E] uppercase tracking-wider mb-1.5">ID Siswa</label>
               <div class="relative">
-                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#8C8279]">
                   <i data-lucide="id-card" class="w-4 h-4"></i>
                 </div>
-                <input type="text" id="student-id-input" required placeholder="Masukkan ID Siswa (contoh: E5-123456)" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all uppercase" />
+                <input type="text" id="student-id-input" required placeholder="Masukkan ID Siswa (contoh: E5-123456)" class="w-full pl-10 pr-4 py-2.5 bg-white border border-[#E6E0D8] rounded-xl text-sm text-[#1C1917] focus:outline-none focus:ring-2 focus:ring-[#B91C1C] transition-all uppercase" />
               </div>
             </div>
 
-            <div>
-              <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">PIN (6 Digit Angka)</label>
+            <div class="stagger-2">
+              <label class="block text-xs font-bold text-[#57534E] uppercase tracking-wider mb-1.5">PIN (6 Digit Angka)</label>
               <div class="relative">
-                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-[#8C8279]">
                   <i data-lucide="key-round" class="w-4 h-4"></i>
                 </div>
-                <input type="password" id="student-pin-input" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 digit angka (cth: 123456)" class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm tracking-widest focus:outline-none focus:ring-2 focus:ring-amber-500 focus:bg-white transition-all" />
+                <input type="password" id="student-pin-input" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 digit angka (cth: 123456)" class="w-full pl-10 pr-4 py-2.5 bg-white border border-[#E6E0D8] rounded-xl text-sm text-[#1C1917] tracking-widest focus:outline-none focus:ring-2 focus:ring-[#B91C1C] transition-all" />
               </div>
             </div>
 
-            <button type="submit" id="btn-student-login" class="w-full py-2.5 px-4 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white font-semibold rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm">
-              <span>Lihat Tagihan Saya</span>
-              <i data-lucide="arrow-right" class="w-4 h-4"></i>
-            </button>
-
-            <div class="pt-1 text-center">
-              <button type="button" onclick="openSetPinModal()" class="text-xs font-semibold text-amber-700 hover:text-amber-800 underline underline-offset-2">
-                Belum punya PIN atau mau ganti PIN 6 digit?
+            <div class="stagger-3 space-y-3 pt-1">
+              <button type="submit" id="btn-student-login" class="w-full py-2.5 px-4 bg-[#B91C1C] hover:bg-[#991B1B] disabled:opacity-60 text-white font-bold rounded-xl shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 text-sm cursor-pointer">
+                <span>Masuk</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
               </button>
+
+              <div class="text-center">
+                <button type="button" onclick="openSetPinModal()" class="text-xs font-semibold text-[#6F4E37] hover:text-[#1C1917] underline underline-offset-2 cursor-pointer">
+                  Belum punya PIN atau mau ganti PIN 6 digit?
+                </button>
+              </div>
             </div>
           </form>
         </div>
@@ -82,7 +85,10 @@ async function handleStudentLogin(e) {
     return;
   }
 
-  if (btn) btn.disabled = true;
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<span class="btn-spinner"></span><span>Memverifikasi...</span>';
+  }
   try {
     const student = await fetchSingleStudent(idVal, pinVal);
     if (student) {
@@ -99,7 +105,11 @@ async function handleStudentLogin(e) {
   } catch (err) {
     showToast('Gagal memuat data siswa: ' + err.message, 'error');
   } finally {
-    if (btn) btn.disabled = false;
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<span>Masuk</span><i data-lucide="arrow-right" class="w-4 h-4"></i>';
+      lucide.createIcons();
+    }
   }
 }
 
@@ -109,33 +119,33 @@ function openSetPinModal(prefillId = '') {
   modal.classList.add('flex');
 
   modal.innerHTML = `
-    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden my-auto">
-      <div class="bg-slate-900 text-white px-6 py-4 flex items-center justify-between">
+    <div class="bg-white rounded-2xl shadow-2xl border border-[#E6E0D8] w-full max-w-md overflow-hidden my-auto">
+      <div class="bg-[#1C1917] text-white px-6 py-4 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <i data-lucide="key-round" class="w-5 h-5 text-amber-400"></i>
           <h3 class="text-base font-bold">Buat / Ganti PIN 6 Digit</h3>
         </div>
-        <button type="button" data-close-modal="true" onclick="closeModal(event)" class="text-slate-400 hover:text-white transition-colors cursor-pointer">
+        <button type="button" data-close-modal="true" onclick="closeModal(event)" class="text-stone-400 hover:text-white transition-colors cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
       <form onsubmit="handleSaveStudentPin(event)" class="p-6 space-y-4 text-sm">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">ID Siswa *</label>
-          <input type="text" id="pin-modal-id" required value="${prefillId}" placeholder="cth: E5-123456" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs uppercase" />
+          <label class="block text-xs font-semibold text-[#57534E] mb-1">ID Siswa *</label>
+          <input type="text" id="pin-modal-id" required value="${prefillId}" placeholder="cth: E5-123456" class="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E6E0D8] rounded-xl text-xs uppercase" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">PIN Lama (kosongkan jika baru pertama kali / habis direset)</label>
-          <input type="password" id="pin-modal-old" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 digit angka" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs tracking-widest" />
+          <label class="block text-xs font-semibold text-[#57534E] mb-1">PIN Lama (kosongkan jika baru pertama kali / habis direset)</label>
+          <input type="password" id="pin-modal-old" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 digit angka" class="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E6E0D8] rounded-xl text-xs tracking-widest" />
         </div>
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">PIN Baru (Wajib 6 Digit Angka) *</label>
-          <input type="password" id="pin-modal-new" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 digit angka" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs tracking-widest" />
+          <label class="block text-xs font-semibold text-[#57534E] mb-1">PIN Baru (Wajib 6 Digit Angka) *</label>
+          <input type="password" id="pin-modal-new" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="6 digit angka" class="w-full px-3 py-2 bg-[#FAF8F5] border border-[#E6E0D8] rounded-xl text-xs tracking-widest" />
         </div>
-        <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-          <button type="button" data-close-modal="true" onclick="closeModal(event)" class="px-4 py-2 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-100 text-xs font-semibold cursor-pointer">Tutup</button>
-          <button type="submit" id="btn-save-pin" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold">Simpan PIN</button>
+        <div class="pt-3 border-t border-[#E6E0D8] flex justify-end gap-2">
+          <button type="button" data-close-modal="true" onclick="closeModal(event)" class="px-4 py-2 rounded-xl border border-[#E6E0D8] text-[#57534E] hover:bg-[#F3EFEA] text-xs font-semibold cursor-pointer">Tutup</button>
+          <button type="submit" id="btn-save-pin" class="px-4 py-2 rounded-xl bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-semibold cursor-pointer">Simpan PIN</button>
         </div>
       </form>
     </div>
