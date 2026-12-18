@@ -158,3 +158,61 @@ html:not(.dark) .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
     color: #1C1917 !important;
   }
 }
+/* =========================================================
+   ANIMASI LOGIN - LPK BALI COSTA (WARM BENTO)
+   ========================================================= */
+@keyframes loginFadeUp {
+  0% { opacity: 0; transform: translateY(24px) scale(0.96); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.login-animate {
+  animation: loginFadeUp 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes logoPop {
+  0% { opacity: 0; transform: scale(0.7) rotate(-6deg); }
+  70% { transform: scale(1.06) rotate(2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(0deg); }
+}
+.logo-animate {
+  opacity: 0;
+  animation: logoPop 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.15s forwards;
+}
+
+@keyframes ringPulse {
+  0% { transform: scale(0.95); opacity: 0.7; }
+  100% { transform: scale(1.45); opacity: 0; }
+}
+.logo-ring {
+  animation: ringPulse 1.8s ease-out infinite;
+}
+
+@keyframes itemSlide {
+  0% { opacity: 0; transform: translateY(10px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+.stagger-1 { opacity: 0; animation: itemSlide 0.4s ease-out 0.25s forwards; }
+.stagger-2 { opacity: 0; animation: itemSlide 0.4s ease-out 0.35s forwards; }
+.stagger-3 { opacity: 0; animation: itemSlide 0.4s ease-out 0.45s forwards; }
+
+@keyframes btnSpin {
+  to { transform: rotate(360deg); }
+}
+.btn-spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-top-color: #ffffff;
+  border-radius: 9999px;
+  animation: btnSpin 0.65s linear infinite;
+  display: inline-block;
+}
+
+@keyframes successPop {
+  0% { transform: scale(0.5); opacity: 0; }
+  70% { transform: scale(1.1); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.success-check {
+  animation: successPop 0.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
